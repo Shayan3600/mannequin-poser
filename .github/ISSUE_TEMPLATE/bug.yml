@@ -1,0 +1,76 @@
+name: Bug report
+description: Report a reproducible problem in Mannequin Poser.
+title: "[Bug]: "
+labels: [bug, needs-triage]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for helping improve the app. Remove private images, credentials, and personal data before attaching files.
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the problem and where it occurred.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open...
+        2. Select...
+        3. Observe...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - 3D studio or camera
+        - Pose controls or history
+        - Inspiration or references
+        - Save or export
+        - Accessibility
+        - Setup or build tooling
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Browser, operating system, and device
+      placeholder: Chrome 140, Windows 11, desktop with mouse
+    validations:
+      required: true
+  - type: dropdown
+    id: input
+    attributes:
+      label: Input method
+      multiple: true
+      options:
+        - Mouse
+        - Pen
+        - Touch
+        - Keyboard
+        - Assistive technology
+        - Not applicable
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Screenshots, recording, or logs
+      description: Drag files here after removing personal or sensitive information.
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy check
+      options:
+        - label: I removed private images, credentials, and personal data from this report.
+          required: true

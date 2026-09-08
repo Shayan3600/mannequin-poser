@@ -1,0 +1,45 @@
+name: Feature request
+description: Propose an improvement to a creative workflow.
+title: "[Feature]: "
+labels: [enhancement, needs-triage]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Creative problem
+      description: What is difficult today, and who experiences it?
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Desired outcome
+      description: Describe what the user should be able to accomplish.
+    validations:
+      required: true
+  - type: textarea
+    id: interaction
+    attributes:
+      label: Suggested interaction
+      description: Optional. Describe a possible workflow without prescribing implementation details.
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives or workarounds
+  - type: dropdown
+    id: scope
+    attributes:
+      label: Product phase
+      options:
+        - Current interaction prototype
+        - Posing studio MVP
+        - Inspiration MVP
+        - Later roadmap
+        - Unsure
+    validations:
+      required: true
+  - type: textarea
+    id: considerations
+    attributes:
+      label: Additional considerations
+      description: Note accessibility, privacy, performance, or image-rights implications.

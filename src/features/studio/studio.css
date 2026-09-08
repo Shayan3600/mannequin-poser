@@ -1,0 +1,377 @@
+.app-shell {
+  min-height: 100vh;
+  padding: 1rem;
+}
+
+.app-header {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  max-width: 1600px;
+  min-height: 3.75rem;
+  margin: 0 auto 1rem;
+  padding: 0 0.35rem;
+}
+
+.brand {
+  display: inline-flex;
+  gap: 0.7rem;
+  align-items: center;
+  color: var(--color-ink);
+  font-weight: 750;
+  text-decoration: none;
+}
+
+.brand > span {
+  display: grid;
+  width: 2.2rem;
+  height: 2.2rem;
+  color: white;
+  background: var(--color-accent);
+  border-radius: 50%;
+  place-items: center;
+}
+
+.project-title {
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+}
+
+.project-title span {
+  color: var(--color-muted);
+  font-size: 0.76rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.status-badge {
+  justify-self: end;
+  padding: 0.35rem 0.65rem;
+  color: #6d3527;
+  background: var(--color-accent-soft);
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.studio-layout {
+  display: grid;
+  grid-template-columns: minmax(12rem, 0.7fr) minmax(30rem, 2.5fr) minmax(17rem, 1fr);
+  gap: 1rem;
+  max-width: 1600px;
+  min-height: calc(100vh - 6.75rem);
+  margin: 0 auto;
+}
+
+.panel,
+.studio-center {
+  overflow: hidden;
+  background: var(--color-panel);
+  border: 1px solid rgb(77 60 50 / 12%);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-panel);
+}
+
+.panel {
+  padding: 1.1rem;
+}
+
+.panel-heading {
+  margin-bottom: 1rem;
+}
+
+.panel-heading h2,
+.panel-heading p,
+.studio-toolbar p {
+  margin: 0;
+}
+
+.panel-heading h2 {
+  margin-top: 0.2rem;
+  font-size: 1.15rem;
+}
+
+.eyebrow {
+  color: var(--color-accent);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+}
+
+.pose-list {
+  display: grid;
+  gap: 0.7rem;
+}
+
+.pose-card {
+  display: grid;
+  grid-template-columns: 2.6rem 1fr;
+  gap: 0.75rem;
+  align-items: center;
+  width: 100%;
+  padding: 0.55rem;
+  color: var(--color-ink);
+  text-align: left;
+  background: white;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.pose-card[aria-pressed="true"] {
+  background: #fff4ef;
+  border-color: var(--color-accent);
+  box-shadow: inset 3px 0 var(--color-accent);
+}
+
+.pose-card-figure {
+  position: relative;
+  width: 2.6rem;
+  height: 3.2rem;
+  background: #eee5dd;
+  border-radius: 0.5rem;
+}
+
+.pose-card-figure::before,
+.pose-card-figure::after {
+  position: absolute;
+  left: 50%;
+  width: 0.55rem;
+  content: "";
+  background: #987363;
+  border-radius: 999px;
+  transform: translateX(-50%);
+}
+
+.pose-card-figure::before {
+  top: 0.45rem;
+  height: 0.55rem;
+  border-radius: 50%;
+}
+
+.pose-card-figure::after {
+  top: 1.08rem;
+  height: 1.65rem;
+}
+
+.studio-center {
+  display: grid;
+  grid-template-rows: auto minmax(28rem, 1fr) auto;
+  padding: 0.85rem;
+  background: #d8d0c9;
+}
+
+.studio-toolbar,
+.pose-history {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.55rem 0.25rem 0.85rem;
+}
+
+.studio-toolbar .current-pose {
+  margin-top: 0.2rem;
+  font-weight: 720;
+}
+
+.toolbar-actions,
+.history-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.toolbar-actions button,
+.history-actions button {
+  padding: 0.55rem 0.9rem;
+  background: var(--color-panel);
+  border: 1px solid #bfb5ad;
+  border-radius: 0.55rem;
+}
+
+.viewport {
+  position: relative;
+  min-height: 28rem;
+  overflow: hidden;
+  background: var(--color-canvas);
+  border-radius: 0.8rem;
+}
+
+.viewport-hint {
+  position: absolute;
+  right: 1rem;
+  bottom: 1rem;
+  padding: 0.45rem 0.7rem;
+  color: #e5dcd7;
+  background: rgb(18 16 15 / 70%);
+  border: 1px solid rgb(255 255 255 / 15%);
+  border-radius: 999px;
+  font-size: 0.75rem;
+  pointer-events: none;
+}
+
+.pose-history {
+  justify-content: flex-start;
+  padding: 0.8rem 0.25rem 0;
+  color: var(--color-muted);
+  font-size: 0.78rem;
+}
+
+.pose-history p {
+  margin-left: auto;
+}
+
+.history-snapshot {
+  display: flex;
+  gap: 0.45rem;
+  align-items: center;
+  padding: 0.4rem 0.55rem;
+  color: var(--color-ink);
+  background: var(--color-panel);
+  border: 1px solid var(--color-accent);
+  border-radius: 0.5rem;
+  font-weight: 650;
+}
+
+.history-snapshot span {
+  width: 1.5rem;
+  height: 1.5rem;
+  background: linear-gradient(145deg, #c7765d, #6f3c30);
+  border-radius: 0.3rem;
+}
+
+.breadth-control {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.45rem;
+  color: var(--color-muted);
+  font-size: 0.76rem;
+}
+
+.breadth-control input {
+  grid-column: 1 / -1;
+  width: 100%;
+  accent-color: var(--color-accent);
+}
+
+.breadth-control strong {
+  color: var(--color-ink);
+}
+
+.prototype-note {
+  margin: 1rem 0;
+  padding: 0.7rem;
+  color: #68524a;
+  background: #f5ece5;
+  border-radius: 0.55rem;
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+.inspiration-grid {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.inspiration-card {
+  overflow: hidden;
+  background: white;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+}
+
+.inspiration-art {
+  min-height: 6.75rem;
+}
+
+.inspiration-card-1 .inspiration-art {
+  background: linear-gradient(140deg, #cdb7a2, #5b4741 58%, #201c1b);
+}
+
+.inspiration-card-2 .inspiration-art {
+  background: linear-gradient(25deg, #3c4b57, #a46655 54%, #e8b28d);
+}
+
+.inspiration-card-3 .inspiration-art {
+  background: linear-gradient(155deg, #d9b98b, #738176 48%, #354442);
+}
+
+.inspiration-card-4 .inspiration-art {
+  background: linear-gradient(125deg, #f2d9a6, #b77158 52%, #53343e);
+}
+
+.inspiration-copy {
+  padding: 0.7rem;
+}
+
+.inspiration-copy h3 {
+  margin: 0 0 0.35rem;
+  font-size: 0.9rem;
+}
+
+.inspiration-copy span {
+  display: inline-block;
+  padding: 0.22rem 0.45rem;
+  color: #6d3527;
+  background: var(--color-accent-soft);
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+@media (max-width: 1100px) {
+  .studio-layout {
+    grid-template-columns: minmax(10rem, 0.65fr) minmax(25rem, 2fr);
+  }
+
+  .inspiration-panel {
+    grid-column: 1 / -1;
+  }
+
+  .inspiration-grid {
+    grid-template-columns: repeat(4, minmax(10rem, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .app-shell {
+    padding: 0.65rem;
+  }
+
+  .app-header {
+    grid-template-columns: 1fr auto;
+  }
+
+  .project-title {
+    display: none;
+  }
+
+  .studio-layout {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .studio-center {
+    order: -1;
+    min-height: 34rem;
+  }
+
+  .pose-list,
+  .inspiration-grid {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+  }
+
+  .pose-card,
+  .inspiration-card {
+    min-width: 10rem;
+    scroll-snap-align: start;
+  }
+
+  .pose-history p {
+    display: none;
+  }
+}
