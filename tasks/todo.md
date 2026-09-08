@@ -38,4 +38,3 @@ The repository now uses the `main` branch and includes a Node 24/npm React, Type
 ## Publication Review
 
 The connected GitHub account confirmed that `Shayan3600/mannequin-poser` was private, empty, and writable before publication. The 44-file framework was published to `main`; every uploaded blob matched its local Git object hash, and the complete remote tree hash matched the local tree exactly. GitHub readback confirmed the README and CODEOWNERS content on `main`. The local HTTPS credential manager is not authenticated for this private repository, so initial publication used the connected GitHub account; authenticate local Git before the next CLI pull or push.
-
