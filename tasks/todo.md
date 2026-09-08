@@ -31,10 +31,11 @@ The repository now uses the `main` branch and includes a Node 24/npm React, Type
 
 - [x] Verify the target repository, private visibility, permissions, and empty state.
 - [x] Replace repository-specific ownership and security-link placeholders.
-- [ ] Configure the repository-local Git author and create the initial commit.
-- [ ] Connect `origin` and publish `main` without overwriting remote work.
-- [ ] Verify the published branch and foundation files through GitHub.
+- [x] Configure the repository-local Git author and create the initial commit.
+- [x] Connect `origin` and publish `main` without overwriting remote work.
+- [x] Verify the published branch and foundation files through GitHub.
 
 ## Publication Review
 
-Pending initial commit and remote verification.
+The connected GitHub account confirmed that `Shayan3600/mannequin-poser` was private, empty, and writable before publication. The 44-file framework was published to `main`; every uploaded blob matched its local Git object hash, and the complete remote tree hash matched the local tree exactly. GitHub readback confirmed the README and CODEOWNERS content on `main`. The local HTTPS credential manager is not authenticated for this private repository, so initial publication used the connected GitHub account; authenticate local Git before the next CLI pull or push.
+
