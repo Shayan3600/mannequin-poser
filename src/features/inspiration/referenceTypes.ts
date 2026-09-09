@@ -1,20 +1,16 @@
-export type ReferenceSource = "openverse" | "local";
+export type {
+  FallbackReason,
+  ProviderAvailability,
+  ProviderAvailabilityResponse,
+  ProviderPreference,
+  ProviderStatus,
+  ReferenceImage,
+  ReferenceProvider,
+  ReferenceSearchResponse,
+  ReferenceSource,
+} from "../../../shared/referenceContract";
 
-export interface ReferenceImage {
-  id: string;
-  title: string;
-  alt: string;
-  thumbnailUrl: string;
-  imageUrl: string;
-  landingUrl: string | null;
-  creator: string;
-  creatorUrl: string | null;
-  licenseName: string;
-  licenseUrl: string | null;
-  attribution: string;
-  source: ReferenceSource;
-  matchReason: string;
-}
+import type { ReferenceImage } from "../../../shared/referenceContract";
 
 export function isPersistableReference(reference: ReferenceImage) {
   return reference.source !== "local";

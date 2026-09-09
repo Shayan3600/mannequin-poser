@@ -418,6 +418,16 @@
   font-weight: 650;
 }
 
+.reference-search select {
+  width: 100%;
+  margin-bottom: 0.75rem;
+  padding: 0.6rem;
+  color: var(--color-ink);
+  background: white;
+  border: 1px solid var(--color-line);
+  border-radius: 0.55rem;
+}
+
 .reference-search > div {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -478,10 +488,15 @@
 
 .source-actions p,
 .provider-note,
+.provider-status,
 .search-message {
   color: var(--color-muted);
   font-size: 0.7rem;
   line-height: 1.45;
+}
+
+.provider-status {
+  margin: 0.55rem 0 0;
 }
 
 .source-actions p {
@@ -496,6 +511,24 @@
   padding: 0.4rem 0.7rem;
   font-size: 0.72rem;
   font-weight: 700;
+}
+
+.source-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.source-buttons > button {
+  min-height: 2.3rem;
+  padding: 0.4rem 0.7rem;
+  color: var(--color-ink);
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: var(--color-panel);
+  border: 1px solid #bfb5ad;
+  border-radius: 0.55rem;
+  cursor: pointer;
 }
 
 .upload-button input {

@@ -49,7 +49,7 @@ function isReferenceImage(value: unknown): value is ReferenceImage {
     typeof candidate.imageUrl === "string" &&
     typeof candidate.creator === "string" &&
     typeof candidate.licenseName === "string" &&
-    candidate.source === "openverse"
+    (candidate.source === "openverse" || candidate.source === "pexels")
   );
 }
 

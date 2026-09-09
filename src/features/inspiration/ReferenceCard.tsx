@@ -7,6 +7,7 @@ interface ReferenceCardProps {
 }
 
 export function ReferenceCard({ reference, pinned, onTogglePin }: ReferenceCardProps) {
+  const sourceName = reference.source === "pexels" ? "Pexels" : "Openverse";
   return (
     <article className="inspiration-card">
       <div className="reference-image-wrap">
@@ -53,7 +54,7 @@ export function ReferenceCard({ reference, pinned, onTogglePin }: ReferenceCardP
         </p>
         {reference.landingUrl ? (
           <a className="source-link" href={reference.landingUrl} target="_blank" rel="noreferrer">
-            View on Openverse source
+            View on {sourceName}
           </a>
         ) : (
           <span className="source-link">Private to this browser tab</span>

@@ -4,7 +4,12 @@ A creative 3D figure studio for shaping poses, composing cameras, and exploring 
 
 ## Status
 
-This repository contains a functional local-first MVP slice. The current UI includes an articulated procedural mannequin, visible pose presets, accessible joint controls, undo/redo, local project saving, PNG export, private in-tab image import, attributed Openverse search, and reference pinning. Image results currently use pose-derived keywords; landmark-based similarity matching and cloud accounts remain future work.
+This repository contains a functional local-first MVP with a production-shaped reference-search
+boundary. The UI includes an articulated procedural mannequin, pose presets, accessible joint
+controls, undo/redo, local project saving, PNG export, private in-tab image import, reference
+pinning, Openverse search, and an optional server-only Pexels adapter. A versioned 2D pose matcher
+and lazy worker boundary are present; the MediaPipe model assets and image-ranking workflow are the
+next implementation slice.
 
 See [PRODUCT_CONCEPT.md](PRODUCT_CONCEPT.md) for the product vision and [docs/IMAGE_SOURCING.md](docs/IMAGE_SOURCING.md) for the researched image-provider strategy.
 
@@ -18,18 +23,30 @@ The repository includes `.nvmrc` and `.node-version` files for compatible versio
 
 ## Quick start
 
-```bash
+```powershell
 npm install
+npm run dev:api
+```
+
+In a second terminal:
+
+```powershell
 npm run dev
 ```
 
-Vite will print the local development URL. Use `Ctrl+C` to stop the server.
+Vite will print the local development URL. The API runs at `http://127.0.0.1:8787`. If the API is
+not running, the browser deliberately falls back to direct Openverse search.
+
+Pexels is optional. Copy `.env.example` to `.env`, add a key obtained from Pexels, and restart the
+API. The key stays on the server and must never use a `VITE_*` variable.
 
 ## Commands
 
 | Command | Purpose |
 | --- | --- |
 | `npm run dev` | Start the local development server |
+| `npm run dev:api` | Start the reference API with file watching |
+| `npm run start:api` | Start the reference API without file watching |
 | `npm run format` | Verify formatting |
 | `npm run lint` | Run static lint rules |
 | `npm run typecheck` | Run strict TypeScript checks |
@@ -42,10 +59,14 @@ Vite will print the local development URL. Use `Ctrl+C` to stop the server.
 ```text
 src/
   app/                       Application entry and integration tests
-  features/inspiration/      Reference types, Openverse provider, and cards
+  features/inspiration/      Reference client, direct fallback, and cards
+  features/pose-analysis/    Lazy browser-worker capability boundary
+  features/pose-matching/    Versioned canonical pose descriptors and scoring
   features/studio/           Studio UI, pose model, scene, and local services
   styles/                    Shared visual tokens and global styles
   test/                      Test environment setup
+server/                      HTTP API and server-only provider adapters
+shared/                      Browser/server reference contracts and query policy
 .github/                     CI, dependency updates, and collaboration templates
 docs/                        Architecture and GitHub setup guidance
 tasks/                       Local planning and review notes
@@ -58,6 +79,8 @@ The application is organized by product feature. Add code to the nearest feature
 - Saved poses carry an explicit schema version.
 - Image source, creator, license, and usage restrictions stay attached to every reference.
 - User-uploaded references are private by default.
+- Provider credentials never enter browser bundles.
+- Every provider fallback is visible to the user rather than silently changing sources.
 - Accessibility includes keyboard and non-drag alternatives, not only visual contrast.
 - Unimplemented prototype controls must be labeled or disabled rather than presented as working.
 

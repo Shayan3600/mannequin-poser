@@ -1,7 +1,17 @@
 import { type ChangeEvent, type FormEvent, useEffect, useMemo, useRef, useState } from "react";
-import { searchOpenverse } from "../../inspiration/openverseClient";
 import { ReferenceCard } from "../../inspiration/ReferenceCard";
-import type { ReferenceImage } from "../../inspiration/referenceTypes";
+import {
+  describeSearchResponse,
+  getProviderAvailability,
+  searchReferences,
+} from "../../inspiration/referenceSearchClient";
+import type {
+  ProviderAvailabilityResponse,
+  ProviderPreference,
+  ReferenceImage,
+  ReferenceProvider,
+} from "../../inspiration/referenceTypes";
+import { getPoseAnalysisCapabilities } from "../../pose-analysis/poseAnalysisClient";
 
 interface InspirationPanelProps {
   poseLabel: string;
@@ -29,10 +39,36 @@ export function InspirationPanel({
   const [localReferences, setLocalReferences] = useState<ReferenceImage[]>([]);
   const [status, setStatus] = useState<SearchStatus>("idle");
   const [error, setError] = useState("");
+  const [providerPreference, setProviderPreference] = useState<ProviderPreference>("auto");
+  const [availability, setAvailability] = useState<ProviderAvailabilityResponse | null>(null);
+  const [providerSummary, setProviderSummary] = useState("Checking image providers…");
+  const [servedBy, setServedBy] = useState<ReferenceProvider>("openverse");
+  const [poseAnalysisSummary, setPoseAnalysisSummary] = useState(
+    "On-device pose matching is not loaded.",
+  );
+  const [checkingPoseAnalysis, setCheckingPoseAnalysis] = useState(false);
   const objectUrls = useRef<string[]>([]);
   const searchController = useRef<AbortController | null>(null);
 
   useEffect(() => setQuery(searchQuery), [searchQuery]);
+  useEffect(() => {
+    const controller = new AbortController();
+    getProviderAvailability(controller.signal)
+      .then((nextAvailability) => {
+        setAvailability(nextAvailability);
+        setProviderSummary(
+          nextAvailability.providers.pexels.status === "available"
+            ? "Pexels and Openverse are available."
+            : "Openverse is ready; add a server-side Pexels key to enable Pexels.",
+        );
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setProviderSummary("Backend unavailable; direct Openverse fallback is ready.");
+        }
+      });
+    return () => controller.abort();
+  }, []);
   useEffect(
     () => () => {
       searchController.current?.abort();
@@ -61,8 +97,17 @@ export function InspirationPanel({
     setStatus("loading");
     setError("");
     try {
-      const nextResults = await searchOpenverse(query, breadth, poseLabel, controller.signal);
-      setResults(nextResults);
+      const response = await searchReferences(
+        query,
+        breadth,
+        poseLabel,
+        providerPreference,
+        controller.signal,
+      );
+      setResults(response.references);
+      setAvailability({ providers: response.providers });
+      setServedBy(response.servedBy);
+      setProviderSummary(describeSearchResponse(response));
       setStatus("success");
     } catch (searchError) {
       if (controller.signal.aborted) return;
@@ -98,6 +143,22 @@ export function InspirationPanel({
     event.currentTarget.value = "";
   };
 
+  const checkPoseAnalysis = async () => {
+    setCheckingPoseAnalysis(true);
+    try {
+      const capability = await getPoseAnalysisCapabilities();
+      setPoseAnalysisSummary(
+        capability.status === "unavailable"
+          ? "On-device pose matching is staged, but model assets are not installed. No image was sent."
+          : "On-device pose matching is ready.",
+      );
+    } catch {
+      setPoseAnalysisSummary("Pose matching could not start. No image was sent.");
+    } finally {
+      setCheckingPoseAnalysis(false);
+    }
+  };
+
   return (
     <aside className="panel inspiration-panel" aria-labelledby="inspiration-title">
       <div className="panel-heading inspiration-heading">
@@ -109,6 +170,24 @@ export function InspirationPanel({
       </div>
 
       <form className="reference-search" onSubmit={runSearch}>
+        <label htmlFor="reference-provider">Image source</label>
+        <select
+          id="reference-provider"
+          value={providerPreference}
+          onChange={(event) =>
+            setProviderPreference(event.currentTarget.value as ProviderPreference)
+          }
+        >
+          <option value="auto">Automatic</option>
+          <option value="openverse">Openverse</option>
+          <option
+            value="pexels"
+            disabled={availability?.providers.pexels.status === "unconfigured"}
+          >
+            Pexels
+            {availability?.providers.pexels.status === "unconfigured" ? " — not configured" : ""}
+          </option>
+        </select>
         <label htmlFor="reference-query">Describe the image you want</label>
         <div>
           <input
@@ -123,6 +202,9 @@ export function InspirationPanel({
           </button>
         </div>
       </form>
+      <p className="provider-status" aria-live="polite">
+        {providerSummary}
+      </p>
 
       <label className="breadth-control">
         <span>Inspiration match breadth</span>
@@ -143,11 +225,17 @@ export function InspirationPanel({
       </label>
 
       <div className="source-actions">
-        <label className="upload-button">
-          Import private images
-          <input type="file" accept="image/*" multiple onChange={importLocalReferences} />
-        </label>
-        <p>Local images stay in this tab. Web results come from openly licensed sources.</p>
+        <div className="source-buttons">
+          <label className="upload-button">
+            Import private images
+            <input type="file" accept="image/*" multiple onChange={importLocalReferences} />
+          </label>
+          <button type="button" onClick={checkPoseAnalysis} disabled={checkingPoseAnalysis}>
+            {checkingPoseAnalysis ? "Checking…" : "Check pose matching"}
+          </button>
+        </div>
+        <p>Local images stay in this tab. Web results keep their provider and usage details.</p>
+        <p aria-live="polite">{poseAnalysisSummary}</p>
       </div>
 
       {status === "error" ? <p className="search-message error-message">{error}</p> : null}
@@ -193,8 +281,9 @@ export function InspirationPanel({
       ) : null}
 
       <p className="provider-note">
-        Made with Openverse; license metadata is shown for review and should be verified at the
-        source.
+        {servedBy === "pexels"
+          ? "Pexels results remain subject to the Pexels License; follow the source link before use."
+          : "Made with Openverse; license metadata is shown for review and should be verified at the source."}
       </p>
     </aside>
   );

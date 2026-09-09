@@ -9,7 +9,7 @@ Do not build the product around Pinterest scraping. Private or personal use does
 The provider order is:
 
 1. **Openverse now:** credential-free MVP search with creator, source, and license metadata. Restrict results to CC0, Public Domain Mark, and CC BY while still telling users to verify each work at its source. Openverse states that it does not verify license accuracy in its [documentation](https://docs.openverse.org/_preview/5137/api/reference/made_with_ov.html) and requires downstream license compliance in its [terms](https://docs.openverse.org/_preview/3965/terms_of_service.html).
-2. **Pexels next:** the best first production-key provider for contemporary portraits and candid photography. Its [API](https://www.pexels.com/api/documentation/) starts at 200 requests per hour and 20,000 per month, asks for a prominent Pexels link and photographer credit where possible, and must be called through a server so the key is not exposed.
+2. **Pexels now optional:** the first server-key provider for contemporary portraits and candid photography. Its [API](https://www.pexels.com/api/documentation/) starts at 200 requests per hour and 20,000 per month, asks for a prominent Pexels link and photographer credit where possible, and is called only through the server so the key is not exposed.
 3. **User-owned libraries:** originals stay in the browser by default. A future MediaPipe worker will extract pose vectors on-device; IndexedDB can hold thumbnails and descriptors for a small private library.
 4. **Unsplash optional:** strong editorial photography, but its [API](https://unsplash.com/documentation) requires hotlinking, display attribution, production approval, and download-event tracking. AI use needs a separate data arrangement under the [API terms](https://unsplash.com/api-terms).
 5. **Shutterstock experiment:** its [computer-vision API](https://api-reference.shutterstock.com/) can accept a mannequin render and return visually similar licensed images. This is the clearest paid experiment for measuring whether visual search materially beats pose-derived keywords.
@@ -31,14 +31,28 @@ interface ReferenceImage {
   licenseName: string;
   licenseUrl: string | null;
   attribution: string;
-  source: "openverse" | "local";
+  source: "openverse" | "pexels" | "local";
   matchReason: string;
 }
 ```
 
-Openverse search is explicit rather than firing on every slider movement. It requests non-mature results, filters dead links, and limits licenses to `cc0`, `pdm`, and `by`. Local imports use browser object URLs, are never uploaded, and are deliberately omitted from `localStorage` because object URLs cannot survive a session.
+Openverse search is explicit rather than firing on every slider movement. It requests non-mature
+results, filters dead links, and limits licenses to `cc0`, `pdm`, and `by`. Pexels search uses a
+server-only `Authorization` header, returns provider attribution and license links, and surfaces
+the quota headers from successful responses. Automatic mode uses Pexels when configured and
+truthfully reports a one-time Openverse fallback when it is not configured, times out, is rate
+limited, or fails.
 
-Production providers must implement the same normalized contract. API secrets belong in a server-side adapter, never a `VITE_*` variable. Store provider metadata by default rather than copying originals. Centralize attribution rendering, cache only within provider rules, keep retrieval timestamps, support takedowns, and never present the app as a general stock-download service.
+Local imports use browser object URLs, are never uploaded, and are deliberately omitted from
+`localStorage` because object URLs cannot survive a session. The API is stateless, returns
+`Cache-Control: no-store`, and does not copy, proxy, cache, or pose-index provider image binaries.
+
+Production providers must implement the same normalized contract. API secrets belong in a
+server-side adapter, never a `VITE_*` variable. Store provider metadata by default rather than
+copying originals. Centralize attribution rendering, cache only within provider rules, keep
+retrieval timestamps, support takedowns, and never present the app as a general stock-download
+service. See [PINTEREST_OAUTH.md](PINTEREST_OAUTH.md) for the only permitted Pinterest integration
+shape.
 
 ## Pose matching architecture
 
@@ -69,9 +83,9 @@ Each image needs a rights state, provider ID, original landing page, creator, li
 
 ## Delivery sequence
 
-1. Complete the current pose-to-keyword, private-import, pin, save, and export workflow.
-2. Add a server-side Pexels adapter with rate limiting and only provider-compliant caching.
-3. Add MediaPipe in a Web Worker for user-owned images and exact local matching.
-4. Build a small, rights-controlled evaluation set and measure Recall@24, NDCG@24, failed detections, and p95 latency.
-5. Trial Shutterstock visual search and compare usefulness against keywords and local landmark matching.
-6. Add Pinterest OAuth only if live access to a user's own boards remains valuable after the core match experience works.
+1. **Delivered:** pose-to-keyword search, private import, pinning, save, export, and the stateless provider API.
+2. **Delivered:** optional Pexels adapter, explicit fallback, quota metadata, and provider-compliant no-cache behavior.
+3. **In progress:** versioned pose descriptors and the lazy worker boundary are delivered; MediaPipe model execution is not yet installed.
+4. **Next:** add on-device MediaPipe inference and exact local matching, then build a small rights-controlled evaluation set and measure Recall@24, NDCG@24, failed detections, and p95 latency.
+5. **Later:** trial Shutterstock visual search and compare usefulness against keywords and local landmark matching.
+6. **Optional:** add Pinterest OAuth only if live access to a user's own boards remains valuable after the core match experience works.

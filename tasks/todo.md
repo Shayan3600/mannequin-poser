@@ -78,17 +78,34 @@ Assumptions and boundaries:
   the fallback path.
 - No private image may leave the browser in this slice. Pexels keys must never enter client code.
 
-- [ ] Preserve the completed local-first MVP in a focused commit and create a `codex/` feature branch.
-- [ ] Define and test a normalized backend reference-search contract with bounded inputs and errors.
-- [ ] Implement Openverse and optional Pexels server adapters with timeouts, attribution, and rate metadata.
-- [ ] Route the studio through the backend while retaining a deliberate no-server Openverse fallback.
-- [ ] Add a provider selector and truthful availability/provenance states without expanding the UI unnecessarily.
-- [ ] Add a versioned canonical pose descriptor and deterministic exact scoring for owned images.
-- [ ] Add a lazy browser-worker MediaPipe boundary that fails clearly when model assets are unavailable.
-- [ ] Record the Pinterest OAuth contract and keep scraping, caching, and pose indexing out of scope.
-- [ ] Expand unit and integration coverage, including provider failures and descriptor invariants.
+- [x] Preserve the completed local-first MVP in a focused commit and create a `codex/` feature branch.
+- [x] Define and test a normalized backend reference-search contract with bounded inputs and errors.
+- [x] Implement Openverse and optional Pexels server adapters with timeouts, attribution, and rate metadata.
+- [x] Route the studio through the backend while retaining a deliberate no-server Openverse fallback.
+- [x] Add a provider selector and truthful availability/provenance states without expanding the UI unnecessarily.
+- [x] Add a versioned canonical pose descriptor and deterministic exact scoring for owned images.
+- [x] Add a lazy browser-worker MediaPipe boundary that fails clearly when model assets are unavailable.
+- [x] Record the Pinterest OAuth contract and keep scraping, caching, and pose indexing out of scope.
+- [x] Expand unit and integration coverage, including provider failures and descriptor invariants.
 - [ ] Run full automated and browser acceptance checks, review the diff, commit, and push the feature branch.
 
 ## Production Provider and Pose-Matching Review
 
-Pending implementation and verification.
+The feature branch now contains a stateless Node reference API with bounded inputs, local-origin
+CORS, upstream timeouts, server-only credentials, `Cache-Control: no-store`, normalized Openverse
+and optional Pexels adapters, transparent one-time fallback, and Pexels quota metadata. The studio
+uses the API first but can still search Openverse directly when the API or its gateway is offline.
+No provider image binaries are proxied, cached, or indexed.
+
+The pose work establishes one independently versioned 13-joint descriptor, torso normalization,
+visibility-aware exact scoring, mirroring, and a lazy Web Worker handshake. The worker reports that
+MediaPipe assets are unavailable and receives no image bytes; installing a pinned runtime and model
+is intentionally the next slice. Pinterest is specified only as an OAuth, user-authorized live-read
+integration with no scraping or image retention.
+
+`npm run check` passes Biome, strict TypeScript, 43 tests across 13 files, and the production build.
+Live browser checks confirmed provider availability, real backend-served Openverse results with
+provenance, the no-image MediaPipe state, and direct Openverse recovery after shutting down the API.
+That outage test exposed a Vite proxy `502` edge case; the client now falls back on backend `5xx`
+responses while continuing to surface `4xx` validation errors. The known 1.12 MB Three.js bundle
+warning remains and should be addressed with route-level code splitting in the performance slice.

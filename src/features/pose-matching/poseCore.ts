@@ -1,0 +1,237 @@
+import {
+  CANONICAL_POSE_SCHEMA_VERSION,
+  type CanonicalJointId,
+  type CanonicalPose2D,
+  canonicalJointIds,
+  POSE_DESCRIPTOR_VERSION,
+  type PoseDescriptor,
+  type PoseLandmark2D,
+  PoseMatchingError,
+  type PoseMatchScore,
+} from "./poseTypes";
+
+const MIN_ANCHOR_VISIBILITY = 0.25;
+const MIN_SCALE = 1e-8;
+
+const mirroredJoint: Record<CanonicalJointId, CanonicalJointId> = {
+  head: "head",
+  leftShoulder: "rightShoulder",
+  rightShoulder: "leftShoulder",
+  leftElbow: "rightElbow",
+  rightElbow: "leftElbow",
+  leftWrist: "rightWrist",
+  rightWrist: "leftWrist",
+  leftHip: "rightHip",
+  rightHip: "leftHip",
+  leftKnee: "rightKnee",
+  rightKnee: "leftKnee",
+  leftAnkle: "rightAnkle",
+  rightAnkle: "leftAnkle",
+};
+
+interface PoseNormalization {
+  centerX: number;
+  centerY: number;
+  scale: number;
+}
+
+export function createPoseDescriptor(pose: CanonicalPose2D): PoseDescriptor {
+  const normalization = getNormalization(pose);
+  const coordinates: number[] = [];
+  const visibility: number[] = [];
+
+  for (const jointId of canonicalJointIds) {
+    const landmark = pose.joints[jointId];
+
+    if (landmark === undefined) {
+      coordinates.push(0, 0);
+      visibility.push(0);
+      continue;
+    }
+
+    coordinates.push(
+      (landmark.x - normalization.centerX) / normalization.scale,
+      (landmark.y - normalization.centerY) / normalization.scale,
+    );
+    visibility.push(landmark.visibility);
+  }
+
+  return {
+    version: POSE_DESCRIPTOR_VERSION,
+    coordinates,
+    visibility,
+  };
+}
+
+export function createMirroredPoseDescriptor(pose: CanonicalPose2D): PoseDescriptor {
+  return mirrorPoseDescriptor(createPoseDescriptor(pose));
+}
+
+export function mirrorPoseDescriptor(descriptor: PoseDescriptor): PoseDescriptor {
+  validateDescriptor(descriptor);
+  const coordinates: number[] = [];
+  const visibility: number[] = [];
+
+  for (const jointId of canonicalJointIds) {
+    const sourceIndex = canonicalJointIds.indexOf(mirroredJoint[jointId]);
+    const sourceCoordinateIndex = sourceIndex * 2;
+    coordinates.push(
+      -getRequiredValue(descriptor.coordinates, sourceCoordinateIndex),
+      getRequiredValue(descriptor.coordinates, sourceCoordinateIndex + 1),
+    );
+    visibility.push(getRequiredValue(descriptor.visibility, sourceIndex));
+  }
+
+  return {
+    version: POSE_DESCRIPTOR_VERSION,
+    coordinates,
+    visibility,
+  };
+}
+
+export function scorePoseDescriptors(
+  first: PoseDescriptor,
+  second: PoseDescriptor,
+): PoseMatchScore {
+  validateDescriptor(first);
+  validateDescriptor(second);
+
+  let weightedSquaredDistance = 0;
+  let commonVisibility = 0;
+  let unionVisibility = 0;
+  let comparedJoints = 0;
+
+  for (let jointIndex = 0; jointIndex < canonicalJointIds.length; jointIndex += 1) {
+    const firstVisibility = getRequiredValue(first.visibility, jointIndex);
+    const secondVisibility = getRequiredValue(second.visibility, jointIndex);
+    const commonWeight = Math.min(firstVisibility, secondVisibility);
+    unionVisibility += Math.max(firstVisibility, secondVisibility);
+
+    if (commonWeight === 0) continue;
+
+    const coordinateIndex = jointIndex * 2;
+    const deltaX =
+      getRequiredValue(first.coordinates, coordinateIndex) -
+      getRequiredValue(second.coordinates, coordinateIndex);
+    const deltaY =
+      getRequiredValue(first.coordinates, coordinateIndex + 1) -
+      getRequiredValue(second.coordinates, coordinateIndex + 1);
+
+    weightedSquaredDistance += commonWeight * (deltaX * deltaX + deltaY * deltaY);
+    commonVisibility += commonWeight;
+    comparedJoints += 1;
+  }
+
+  if (commonVisibility <= MIN_SCALE || unionVisibility <= MIN_SCALE) {
+    throw new PoseMatchingError(
+      "no_comparable_joints",
+      "Pose descriptors do not share any visible joints.",
+    );
+  }
+
+  const distance = Math.sqrt(weightedSquaredDistance / commonVisibility);
+  const coverage = commonVisibility / unionVisibility;
+
+  return {
+    similarity: coverage / (1 + distance),
+    distance,
+    coverage,
+    comparedJoints,
+  };
+}
+
+function getNormalization(pose: CanonicalPose2D): PoseNormalization {
+  validatePose(pose);
+  const leftHip = requireAnchor(pose, "leftHip");
+  const rightHip = requireAnchor(pose, "rightHip");
+  const leftShoulder = requireAnchor(pose, "leftShoulder");
+  const rightShoulder = requireAnchor(pose, "rightShoulder");
+  const centerX = midpoint(leftHip.x, rightHip.x);
+  const centerY = midpoint(leftHip.y, rightHip.y);
+  const shoulderCenterX = midpoint(leftShoulder.x, rightShoulder.x);
+  const shoulderCenterY = midpoint(leftShoulder.y, rightShoulder.y);
+  const torsoScale = distance(centerX, centerY, shoulderCenterX, shoulderCenterY);
+  const shoulderScale = distance(leftShoulder.x, leftShoulder.y, rightShoulder.x, rightShoulder.y);
+  const scale = torsoScale > MIN_SCALE ? torsoScale : shoulderScale;
+
+  if (scale <= MIN_SCALE) {
+    throw new PoseMatchingError(
+      "degenerate_pose",
+      "Hip and shoulder anchors cannot determine a usable pose scale.",
+    );
+  }
+
+  return { centerX, centerY, scale };
+}
+
+function validatePose(pose: CanonicalPose2D): void {
+  if (pose.schemaVersion !== CANONICAL_POSE_SCHEMA_VERSION) {
+    throw new PoseMatchingError(
+      "unsupported_version",
+      `Unsupported canonical pose schema version: ${String(pose.schemaVersion)}.`,
+    );
+  }
+
+  for (const jointId of canonicalJointIds) {
+    const landmark = pose.joints[jointId];
+    if (landmark === undefined) continue;
+
+    if (
+      !Number.isFinite(landmark.x) ||
+      !Number.isFinite(landmark.y) ||
+      !Number.isFinite(landmark.visibility) ||
+      landmark.visibility < 0 ||
+      landmark.visibility > 1
+    ) {
+      throw new PoseMatchingError(
+        "invalid_landmark",
+        `Landmark ${jointId} must contain finite coordinates and visibility from 0 to 1.`,
+      );
+    }
+  }
+}
+
+function requireAnchor(pose: CanonicalPose2D, jointId: CanonicalJointId): PoseLandmark2D {
+  const landmark = pose.joints[jointId];
+
+  if (landmark === undefined || landmark.visibility < MIN_ANCHOR_VISIBILITY) {
+    throw new PoseMatchingError(
+      "missing_anchor",
+      `Pose requires a visible ${jointId} landmark for normalization.`,
+    );
+  }
+
+  return landmark;
+}
+
+function validateDescriptor(descriptor: PoseDescriptor): void {
+  const expectedCoordinateCount = canonicalJointIds.length * 2;
+
+  if (
+    descriptor.version !== POSE_DESCRIPTOR_VERSION ||
+    descriptor.coordinates.length !== expectedCoordinateCount ||
+    descriptor.visibility.length !== canonicalJointIds.length ||
+    descriptor.coordinates.some((value) => !Number.isFinite(value)) ||
+    descriptor.visibility.some((value) => !Number.isFinite(value) || value < 0 || value > 1)
+  ) {
+    throw new PoseMatchingError("invalid_descriptor", "Pose descriptor is invalid.");
+  }
+}
+
+function getRequiredValue(values: readonly number[], index: number): number {
+  const value = values[index];
+
+  if (value === undefined) {
+    throw new PoseMatchingError("invalid_descriptor", "Pose descriptor is incomplete.");
+  }
+
+  return value;
+}
+
+function midpoint(first: number, second: number): number {
+  return (first + second) / 2;
+}
+
+function distance(x1: number, y1: number, x2: number, y2: number): number {
+  return Math.hypot(x2 - x1, y2 - y1);
+}

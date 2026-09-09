@@ -1,0 +1,62 @@
+export const CANONICAL_POSE_SCHEMA_VERSION = 1 as const;
+export const POSE_DESCRIPTOR_VERSION = "pose-2d-v1" as const;
+
+export const canonicalJointIds = [
+  "head",
+  "leftShoulder",
+  "rightShoulder",
+  "leftElbow",
+  "rightElbow",
+  "leftWrist",
+  "rightWrist",
+  "leftHip",
+  "rightHip",
+  "leftKnee",
+  "rightKnee",
+  "leftAnkle",
+  "rightAnkle",
+] as const;
+
+export type CanonicalJointId = (typeof canonicalJointIds)[number];
+
+export interface PoseLandmark2D {
+  x: number;
+  y: number;
+  visibility: number;
+}
+
+export interface CanonicalPose2D {
+  schemaVersion: typeof CANONICAL_POSE_SCHEMA_VERSION;
+  joints: Partial<Record<CanonicalJointId, PoseLandmark2D>>;
+}
+
+export interface PoseDescriptor {
+  version: typeof POSE_DESCRIPTOR_VERSION;
+  coordinates: readonly number[];
+  visibility: readonly number[];
+}
+
+export interface PoseMatchScore {
+  similarity: number;
+  distance: number;
+  coverage: number;
+  comparedJoints: number;
+}
+
+export type PoseMatchingErrorCode =
+  | "unsupported_version"
+  | "invalid_landmark"
+  | "missing_anchor"
+  | "degenerate_pose"
+  | "invalid_descriptor"
+  | "no_comparable_joints";
+
+export class PoseMatchingError extends Error {
+  readonly code: PoseMatchingErrorCode;
+
+  constructor(code: PoseMatchingErrorCode, message: string) {
+    super(message);
+    this.name = "PoseMatchingError";
+    this.code = code;
+  }
+}

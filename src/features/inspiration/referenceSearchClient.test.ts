@@ -1,0 +1,79 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { searchReferences } from "./referenceSearchClient";
+
+afterEach(() => vi.unstubAllGlobals());
+
+const backendPayload = {
+  references: [],
+  requestedProvider: "auto",
+  servedBy: "pexels",
+  rateLimit: { limit: 200, remaining: 199, resetAt: null },
+  fallback: null,
+  providers: {
+    openverse: { status: "available" },
+    pexels: { status: "available" },
+  },
+};
+
+describe("referenceSearchClient", () => {
+  it("uses a valid backend response without a direct provider request", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => backendPayload });
+    vi.stubGlobal("fetch", fetchMock);
+
+    expect(await searchReferences("seated portrait", 50, "Seated", "auto")).toEqual(backendPayload);
+    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(String(fetchMock.mock.calls[0]?.[0])).toContain("/api/references/search");
+  });
+
+  it("falls back to direct Openverse when the backend transport is unavailable", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockRejectedValueOnce(new TypeError("offline"))
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ results: [] }) });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await searchReferences("seated portrait", 50, "Seated", "auto");
+
+    expect(result).toMatchObject({
+      servedBy: "openverse",
+      fallback: { from: "backend", reason: "backend-unavailable" },
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(String(fetchMock.mock.calls[1]?.[0])).toContain("api.openverse.org");
+  });
+
+  it("falls back when a development or production gateway reports a backend outage", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 502,
+        json: async () => {
+          throw new Error("not json");
+        },
+      })
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ results: [] }) });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await searchReferences("standing portrait", 50, "Standing", "auto");
+
+    expect(result).toMatchObject({
+      servedBy: "openverse",
+      fallback: { from: "backend", reason: "backend-unavailable" },
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not hide backend validation errors behind a fallback", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 400,
+        json: async () => ({ error: "Invalid search." }),
+      }),
+    );
+
+    await expect(searchReferences("bad", 50, "Custom", "auto")).rejects.toThrow("Invalid search");
+  });
+});

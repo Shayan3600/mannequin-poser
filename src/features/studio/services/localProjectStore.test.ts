@@ -26,12 +26,12 @@ describe("localProjectStore", () => {
     saveProject({
       schemaVersion: 1,
       pose: createInitialDocument("2026-09-08T12:00:00.000Z"),
-      pinnedReferences: [reference("openverse"), reference("local")],
+      pinnedReferences: [reference("openverse"), reference("pexels"), reference("local")],
     });
 
     const restored = loadProject();
     expect(restored?.pose.currentPresetId).toBe("neutral");
-    expect(restored?.pinnedReferences.map((item) => item.source)).toEqual(["openverse"]);
+    expect(restored?.pinnedReferences.map((item) => item.source)).toEqual(["openverse", "pexels"]);
   });
 
   it("falls back safely when stored data is corrupt", () => {

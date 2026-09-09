@@ -1,0 +1,144 @@
+import { describe, expect, it } from "vitest";
+import {
+  type CanonicalPose2D,
+  createMirroredPoseDescriptor,
+  createPoseDescriptor,
+  POSE_DESCRIPTOR_VERSION,
+  PoseMatchingError,
+  scorePoseDescriptors,
+} from ".";
+
+function createPose(overrides: CanonicalPose2D["joints"] = {}): CanonicalPose2D {
+  return {
+    schemaVersion: 1,
+    joints: {
+      head: { x: 0, y: 0, visibility: 1 },
+      leftShoulder: { x: -1, y: 2, visibility: 1 },
+      rightShoulder: { x: 1, y: 2, visibility: 1 },
+      leftElbow: { x: -2, y: 3, visibility: 1 },
+      rightElbow: { x: 2, y: 3, visibility: 1 },
+      leftWrist: { x: -3, y: 4, visibility: 1 },
+      rightWrist: { x: 2.5, y: 4, visibility: 1 },
+      leftHip: { x: -1, y: 4, visibility: 1 },
+      rightHip: { x: 1, y: 4, visibility: 1 },
+      leftKnee: { x: -1, y: 6, visibility: 1 },
+      rightKnee: { x: 1, y: 6, visibility: 1 },
+      leftAnkle: { x: -1, y: 8, visibility: 1 },
+      rightAnkle: { x: 1, y: 8, visibility: 1 },
+      ...overrides,
+    },
+  };
+}
+
+function coordinateFor(
+  descriptor: ReturnType<typeof createPoseDescriptor>,
+  jointIndex: number,
+): [number, number] {
+  const x = descriptor.coordinates[jointIndex * 2];
+  const y = descriptor.coordinates[jointIndex * 2 + 1];
+  if (x === undefined || y === undefined) throw new Error("Missing test coordinate");
+  return [x, y];
+}
+
+describe("createPoseDescriptor", () => {
+  it("normalizes around the hip midpoint using torso length", () => {
+    const descriptor = createPoseDescriptor(createPose());
+
+    expect(descriptor.version).toBe(POSE_DESCRIPTOR_VERSION);
+    expect(coordinateFor(descriptor, 1)).toEqual([-0.5, -1]);
+    expect(coordinateFor(descriptor, 2)).toEqual([0.5, -1]);
+    expect(coordinateFor(descriptor, 7)).toEqual([-0.5, 0]);
+    expect(coordinateFor(descriptor, 8)).toEqual([0.5, 0]);
+  });
+
+  it("falls back to shoulder width when torso length is degenerate", () => {
+    const descriptor = createPoseDescriptor(
+      createPose({
+        leftHip: { x: -1, y: 0, visibility: 1 },
+        rightHip: { x: 1, y: 0, visibility: 1 },
+        leftShoulder: { x: -2, y: 0, visibility: 1 },
+        rightShoulder: { x: 2, y: 0, visibility: 1 },
+      }),
+    );
+
+    expect(coordinateFor(descriptor, 1)).toEqual([-0.5, 0]);
+    expect(coordinateFor(descriptor, 7)).toEqual([-0.25, 0]);
+  });
+
+  it("produces the same fixed-length descriptor for the same input", () => {
+    const pose = createPose();
+    const first = createPoseDescriptor(pose);
+    const second = createPoseDescriptor(pose);
+
+    expect(first).toEqual(second);
+    expect(first.coordinates).toHaveLength(26);
+    expect(first.visibility).toHaveLength(13);
+  });
+});
+
+describe("createMirroredPoseDescriptor", () => {
+  it("reflects x coordinates and swaps left and right joints", () => {
+    const mirrored = createMirroredPoseDescriptor(createPose());
+
+    expect(coordinateFor(mirrored, 5)).toEqual([-1.25, 0]);
+    expect(coordinateFor(mirrored, 6)).toEqual([1.5, 0]);
+  });
+});
+
+describe("scorePoseDescriptors", () => {
+  it("returns a perfect score for identical poses", () => {
+    const descriptor = createPoseDescriptor(createPose());
+
+    expect(scorePoseDescriptors(descriptor, descriptor)).toEqual({
+      similarity: 1,
+      distance: 0,
+      coverage: 1,
+      comparedJoints: 13,
+    });
+  });
+
+  it("downweights coordinate error at a low-visibility joint", () => {
+    const query = createPoseDescriptor(createPose());
+    const highVisibilityMismatch = createPoseDescriptor(
+      createPose({ leftWrist: { x: -30, y: 4, visibility: 1 } }),
+    );
+    const lowVisibilityMismatch = createPoseDescriptor(
+      createPose({ leftWrist: { x: -30, y: 4, visibility: 0.1 } }),
+    );
+
+    expect(scorePoseDescriptors(query, lowVisibilityMismatch).similarity).toBeGreaterThan(
+      scorePoseDescriptors(query, highVisibilityMismatch).similarity,
+    );
+  });
+});
+
+describe("pose validation", () => {
+  it("rejects missing or low-visibility anchors", () => {
+    expect(() =>
+      createPoseDescriptor(createPose({ leftHip: { x: -1, y: 4, visibility: 0.1 } })),
+    ).toThrowError(PoseMatchingError);
+
+    try {
+      createPoseDescriptor(createPose({ leftHip: { x: -1, y: 4, visibility: 0.1 } }));
+    } catch (error) {
+      expect(error).toMatchObject({ code: "missing_anchor" });
+    }
+  });
+
+  it("rejects invalid landmarks and poses with no usable scale", () => {
+    expect(() =>
+      createPoseDescriptor(createPose({ head: { x: Number.NaN, y: 0, visibility: 1 } })),
+    ).toThrowError(expect.objectContaining({ code: "invalid_landmark" }));
+
+    expect(() =>
+      createPoseDescriptor(
+        createPose({
+          leftHip: { x: 0, y: 0, visibility: 1 },
+          rightHip: { x: 0, y: 0, visibility: 1 },
+          leftShoulder: { x: 0, y: 0, visibility: 1 },
+          rightShoulder: { x: 0, y: 0, visibility: 1 },
+        }),
+      ),
+    ).toThrowError(expect.objectContaining({ code: "degenerate_pose" }));
+  });
+});

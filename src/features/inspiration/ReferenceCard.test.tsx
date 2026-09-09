@@ -31,6 +31,10 @@ describe("ReferenceCard", () => {
       reference.creatorUrl,
     );
     expect(screen.getByRole("link", { name: "CC BY 4.0" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "View on Openverse" })).toHaveAttribute(
+      "href",
+      reference.landingUrl,
+    );
 
     const image = screen.getByRole("img", { name: reference.alt });
     fireEvent.error(image);
@@ -38,5 +42,20 @@ describe("ReferenceCard", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Pin" }));
     expect(onTogglePin).toHaveBeenCalledWith(reference);
+  });
+
+  it("names the source link for Pexels results", () => {
+    render(
+      <ReferenceCard
+        reference={{ ...reference, id: "pexels-1", source: "pexels" }}
+        pinned={false}
+        onTogglePin={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole("link", { name: "View on Pexels" })).toHaveAttribute(
+      "href",
+      reference.landingUrl,
+    );
   });
 });

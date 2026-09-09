@@ -1,0 +1,52 @@
+export type ReferenceProvider = "openverse" | "pexels";
+export type ReferenceSource = ReferenceProvider | "local";
+export type ProviderPreference = "auto" | ReferenceProvider;
+export type ProviderStatus = "available" | "unconfigured" | "degraded";
+export type FallbackReason =
+  | "unconfigured"
+  | "rate-limited"
+  | "timeout"
+  | "provider-error"
+  | "backend-unavailable";
+
+export interface ReferenceImage {
+  id: string;
+  title: string;
+  alt: string;
+  thumbnailUrl: string;
+  imageUrl: string;
+  landingUrl: string | null;
+  creator: string;
+  creatorUrl: string | null;
+  licenseName: string;
+  licenseUrl: string | null;
+  attribution: string;
+  source: ReferenceSource;
+  matchReason: string;
+}
+
+export interface ProviderAvailability {
+  status: ProviderStatus;
+}
+
+export interface ProviderAvailabilityResponse {
+  providers: Record<ReferenceProvider, ProviderAvailability>;
+}
+
+export interface ProviderRateLimit {
+  limit: number | null;
+  remaining: number | null;
+  resetAt: string | null;
+}
+
+export interface ReferenceSearchResponse extends ProviderAvailabilityResponse {
+  references: ReferenceImage[];
+  requestedProvider: ProviderPreference;
+  servedBy: ReferenceProvider;
+  rateLimit: ProviderRateLimit | null;
+  fallback: {
+    from: "backend" | ReferenceProvider;
+    to: "openverse";
+    reason: FallbackReason;
+  } | null;
+}
