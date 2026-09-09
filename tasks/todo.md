@@ -87,7 +87,7 @@ Assumptions and boundaries:
 - [x] Add a lazy browser-worker MediaPipe boundary that fails clearly when model assets are unavailable.
 - [x] Record the Pinterest OAuth contract and keep scraping, caching, and pose indexing out of scope.
 - [x] Expand unit and integration coverage, including provider failures and descriptor invariants.
-- [ ] Run full automated and browser acceptance checks, review the diff, commit, and push the feature branch.
+- [x] Run full automated and browser acceptance checks, review the diff, commit, and push the feature branch.
 
 ## Production Provider and Pose-Matching Review
 
@@ -109,3 +109,7 @@ provenance, the no-image MediaPipe state, and direct Openverse recovery after sh
 That outage test exposed a Vite proxy `502` edge case; the client now falls back on backend `5xx`
 responses while continuing to surface `4xx` validation errors. The known 1.12 MB Three.js bundle
 warning remains and should be addressed with route-level code splitting in the performance slice.
+
+The connected GitHub account published `codex/backend-adapters` because the local HTTPS credential
+manager is not authenticated for this private repository. GitHub readback confirmed the branch is
+ahead of `main`, and the published feature tree SHA exactly matched the local reviewed tree.
