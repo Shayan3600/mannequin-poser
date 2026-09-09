@@ -4,9 +4,9 @@ A creative 3D figure studio for shaping poses, composing cameras, and exploring 
 
 ## Status
 
-This repository contains an early interaction prototype and the product foundation. The current UI includes an accessible studio shell, a lightweight procedural 3D mannequin that can be orbited, pose-preset selection, and illustrative inspiration cards. Pose manipulation, image search, saving, and export are not implemented yet.
+This repository contains a functional local-first MVP slice. The current UI includes an articulated procedural mannequin, visible pose presets, accessible joint controls, undo/redo, local project saving, PNG export, private in-tab image import, attributed Openverse search, and reference pinning. Image results currently use pose-derived keywords; landmark-based similarity matching and cloud accounts remain future work.
 
-See [PRODUCT_CONCEPT.md](PRODUCT_CONCEPT.md) for the product vision and phased roadmap.
+See [PRODUCT_CONCEPT.md](PRODUCT_CONCEPT.md) for the product vision and [docs/IMAGE_SOURCING.md](docs/IMAGE_SOURCING.md) for the researched image-provider strategy.
 
 ## Prerequisites
 
@@ -42,7 +42,8 @@ Vite will print the local development URL. Use `Ctrl+C` to stop the server.
 ```text
 src/
   app/                       Application entry and integration tests
-  features/studio/           Studio UI, prototype scene, and feature data
+  features/inspiration/      Reference types, Openverse provider, and cards
+  features/studio/           Studio UI, pose model, scene, and local services
   styles/                    Shared visual tokens and global styles
   test/                      Test environment setup
 .github/                     CI, dependency updates, and collaboration templates
@@ -54,7 +55,7 @@ The application is organized by product feature. Add code to the nearest feature
 
 ## Product invariants
 
-- Saved poses will carry an explicit schema version.
+- Saved poses carry an explicit schema version.
 - Image source, creator, license, and usage restrictions stay attached to every reference.
 - User-uploaded references are private by default.
 - Accessibility includes keyboard and non-drag alternatives, not only visual contrast.

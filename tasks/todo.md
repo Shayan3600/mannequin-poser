@@ -38,3 +38,57 @@ The repository now uses the `main` branch and includes a Node 24/npm React, Type
 ## Publication Review
 
 The connected GitHub account confirmed that `Shayan3600/mannequin-poser` was private, empty, and writable before publication. The 44-file framework was published to `main`; every uploaded blob matched its local Git object hash, and the complete remote tree hash matched the local tree exactly. GitHub readback confirmed the README and CODEOWNERS content on `main`. The local HTTPS credential manager is not authenticated for this private repository, so initial publication used the connected GitHub account; authenticate local Git before the next CLI pull or push.
+
+## MVP Vertical Slice
+
+- [x] Research durable image sources, Pinterest access, licensing, and pose-estimation options.
+- [x] Record the image-source decision and production architecture.
+- [x] Replace decorative inspiration placeholders with a typed provider and live open-image search.
+- [x] Add private local reference import, attribution, license display, and pinning.
+- [x] Make pose presets visibly drive the 3D mannequin and add useful pose controls.
+- [x] Connect undo, redo, local pose saving, and PNG export.
+- [x] Expand automated tests for the new creative workflow.
+- [x] Run the full quality gate and visually verify the MVP slice.
+
+## MVP Vertical Slice Review
+
+The prototype now supports a complete local-first creative loop: choose one of four articulated
+pose presets, select and rotate ten body parts, undo or redo edits, rename and save a versioned
+local project, export the WebGL canvas as PNG, search Openverse deliberately, inspect attribution
+and license links, pin web references, and import session-only private images without uploading or
+persisting their object URLs. The image provider is isolated behind typed normalization so a
+server-backed Pexels adapter can be added without changing the studio UI. Pinterest is reserved for
+an optional OAuth, live-read integration rather than scraping.
+
+Browser acceptance testing verified visible pose changes, direct joint editing, undo, a real
+Openverse search, resilient fallback from a failed Openverse thumbnail proxy to its source image,
+pinning, save/reload restoration, PNG export, and a 390px responsive layout with no page-level
+horizontal overflow. `npm run check` passes Biome, strict TypeScript, 18 tests across 8 files, and a
+production build. The remaining build warning is the known 1.11 MB Three.js bundle; route-level
+lazy loading is the next performance task, alongside MediaPipe pose descriptors and a backend
+provider/cache layer.
+
+## Production Provider and Pose-Matching Slice
+
+Assumptions and boundaries:
+
+- "Steps 1–4" means retain Openverse, add a server-side Pexels path, begin on-device pose
+  descriptors for private images, and leave Pinterest behind an OAuth-only integration seam.
+- The app must remain useful with no paid credentials: Openverse and private local references are
+  the fallback path.
+- No private image may leave the browser in this slice. Pexels keys must never enter client code.
+
+- [ ] Preserve the completed local-first MVP in a focused commit and create a `codex/` feature branch.
+- [ ] Define and test a normalized backend reference-search contract with bounded inputs and errors.
+- [ ] Implement Openverse and optional Pexels server adapters with timeouts, attribution, and rate metadata.
+- [ ] Route the studio through the backend while retaining a deliberate no-server Openverse fallback.
+- [ ] Add a provider selector and truthful availability/provenance states without expanding the UI unnecessarily.
+- [ ] Add a versioned canonical pose descriptor and deterministic exact scoring for owned images.
+- [ ] Add a lazy browser-worker MediaPipe boundary that fails clearly when model assets are unavailable.
+- [ ] Record the Pinterest OAuth contract and keep scraping, caching, and pose indexing out of scope.
+- [ ] Expand unit and integration coverage, including provider failures and descriptor invariants.
+- [ ] Run full automated and browser acceptance checks, review the diff, commit, and push the feature branch.
+
+## Production Provider and Pose-Matching Review
+
+Pending implementation and verification.

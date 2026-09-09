@@ -1,9 +1,9 @@
-import type { PosePreset } from "../studioData";
-import { posePresets } from "../studioData";
+import { posePresets } from "../model/posePresets";
+import type { PosePresetId } from "../model/poseTypes";
 
 interface PoseLibraryProps {
-  selectedPose: PosePreset;
-  onSelectPose: (pose: PosePreset) => void;
+  selectedPose: PosePresetId | null;
+  onSelectPose: (pose: PosePresetId) => void;
 }
 
 export function PoseLibrary({ selectedPose, onSelectPose }: PoseLibraryProps) {
@@ -19,12 +19,15 @@ export function PoseLibrary({ selectedPose, onSelectPose }: PoseLibraryProps) {
           <button
             className="pose-card"
             type="button"
-            key={pose}
-            aria-pressed={pose === selectedPose}
-            onClick={() => onSelectPose(pose)}
+            key={pose.id}
+            aria-pressed={pose.id === selectedPose}
+            onClick={() => onSelectPose(pose.id)}
           >
             <span className="pose-card-figure" aria-hidden="true" />
-            <span>{pose}</span>
+            <span>
+              <strong>{pose.label}</strong>
+              <small>{pose.description}</small>
+            </span>
           </button>
         ))}
       </div>

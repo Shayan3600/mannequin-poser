@@ -1,19 +1,32 @@
 interface StudioToolbarProps {
   currentPose: string;
+  saveStatus: string;
+  canExport: boolean;
+  onSave: () => void;
+  onExport: () => void;
 }
 
-export function StudioToolbar({ currentPose }: StudioToolbarProps) {
+export function StudioToolbar({
+  currentPose,
+  saveStatus,
+  canExport,
+  onSave,
+  onExport,
+}: StudioToolbarProps) {
   return (
     <div className="studio-toolbar" role="toolbar" aria-label="Studio tools">
       <div>
-        <p className="eyebrow">Interaction prototype</p>
+        <p className="eyebrow">Pose workspace</p>
         <p className="current-pose">Current pose: {currentPose}</p>
+        <p className="save-status" aria-live="polite">
+          {saveStatus}
+        </p>
       </div>
       <div className="toolbar-actions">
-        <button type="button" disabled title="Pose saving will be added in the next milestone.">
+        <button type="button" onClick={onSave}>
           Save
         </button>
-        <button type="button" disabled title="Export will be added in the next milestone.">
+        <button type="button" onClick={onExport} disabled={!canExport}>
           Export
         </button>
       </div>
