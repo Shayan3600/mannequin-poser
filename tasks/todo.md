@@ -239,7 +239,7 @@ Assumptions and success criteria:
 - [x] Document exactly how MediaPipe is loaded, invoked, kept private, and used for pose ranking.
 - [x] Document local play instructions and static-versus-full-stack hosting requirements.
 - [x] Run automated, production-build, and dependency-audit verification.
-- [ ] Review the final diff, record measured results, commit, publish, and prepare a private web deployment.
+- [x] Review the final diff, record measured results, commit, publish, and prepare a private web deployment.
 
 ## Web Performance and Hosting Review
 
@@ -263,4 +263,8 @@ Pexels topology, and smoke test.
 
 `npm run check` passes Biome, strict TypeScript, 79 tests across 18 files, MediaPipe asset
 verification, and the warning-free production build. `npm audit --omit=dev` reports zero known
-production vulnerabilities. Publication and private deployment are the only remaining steps.
+production vulnerabilities. The reviewed tree was published to `codex/backend-adapters`, and a
+private Sites project accepted the exact commit and its validated 46 MB static package as version
+1. Two private deployment attempts reached the TLS step but failed with the same certificate
+issuance timeout for the generated host. The saved version remains ready for a later deploy retry;
+the failure occurred after package validation and does not require an application-code change.
