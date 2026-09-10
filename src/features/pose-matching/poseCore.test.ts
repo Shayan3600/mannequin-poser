@@ -41,6 +41,18 @@ function coordinateFor(
   return [x, y];
 }
 
+function withVisibility(pose: CanonicalPose2D, visibility: number): CanonicalPose2D {
+  return {
+    ...pose,
+    joints: Object.fromEntries(
+      Object.entries(pose.joints).map(([jointId, landmark]) => [
+        jointId,
+        landmark ? { ...landmark, visibility } : landmark,
+      ]),
+    ),
+  };
+}
+
 describe("createPoseDescriptor", () => {
   it("normalizes around the hip midpoint using torso length", () => {
     const descriptor = createPoseDescriptor(createPose());
@@ -94,8 +106,19 @@ describe("scorePoseDescriptors", () => {
       similarity: 1,
       distance: 0,
       coverage: 1,
+      confidence: 1,
       comparedJoints: 13,
     });
+  });
+
+  it("reports detection confidence separately from geometric similarity", () => {
+    const query = createPoseDescriptor(createPose());
+    const uncertain = createPoseDescriptor(withVisibility(createPose(), 0.5));
+    const score = scorePoseDescriptors(query, uncertain);
+
+    expect(score.similarity).toBe(1);
+    expect(score.coverage).toBe(1);
+    expect(score.confidence).toBe(0.5);
   });
 
   it("downweights coordinate error at a low-visibility joint", () => {
@@ -109,6 +132,18 @@ describe("scorePoseDescriptors", () => {
 
     expect(scorePoseDescriptors(query, lowVisibilityMismatch).similarity).toBeGreaterThan(
       scorePoseDescriptors(query, highVisibilityMismatch).similarity,
+    );
+  });
+
+  it("rejects comparisons with too few reliable shared joints", () => {
+    const descriptor = createPoseDescriptor(createPose());
+    const sparse = {
+      ...descriptor,
+      visibility: descriptor.visibility.map((_, index) => (index < 5 ? 1 : 0)),
+    };
+
+    expect(() => scorePoseDescriptors(descriptor, sparse)).toThrowError(
+      expect.objectContaining({ code: "no_comparable_joints" }),
     );
   });
 });
@@ -128,6 +163,19 @@ describe("scorePoseSimilarity", () => {
     const descriptor = createPoseDescriptor(createPose());
 
     expect(scorePoseSimilarity(descriptor, descriptor).mirrored).toBe(false);
+  });
+
+  it("ignores insignificant mirrored-score noise", () => {
+    const query = createPoseDescriptor(createPose());
+    const mirrored = createMirroredPoseDescriptor(createPose());
+    const almostSymmetric = {
+      ...query,
+      coordinates: query.coordinates.map(
+        (coordinate, index) => coordinate * 0.499 + (mirrored.coordinates[index] ?? 0) * 0.501,
+      ),
+    };
+
+    expect(scorePoseSimilarity(query, almostSymmetric).mirrored).toBe(false);
   });
 });
 
@@ -159,5 +207,16 @@ describe("pose validation", () => {
         }),
       ),
     ).toThrowError(expect.objectContaining({ code: "degenerate_pose" }));
+  });
+
+  it("keeps near-foreshortened torso coordinates bounded by shoulder width", () => {
+    const descriptor = createPoseDescriptor(
+      createPose({
+        leftShoulder: { x: -1, y: 4.000_001, visibility: 1 },
+        rightShoulder: { x: 1, y: 4.000_001, visibility: 1 },
+      }),
+    );
+
+    expect(Math.max(...descriptor.coordinates.map(Math.abs))).toBeLessThan(5);
   });
 });

@@ -16,7 +16,11 @@ const SIGNATURE_PRECISION = 10_000;
 export function projectCanonicalPose(
   jointObjects: CanonicalJointObjects,
   camera: Camera,
+  viewportAspectRatio = 1,
 ): CanonicalPose2D {
+  if (!Number.isFinite(viewportAspectRatio) || viewportAspectRatio <= 0) {
+    throw new Error("Viewport aspect ratio must be positive and finite.");
+  }
   camera.updateMatrixWorld();
   const worldPosition = new Vector3();
   const joints: CanonicalPose2D["joints"] = {};
@@ -45,7 +49,7 @@ export function projectCanonicalPose(
       worldPosition.z <= 1;
 
     joints[jointId] = {
-      x: (worldPosition.x + 1) / 2,
+      x: ((worldPosition.x + 1) / 2) * viewportAspectRatio,
       y: (1 - worldPosition.y) / 2,
       visibility: isVisible ? 1 : 0,
     };

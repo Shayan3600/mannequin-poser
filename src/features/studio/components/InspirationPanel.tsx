@@ -141,7 +141,7 @@ export function InspirationPanel({
                 ...item.reference,
                 matchReason: `${Math.round(bestMatch.similarity * 100)}% pose similarity${
                   bestMatch.mirrored ? " · mirrored view" : ""
-                }`,
+                }${describePoseEvidence(bestMatch.coverage, bestMatch.confidence)}`,
               },
               similarity: bestMatch.similarity,
               originalIndex,
@@ -345,6 +345,7 @@ export function InspirationPanel({
         </div>
         <span className="pinned-count">{pinnedReferences.length} pinned</span>
       </div>
+      <p className="panel-intro inspiration-intro">Follow the pose, then wander toward a mood.</p>
 
       <form className="reference-search" onSubmit={runSearch}>
         <label htmlFor="reference-provider">Image source</label>
@@ -518,4 +519,10 @@ function isBatchStoppingError(error: unknown) {
     "UNSUPPORTED_BROWSER",
     "WORKER_ERROR",
   ].includes(error.code);
+}
+
+function describePoseEvidence(coverage: number, confidence: number) {
+  if (coverage < 0.7) return " · partial figure";
+  if (confidence < 0.65) return " · lower landmark confidence";
+  return "";
 }

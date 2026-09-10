@@ -1,7 +1,8 @@
 import { OrbitControls } from "@react-three/drei";
-import { Canvas, type ThreeEvent, useFrame } from "@react-three/fiber";
-import { useMemo, useRef } from "react";
+import { Canvas, type ThreeEvent, useFrame, useThree } from "@react-three/fiber";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Object3D } from "three";
+import { useReducedMotion } from "../../../shared/useReducedMotion";
 import {
   type CanonicalJointId,
   type CanonicalPose2D,
@@ -24,6 +25,18 @@ interface MannequinViewportProps {
 }
 
 type JointRefCallbacks = Record<CanonicalJointId, (joint: Object3D | null) => void>;
+type NamedCameraView = "front" | "three-quarter" | "side";
+type CameraView = NamedCameraView | "free";
+
+const CAMERA_TARGET = [0, 0.85, 0] as const;
+const cameraViews: Record<
+  NamedCameraView,
+  { label: string; position: readonly [number, number, number] }
+> = {
+  front: { label: "Front", position: [0, 1.8, 7] },
+  "three-quarter": { label: "3/4", position: [4, 2.8, 5.5] },
+  side: { label: "Side", position: [7, 1.8, 0] },
+};
 
 interface SelectablePartProps {
   jointId: JointId;
@@ -289,14 +302,43 @@ function PoseProjectionReporter({
 }) {
   const gate = useRef(new PoseProjectionGate());
 
-  useFrame(({ camera, clock }) => {
+  useFrame(({ camera, clock, size }) => {
     if (!hasAllCanonicalJoints(jointObjects)) return;
-    const pose = projectCanonicalPose(jointObjects, camera);
+    const pose = projectCanonicalPose(jointObjects, camera, size.width / size.height);
     const timestampMs = clock.elapsedTime * 1_000;
     if (gate.current.shouldEmit(pose, timestampMs)) onPoseProjected(pose);
   });
 
   return null;
+}
+
+function CameraDirector({
+  view,
+  reducedMotion,
+  onManualOrbit,
+}: {
+  view: CameraView;
+  reducedMotion: boolean;
+  onManualOrbit: () => void;
+}) {
+  const { camera, invalidate } = useThree();
+
+  useEffect(() => {
+    if (view === "free") return;
+    camera.position.set(...cameraViews[view].position);
+    camera.lookAt(...CAMERA_TARGET);
+    camera.updateMatrixWorld();
+    invalidate();
+  }, [camera, invalidate, view]);
+
+  return (
+    <OrbitControls
+      makeDefault
+      target={CAMERA_TARGET}
+      enableDamping={!reducedMotion}
+      onStart={onManualOrbit}
+    />
+  );
 }
 
 export function MannequinViewport({
@@ -306,6 +348,13 @@ export function MannequinViewport({
   onCanvasReady,
   onPoseProjected,
 }: MannequinViewportProps) {
+  const reducedMotion = useReducedMotion();
+  const [cameraView, setCameraView] = useState<CameraView>("three-quarter");
+
+  const selectCameraView = (view: NamedCameraView) => {
+    setCameraView(view);
+  };
+
   return (
     <section className="viewport" aria-labelledby="viewport-title">
       <h2 className="sr-only" id="viewport-title">
@@ -318,18 +367,45 @@ export function MannequinViewport({
         gl={{ preserveDrawingBuffer: true }}
         onCreated={({ gl }) => onCanvasReady(gl.domElement)}
       >
-        <color attach="background" args={["#242120"]} />
-        <ambientLight intensity={1.4} />
-        <directionalLight position={[3, 5, 4]} intensity={3.2} castShadow />
+        <color attach="background" args={["#19171d"]} />
+        <fog attach="fog" args={["#19171d", 7, 13]} />
+        <hemisphereLight args={["#ffd8c8", "#252132", 1.8]} />
+        <directionalLight position={[3, 5, 4]} color="#ffd0b3" intensity={3.2} castShadow />
+        <pointLight position={[-3, 2.5, 2]} color="#7775ff" intensity={18} distance={8} />
         <ArticulatedMannequin
           frame={frame}
           selectedJoint={selectedJoint}
           onSelectJoint={onSelectJoint}
           onPoseProjected={onPoseProjected}
         />
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.68, 0]} receiveShadow>
+          <circleGeometry args={[3.4, 64]} />
+          <meshStandardMaterial color="#29252f" roughness={0.96} />
+        </mesh>
         <gridHelper args={[10, 10, "#5c5551", "#373231"]} position={[0, -0.66, 0]} />
-        <OrbitControls makeDefault target={[0, 0.85, 0]} enableDamping />
+        <CameraDirector
+          view={cameraView}
+          reducedMotion={reducedMotion}
+          onManualOrbit={() => setCameraView("free")}
+        />
       </Canvas>
+      <div className="viewport-topbar">
+        <div className="camera-views" role="toolbar" aria-label="Camera views">
+          {Object.entries(cameraViews).map(([view, cameraViewDefinition]) => (
+            <button
+              key={view}
+              type="button"
+              aria-pressed={cameraView === view}
+              onClick={() => selectCameraView(view as NamedCameraView)}
+            >
+              {cameraViewDefinition.label}
+            </button>
+          ))}
+        </div>
+        <span className="camera-status" aria-live="polite">
+          {cameraView === "free" ? "Free orbit" : `${cameraViews[cameraView].label} view`}
+        </span>
+      </div>
       <p className="viewport-hint">Drag to orbit · Scroll to zoom · Select a joint to edit</p>
     </section>
   );

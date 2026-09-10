@@ -94,7 +94,7 @@ async function initialize(requestId: string, assets: PoseAnalysisAssets): Promis
   try {
     const vision = await FilesetResolver.forVisionTasks(assets.wasmBaseUrl, true);
     landmarker = await PoseLandmarker.createFromOptions(vision, {
-      baseOptions: { modelAssetBuffer: modelBytes },
+      baseOptions: { modelAssetBuffer: modelBytes, delegate: "CPU" },
       runningMode: "IMAGE",
       numPoses: 1,
       minPoseDetectionConfidence: 0.5,
@@ -123,21 +123,22 @@ function analyzeImage(requestId: string, image: ImageBitmap): void {
 
     const startedAt = performance.now();
     const result = landmarker.detect(image);
-    const inferenceMs = performance.now() - startedAt;
-    const detectedPose = result.landmarks[0];
-
-    if (!detectedPose) {
-      postError(requestId, "NO_POSE", "No person pose was detected in this image.");
-      return;
-    }
-
     try {
+      const inferenceMs = performance.now() - startedAt;
+      const detectedPose = result.landmarks[0];
+
+      if (!detectedPose) {
+        postError(requestId, "NO_POSE", "No person pose was detected in this image.");
+        return;
+      }
+
       const descriptor = createPoseDescriptorFromMediaPipeLandmarks(
         detectedPose.map((landmark) => ({
           x: landmark.x,
           y: landmark.y,
           visibility: landmark.visibility ?? 0,
         })),
+        image.width / image.height,
       );
       workerScope.postMessage({
         type: "analysisResult",
@@ -156,6 +157,8 @@ function analyzeImage(requestId: string, image: ImageBitmap): void {
         return;
       }
       throw error;
+    } finally {
+      result.close();
     }
   } catch (error) {
     postError(

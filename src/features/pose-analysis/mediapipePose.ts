@@ -5,6 +5,7 @@ import {
   createPoseDescriptor,
   type PoseDescriptor,
   type PoseLandmark2D,
+  PoseMatchingError,
 } from "../pose-matching";
 
 export interface MediaPipePoseLandmark {
@@ -52,15 +53,17 @@ const directJointIndices: Readonly<Partial<Record<CanonicalJointId, number>>> = 
 
 export function mapMediaPipeLandmarksToCanonicalPose(
   landmarks: readonly MediaPipePoseLandmark[],
+  imageAspectRatio = 1,
 ): CanonicalPose2D {
+  assertAspectRatio(imageAspectRatio);
   const joints: CanonicalPose2D["joints"] = {};
-  const head = getHeadLandmark(landmarks);
+  const head = getHeadLandmark(landmarks, imageAspectRatio);
   if (head) joints.head = head;
 
   for (const [jointId, landmarkIndex] of Object.entries(directJointIndices) as Array<
     [CanonicalJointId, number]
   >) {
-    const landmark = readLandmark(landmarks, landmarkIndex);
+    const landmark = readLandmark(landmarks, landmarkIndex, imageAspectRatio);
     if (landmark) joints[jointId] = landmark;
   }
 
@@ -72,22 +75,28 @@ export function mapMediaPipeLandmarksToCanonicalPose(
 
 export function createPoseDescriptorFromMediaPipeLandmarks(
   landmarks: readonly MediaPipePoseLandmark[],
+  imageAspectRatio = 1,
 ): PoseDescriptor {
-  return createPoseDescriptor(mapMediaPipeLandmarksToCanonicalPose(landmarks));
+  return createPoseDescriptor(mapMediaPipeLandmarksToCanonicalPose(landmarks, imageAspectRatio));
 }
 
-function getHeadLandmark(landmarks: readonly MediaPipePoseLandmark[]): PoseLandmark2D | undefined {
-  const nose = readLandmark(landmarks, mediaPipeLandmarkIndices.nose);
-  const leftEar = readLandmark(landmarks, mediaPipeLandmarkIndices.leftEar);
-  const rightEar = readLandmark(landmarks, mediaPipeLandmarkIndices.rightEar);
+function getHeadLandmark(
+  landmarks: readonly MediaPipePoseLandmark[],
+  imageAspectRatio: number,
+): PoseLandmark2D | undefined {
+  const nose = readLandmark(landmarks, mediaPipeLandmarkIndices.nose, imageAspectRatio);
+  const leftEar = readLandmark(landmarks, mediaPipeLandmarkIndices.leftEar, imageAspectRatio);
+  const rightEar = readLandmark(landmarks, mediaPipeLandmarkIndices.rightEar, imageAspectRatio);
   const earMidpoint = midpointLandmarks(leftEar, rightEar);
   if (earMidpoint && earMidpoint.visibility >= MIN_HEAD_PAIR_VISIBILITY) return earMidpoint;
 
-  const leftEye = readLandmark(landmarks, mediaPipeLandmarkIndices.leftEye);
-  const rightEye = readLandmark(landmarks, mediaPipeLandmarkIndices.rightEye);
+  const leftEye = readLandmark(landmarks, mediaPipeLandmarkIndices.leftEye, imageAspectRatio);
+  const rightEye = readLandmark(landmarks, mediaPipeLandmarkIndices.rightEye, imageAspectRatio);
   const eyeMidpoint = midpointLandmarks(leftEye, rightEye);
   if (eyeMidpoint && eyeMidpoint.visibility >= MIN_HEAD_PAIR_VISIBILITY) return eyeMidpoint;
-  return nose ?? earMidpoint ?? eyeMidpoint;
+  return [nose, earMidpoint, eyeMidpoint]
+    .filter((landmark): landmark is PoseLandmark2D => landmark !== undefined)
+    .sort((first, second) => second.visibility - first.visibility)[0];
 }
 
 function midpointLandmarks(
@@ -105,6 +114,7 @@ function midpointLandmarks(
 function readLandmark(
   landmarks: readonly MediaPipePoseLandmark[],
   index: number,
+  imageAspectRatio: number,
 ): PoseLandmark2D | undefined {
   const landmark = landmarks[index];
   if (
@@ -117,8 +127,17 @@ function readLandmark(
   }
 
   return {
-    x: landmark.x,
+    x: landmark.x * imageAspectRatio,
     y: landmark.y,
     visibility: Math.min(1, Math.max(0, landmark.visibility)),
   };
+}
+
+function assertAspectRatio(imageAspectRatio: number): void {
+  if (!Number.isFinite(imageAspectRatio) || imageAspectRatio <= 0) {
+    throw new PoseMatchingError(
+      "invalid_landmark",
+      "Image aspect ratio must be positive and finite.",
+    );
+  }
 }

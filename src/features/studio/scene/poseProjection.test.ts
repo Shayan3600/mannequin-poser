@@ -58,6 +58,13 @@ describe("projectCanonicalPose", () => {
     expect(clipped.joints.leftWrist?.visibility).toBe(0);
   });
 
+  it("converts horizontal coordinates into height-relative units", () => {
+    const center = new Object3D();
+    const projected = projectCanonicalPose({ head: center }, createCamera(), 2);
+
+    expect(projected.joints.head).toEqual({ x: 1, y: 0.5, visibility: 1 });
+  });
+
   it("keeps projected landmarks finite when a joint reaches the camera plane", () => {
     const joint = new Object3D();
     joint.position.z = 10;

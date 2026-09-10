@@ -39,4 +39,23 @@ describe("StudioPage pose projection wiring", () => {
     await user.click(screen.getByRole("button", { name: "Emit projected pose" }));
     expect(screen.getByLabelText("Projected mannequin pose")).toHaveTextContent("0.5");
   });
+
+  it("toggles a distraction-free workspace without losing the panels", async () => {
+    const user = userEvent.setup();
+    const { container } = render(<StudioPage />);
+    const layout = container.querySelector("main");
+
+    expect(layout).not.toHaveClass("is-focus-mode");
+    expect(screen.getByRole("complementary", { name: "Pose Library" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Focus" }));
+    expect(layout).toHaveClass("is-focus-mode");
+    expect(screen.getByRole("button", { name: "Show panels" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+
+    await user.click(screen.getByRole("button", { name: "Show panels" }));
+    expect(layout).not.toHaveClass("is-focus-mode");
+  });
 });

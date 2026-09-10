@@ -8,6 +8,7 @@ interface ReferenceCardProps {
 
 export function ReferenceCard({ reference, pinned, onTogglePin }: ReferenceCardProps) {
   const sourceName = reference.source === "pexels" ? "Pexels" : "Openverse";
+  const poseScore = readPoseScore(reference.matchReason);
   return (
     <article className="inspiration-card">
       <div className="reference-image-wrap">
@@ -34,7 +35,17 @@ export function ReferenceCard({ reference, pinned, onTogglePin }: ReferenceCardP
       </div>
       <div className="inspiration-copy">
         <h3>{reference.title}</h3>
-        <p className="match-reason">{reference.matchReason}</p>
+        <div className="match-feedback">
+          <p className="match-reason">{reference.matchReason}</p>
+          {poseScore === null ? null : (
+            <progress
+              className="match-meter"
+              value={poseScore}
+              max="100"
+              aria-label={`${poseScore}% pose match`}
+            />
+          )}
+        </div>
         <p className="reference-credit">
           {reference.creatorUrl ? (
             <a href={reference.creatorUrl} target="_blank" rel="noreferrer">
@@ -62,4 +73,10 @@ export function ReferenceCard({ reference, pinned, onTogglePin }: ReferenceCardP
       </div>
     </article>
   );
+}
+
+function readPoseScore(matchReason: string): number | null {
+  const match = /^(\d{1,3})% pose similarity/.exec(matchReason);
+  if (!match?.[1]) return null;
+  return Math.min(100, Math.max(0, Number(match[1])));
 }

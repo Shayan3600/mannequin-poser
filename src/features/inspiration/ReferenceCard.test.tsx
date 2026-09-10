@@ -58,4 +58,19 @@ describe("ReferenceCard", () => {
       reference.landingUrl,
     );
   });
+
+  it("visualizes local pose similarity as an accessible meter", () => {
+    render(
+      <ReferenceCard
+        reference={{ ...reference, matchReason: "73% pose similarity · mirrored view" }}
+        pinned={false}
+        onTogglePin={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole("progressbar", { name: "73% pose match" })).toHaveAttribute(
+      "value",
+      "73",
+    );
+  });
 });

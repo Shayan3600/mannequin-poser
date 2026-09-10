@@ -11,7 +11,10 @@ import {
   type PoseSimilarityScore,
 } from "./poseTypes";
 
-const MIN_ANCHOR_VISIBILITY = 0.25;
+const MIN_ANCHOR_VISIBILITY = 0.4;
+const MIN_RELIABLE_VISIBILITY = 0.4;
+const MIN_COMPARABLE_JOINTS = 6;
+const MIRROR_IMPROVEMENT_EPSILON = 0.005;
 const MIN_SCALE = 1e-8;
 
 const mirroredJoint: Record<CanonicalJointId, CanonicalJointId> = {
@@ -98,17 +101,19 @@ export function scorePoseDescriptors(
   validateDescriptor(second);
 
   let weightedSquaredDistance = 0;
-  let commonVisibility = 0;
-  let unionVisibility = 0;
+  let confidenceSum = 0;
+  let unionJointCount = 0;
   let comparedJoints = 0;
 
   for (let jointIndex = 0; jointIndex < canonicalJointIds.length; jointIndex += 1) {
     const firstVisibility = getRequiredValue(first.visibility, jointIndex);
     const secondVisibility = getRequiredValue(second.visibility, jointIndex);
-    const commonWeight = Math.min(firstVisibility, secondVisibility);
-    unionVisibility += Math.max(firstVisibility, secondVisibility);
+    const firstReliable = firstVisibility >= MIN_RELIABLE_VISIBILITY;
+    const secondReliable = secondVisibility >= MIN_RELIABLE_VISIBILITY;
+    if (firstReliable || secondReliable) unionJointCount += 1;
 
-    if (commonWeight === 0) continue;
+    if (!firstReliable || !secondReliable) continue;
+    const commonWeight = Math.min(firstVisibility, secondVisibility);
 
     const coordinateIndex = jointIndex * 2;
     const deltaX =
@@ -119,24 +124,26 @@ export function scorePoseDescriptors(
       getRequiredValue(second.coordinates, coordinateIndex + 1);
 
     weightedSquaredDistance += commonWeight * (deltaX * deltaX + deltaY * deltaY);
-    commonVisibility += commonWeight;
+    confidenceSum += commonWeight;
     comparedJoints += 1;
   }
 
-  if (commonVisibility <= MIN_SCALE || unionVisibility <= MIN_SCALE) {
+  if (comparedJoints < MIN_COMPARABLE_JOINTS || confidenceSum <= MIN_SCALE) {
     throw new PoseMatchingError(
       "no_comparable_joints",
-      "Pose descriptors do not share any visible joints.",
+      `Pose descriptors require at least ${MIN_COMPARABLE_JOINTS} reliable shared joints.`,
     );
   }
 
-  const distance = Math.sqrt(weightedSquaredDistance / commonVisibility);
-  const coverage = commonVisibility / unionVisibility;
+  const distance = Math.sqrt(weightedSquaredDistance / confidenceSum);
+  const coverage = unionJointCount === 0 ? 0 : comparedJoints / unionJointCount;
+  const confidence = confidenceSum / comparedJoints;
 
   return {
-    similarity: coverage / (1 + distance),
+    similarity: 1 / (1 + distance),
     distance,
     coverage,
+    confidence,
     comparedJoints,
   };
 }
@@ -148,7 +155,7 @@ export function scorePoseSimilarity(
   const direct = scorePoseDescriptors(query, candidate);
   const mirrored = scorePoseDescriptors(query, mirrorPoseDescriptor(candidate));
 
-  if (mirrored.similarity > direct.similarity) {
+  if (mirrored.similarity - direct.similarity > MIRROR_IMPROVEMENT_EPSILON) {
     return { ...mirrored, mirrored: true };
   }
 
@@ -167,7 +174,7 @@ function getNormalization(pose: CanonicalPose2D): PoseNormalization {
   const shoulderCenterY = midpoint(leftShoulder.y, rightShoulder.y);
   const torsoScale = distance(centerX, centerY, shoulderCenterX, shoulderCenterY);
   const shoulderScale = distance(leftShoulder.x, leftShoulder.y, rightShoulder.x, rightShoulder.y);
-  const scale = torsoScale > MIN_SCALE ? torsoScale : shoulderScale;
+  const scale = Math.max(torsoScale, shoulderScale);
 
   if (scale <= MIN_SCALE) {
     throw new PoseMatchingError(

@@ -54,8 +54,12 @@ function createMannequinPose(): CanonicalPose2D {
       head: { x: 0.5, y: 0.1, visibility: 1 },
       leftShoulder: { x: 0.4, y: 0.3, visibility: 1 },
       rightShoulder: { x: 0.6, y: 0.3, visibility: 1 },
+      leftElbow: { x: 0.34, y: 0.42, visibility: 1 },
+      rightElbow: { x: 0.66, y: 0.42, visibility: 1 },
       leftHip: { x: 0.43, y: 0.55, visibility: 1 },
       rightHip: { x: 0.57, y: 0.55, visibility: 1 },
+      leftKnee: { x: 0.42, y: 0.75, visibility: 1 },
+      rightKnee: { x: 0.58, y: 0.75, visibility: 1 },
     },
   };
 }

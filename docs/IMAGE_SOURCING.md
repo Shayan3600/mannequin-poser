@@ -63,10 +63,15 @@ The defining search should compare the 2D pose the artist sees, not raw 3D joint
 1. Project the mannequin's known joints through its active Three.js camera.
 2. Extract 33 landmarks from owned or licensed images with [MediaPipe Pose Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker/web_js).
 3. Map both into a versioned canonical skeleton.
-4. Center on the hip midpoint, normalize by torso length, and retain lean and facing direction.
-5. Build the versioned descriptor from 13 normalized joint coordinates and visibility values; add
-   limb or angle features only if evaluation shows that they improve ranking quality.
-6. Run exact distance search for small catalogs, then visibility-aware reranking. Add pgvector
+4. Convert horizontal coordinates into height-relative units so portrait images, landscape images,
+   and the 3D viewport share one physical coordinate convention.
+5. Center on the hip midpoint, normalize by the larger of torso length and shoulder width, and
+   retain lean and facing direction.
+6. Build the versioned descriptor from 13 normalized joint coordinates and visibility values.
+   Compare geometry only across reliable joints, while reporting overlap coverage and landmark
+   confidence separately; add limb or angle features only if evaluation shows that they improve
+   ranking quality.
+7. Run exact distance search for small catalogs, then confidence-aware presentation. Add pgvector
    HNSW only after measured latency requires it.
 
 User-image inference runs in a Web Worker because MediaPipe's image calls block their calling

@@ -9,9 +9,13 @@ boundary. The UI includes an articulated procedural mannequin, pose presets, acc
 controls, undo/redo, local project saving, PNG export, private in-tab image import, reference
 pinning, Openverse search, and an optional server-only Pexels adapter. A versioned 2D pose matcher
 now projects the live mannequin view, extracts landmarks from private images in a reusable browser
-worker, and ranks those images with direct and mirrored pose scores.
+worker, and ranks those images with aspect-correct direct and mirrored pose scores. The refreshed
+quiet-atelier interface adds gesture previews, named camera views, focus mode, match meters, tactile
+surfaces, and reduced-motion-aware interaction feedback while keeping the 3D stage dominant.
 
-See [PRODUCT_CONCEPT.md](PRODUCT_CONCEPT.md) for the product vision and [docs/IMAGE_SOURCING.md](docs/IMAGE_SOURCING.md) for the researched image-provider strategy.
+See [PRODUCT_CONCEPT.md](PRODUCT_CONCEPT.md) for the product vision,
+[docs/IMAGE_SOURCING.md](docs/IMAGE_SOURCING.md) for the researched image-provider strategy, and
+[docs/ART_DIRECTION.md](docs/ART_DIRECTION.md) for the interface and motion rationale.
 
 ## Prerequisites
 

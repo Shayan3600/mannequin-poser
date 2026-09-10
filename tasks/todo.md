@@ -165,3 +165,53 @@ remains, so route-level lazy loading is still the next performance task.
 The reviewed feature branch is published. Generated WASM/model assets and the verified model cache
 remain ignored; their exact versions, sizes, checksum, license, and reproduction steps are recorded
 under `third_party/mediapipe/`.
+
+## Pose Accuracy and Artistic Studio Polish
+
+Assumptions and success criteria:
+
+- Accuracy work must correct measurable geometry or confidence problems before adding speculative
+  ranking features that need a labeled evaluation set.
+- The 3D viewport remains the focal point. Visual personality belongs in typography, tactile
+  surfaces, selective color, distinctive pose previews, and imagery rather than extra dashboard
+  chrome.
+- Motion must explain state changes, stay short, never interfere with direct joint manipulation,
+  and stop when `prefers-reduced-motion` is enabled—including WebGL camera damping.
+- Existing private-image, provenance, keyboard, save, export, and provider behavior must remain
+  intact.
+
+- [x] Record the current pose-accuracy and creative-interface research in a focused design note.
+- [x] Make image and viewport landmark coordinates aspect-ratio invariant and version the descriptor change.
+- [x] Separate geometric similarity from landmark confidence and require enough reliable joints.
+- [x] Stabilize normalization, head fallback, mirrored scoring, CPU selection, and worker cleanup.
+- [x] Establish an accessible quiet-atelier color, type, surface, and motion system.
+- [x] Replace generic pose thumbnails with distinctive pose-specific SVG previews.
+- [x] Add camera orientation shortcuts, a truthful free-orbit state, and a distraction-free focus mode.
+- [x] Add compact match visualization and purposeful interaction/result animations.
+- [x] Expand unit and integration coverage for accuracy, reduced motion, controls, and visual states.
+- [x] Run the full quality gate and browser acceptance at desktop, mobile, and reduced-motion settings.
+- [x] Review the final diff, record results, commit, and publish without touching unrelated files.
+
+## Pose Accuracy and Artistic Studio Polish Review
+
+Pose descriptor `pose-2d-v2` now compares imported landmarks and the projected mannequin in the
+same height-relative coordinate space. Matching requires six reliable shared joints, keeps
+geometric similarity independent from overlap coverage and detector confidence, rejects uncertain
+anchors, stabilizes foreshortened normalization, and avoids insignificant mirrored labels. The
+worker explicitly uses the CPU delegate and releases each result after converting it to the
+13-joint descriptor.
+
+The interface now follows the researched quiet-atelier direction: a dominant charcoal stage,
+warm paper surfaces, accessible terracotta actions, expressive display type, pose-specific gesture
+previews, camera shortcuts, truthful free-orbit status, focus mode, and compact pose-match meters.
+Motion is short and state-driven. A live media-query hook disables WebGL damping, while CSS keeps
+reduced-motion presentation instant without removing non-motion state cues.
+
+`npm run check` passes Biome, strict TypeScript, 77 tests across 18 files, pinned MediaPipe asset
+verification, and the production build. `npm audit --omit=dev` reports zero known vulnerabilities.
+At 1440 x 900, browser acceptance measured an 806 px viewport within a 1,388 px workspace (58%);
+focus mode expanded it to 1,361 px. Named camera states, free orbit, pose selection, and search-intent
+updates were exercised without console warnings or errors. At 390 px, the editable title remains
+visible and document width is 375 px, so there is no page-level horizontal overflow. Reduced-motion
+behavior is covered by initial and live-preference tests, and the browser confirmed the CSS media
+override is present. The existing 1.13 MB main-bundle warning remains the next performance slice.

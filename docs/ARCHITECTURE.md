@@ -63,9 +63,11 @@ Local imports use object URLs and stay in the active tab. Only remote metadata i
 ## Pose matching boundary
 
 The pure pose-matching module maps 13 canonical 2D joints into a descriptor versioned separately
-from the mannequin document. It centers poses at the hip midpoint, normalizes scale by torso length
-with a shoulder-width fallback, retains visibility, supports mirrored descriptors, and performs
-deterministic visibility-aware exact scoring. It does not claim that keyword results are geometric
+from the mannequin document. Descriptor `pose-2d-v2` converts horizontal coordinates into
+height-relative units before it centers poses at the hip midpoint and normalizes scale by the
+larger of torso length and shoulder width. It retains visibility, supports mirrored descriptors,
+and separates deterministic geometric similarity from overlap coverage and landmark confidence.
+It does not claim that keyword results are geometric
 matches.
 
 The scene records the world positions of the 13 actual procedural-rig joints and projects them

@@ -1,5 +1,5 @@
 export const CANONICAL_POSE_SCHEMA_VERSION = 1 as const;
-export const POSE_DESCRIPTOR_VERSION = "pose-2d-v1" as const;
+export const POSE_DESCRIPTOR_VERSION = "pose-2d-v2" as const;
 
 export const canonicalJointIds = [
   "head",
@@ -40,6 +40,7 @@ export interface PoseMatchScore {
   similarity: number;
   distance: number;
   coverage: number;
+  confidence: number;
   comparedJoints: number;
 }
 

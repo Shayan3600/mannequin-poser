@@ -31,6 +31,7 @@ export function StudioPage() {
     restoredProject ? "Restored local draft" : "Unsaved changes",
   );
   const [canExport, setCanExport] = useState(false);
+  const [focusMode, setFocusMode] = useState(false);
   const [mannequinPose, setMannequinPose] = useState<CanonicalPose2D | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
@@ -110,18 +111,23 @@ export function StudioPage() {
             }}
           />
         </label>
-        <span className="status-badge">MVP build</span>
+        <span className="status-badge">
+          <span aria-hidden="true" />
+          Local atelier
+        </span>
       </header>
 
       <h1 className="sr-only">{studio.present.title} mannequin posing studio</h1>
-      <main className="studio-layout">
+      <main className={`studio-layout${focusMode ? " is-focus-mode" : ""}`}>
         <section className="studio-center" aria-label="3D posing studio">
           <StudioToolbar
             currentPose={poseLabel}
             saveStatus={saveStatus}
             canExport={canExport}
+            focusMode={focusMode}
             onSave={handleSave}
             onExport={handleExport}
+            onToggleFocus={() => setFocusMode((current) => !current)}
           />
           <MannequinViewport
             frame={studio.present.frame}

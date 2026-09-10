@@ -9,7 +9,7 @@ const testAssets = {
 };
 
 const descriptor = {
-  version: "pose-2d-v1" as const,
+  version: "pose-2d-v2" as const,
   coordinates: Array.from({ length: 26 }, () => 0),
   visibility: Array.from({ length: 13 }, () => 1),
 };

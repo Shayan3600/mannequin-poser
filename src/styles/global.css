@@ -13,10 +13,26 @@ body {
   min-width: 320px;
   min-height: 100vh;
   margin: 0;
+  background:
+    radial-gradient(circle at 8% 4%, rgb(229 109 80 / 18%), transparent 28rem),
+    radial-gradient(circle at 94% 12%, rgb(92 89 217 / 14%), transparent 30rem), var(--color-page);
+}
+
+body::before {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  content: "";
+  background-image:
+    repeating-linear-gradient(92deg, rgb(62 47 42 / 3%) 0 1px, transparent 1px 5px),
+    repeating-linear-gradient(2deg, rgb(255 255 255 / 18%) 0 1px, transparent 1px 7px);
+  opacity: 0.55;
 }
 
 button,
-input {
+input,
+select {
   font: inherit;
 }
 
@@ -26,6 +42,7 @@ button {
 
 button:focus-visible,
 input:focus-visible,
+select:focus-visible,
 a:focus-visible {
   outline: 3px solid var(--color-focus);
   outline-offset: 3px;
@@ -37,12 +54,15 @@ button:disabled {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  html {
     scroll-behavior: auto;
-    transition-duration: 0.01ms;
-    animation-duration: 0.01ms;
-    animation-iteration-count: 1;
+  }
+
+  .panel,
+  .studio-center,
+  .inspiration-card,
+  .pose-card-figure svg {
+    transition: none;
+    animation: none;
   }
 }
