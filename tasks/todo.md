@@ -211,7 +211,8 @@ reduced-motion presentation instant without removing non-motion state cues.
 verification, and the production build. `npm audit --omit=dev` reports zero known vulnerabilities.
 At 1440 x 900, browser acceptance measured an 806 px viewport within a 1,388 px workspace (58%);
 focus mode expanded it to 1,361 px. Named camera states, free orbit, pose selection, and search-intent
-updates were exercised without console warnings or errors. At 390 px, the editable title remains
-visible and document width is 375 px, so there is no page-level horizontal overflow. Reduced-motion
-behavior is covered by initial and live-preference tests, and the browser confirmed the CSS media
-override is present. The existing 1.13 MB main-bundle warning remains the next performance slice.
+updates were exercised without application errors. The existing Three.js `Clock` deprecation still
+appears in development logs after HMR. At 390 px, the editable title remains visible and document
+width is 375 px, so there is no page-level horizontal overflow. Reduced-motion behavior is covered
+by initial and live-preference tests, and the browser confirmed the CSS media override is present.
+The existing 1.13 MB main-bundle warning remains the next performance slice.
