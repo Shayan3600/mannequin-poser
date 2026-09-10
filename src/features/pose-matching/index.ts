@@ -3,6 +3,7 @@ export {
   createPoseDescriptor,
   mirrorPoseDescriptor,
   scorePoseDescriptors,
+  scorePoseSimilarity,
 } from "./poseCore";
 export type {
   CanonicalJointId,
@@ -11,6 +12,7 @@ export type {
   PoseLandmark2D,
   PoseMatchingErrorCode,
   PoseMatchScore,
+  PoseSimilarityScore,
 } from "./poseTypes";
 export {
   CANONICAL_POSE_SCHEMA_VERSION,

@@ -8,6 +8,7 @@ import {
   type PoseLandmark2D,
   PoseMatchingError,
   type PoseMatchScore,
+  type PoseSimilarityScore,
 } from "./poseTypes";
 
 const MIN_ANCHOR_VISIBILITY = 0.25;
@@ -138,6 +139,20 @@ export function scorePoseDescriptors(
     coverage,
     comparedJoints,
   };
+}
+
+export function scorePoseSimilarity(
+  query: PoseDescriptor,
+  candidate: PoseDescriptor,
+): PoseSimilarityScore {
+  const direct = scorePoseDescriptors(query, candidate);
+  const mirrored = scorePoseDescriptors(query, mirrorPoseDescriptor(candidate));
+
+  if (mirrored.similarity > direct.similarity) {
+    return { ...mirrored, mirrored: true };
+  }
+
+  return { ...direct, mirrored: false };
 }
 
 function getNormalization(pose: CanonicalPose2D): PoseNormalization {

@@ -113,3 +113,52 @@ warning remains and should be addressed with route-level code splitting in the p
 The connected GitHub account published `codex/backend-adapters` because the local HTTPS credential
 manager is not authenticated for this private repository. GitHub readback confirmed the branch is
 ahead of `main`, and the published feature tree SHA exactly matched the local reviewed tree.
+
+## On-Device Pose Analysis Slice
+
+Assumptions and success criteria:
+
+- Analysis starts only after an explicit user action; importing an image alone does not load the
+  model or run inference.
+- Private image pixels remain inside the browser. The worker may fetch only same-origin,
+  version-pinned runtime and model assets.
+- Matching uses the pose currently visible through the Three.js camera, not preset labels or raw 3D
+  rotations.
+- The first release analyzes one primary person per image, rejects oversized/unsupported inputs,
+  and retains results only for the active tab.
+- A successful slice can analyze several imported images with one lazy worker, rank them against
+  the current mannequin projection, report mirrored matches, and recover cleanly from no-pose,
+  decode, model, or worker failures.
+
+- [x] Confirm the official MediaPipe package/model version, license, size, checksum, and self-hosting strategy.
+- [x] Add a reproducible asset preparation path that keeps runtime secrets and third-party CDN calls out of inference.
+- [x] Extend the typed worker protocol for initialization, analysis, structured errors, and cleanup.
+- [x] Map MediaPipe's 33 landmarks into the existing versioned 13-joint canonical pose.
+- [x] Replace the one-shot capability helper with a reusable, lazy, timeout-safe analysis client.
+- [x] Project the articulated mannequin's real world joints through the active Three.js camera.
+- [x] Track local file analysis state separately from normalized reference metadata and rank by exact pose score.
+- [x] Add a compact Analyze local poses experience with honest privacy, progress, match, and failure states.
+- [x] Expand pure, worker-client, projection, and component coverage without requiring model inference in unit tests.
+- [x] Run the full quality gate and browser acceptance with a real human image, inspect performance and privacy behavior.
+- [x] Review the diff, document third-party assets and operational setup, commit, and publish the feature branch.
+
+## On-Device Pose Analysis Review
+
+The browser now prepares an exact MediaPipe Tasks Vision 1.0.1 runtime and checksum-pinned Full
+Pose Landmarker model, but it creates the worker and transfers image pixels only after the user
+selects Analyze. The worker verifies the same-origin model bytes again, analyzes files
+sequentially, returns only a versioned 13-joint descriptor, and closes each transferred bitmap.
+No image or descriptor enters the reference API or browser storage; the UI separately discloses
+MediaPipe's operational-metrics behavior instead of claiming analysis is network-free.
+
+Automated acceptance passes Biome, strict TypeScript, 63 tests across 16 files, reproducible asset
+preparation, and a production build. A real 640 x 640 Apache-licensed MediaPipe sample completed a
+cold browser analysis in roughly nine seconds on this development machine, scoring 57% with a
+mirrored seated view. Selecting the Reaching mannequin pose immediately recomputed the existing
+descriptor to 51% without another import or analysis action. Browser logs contained no errors; the
+only warning is Three.js's existing `Clock` deprecation. The known 1.13 MB main bundle warning also
+remains, so route-level lazy loading is still the next performance task.
+
+The feature branch is reviewed and ready for publication. Generated WASM/model assets and the
+verified model cache remain ignored; their exact versions, sizes, checksum, license, and
+reproduction steps are recorded under `third_party/mediapipe/`.

@@ -43,6 +43,10 @@ export interface PoseMatchScore {
   comparedJoints: number;
 }
 
+export interface PoseSimilarityScore extends PoseMatchScore {
+  mirrored: boolean;
+}
+
 export type PoseMatchingErrorCode =
   | "unsupported_version"
   | "invalid_landmark"

@@ -6,6 +6,7 @@ import {
   POSE_DESCRIPTOR_VERSION,
   PoseMatchingError,
   scorePoseDescriptors,
+  scorePoseSimilarity,
 } from ".";
 
 function createPose(overrides: CanonicalPose2D["joints"] = {}): CanonicalPose2D {
@@ -109,6 +110,24 @@ describe("scorePoseDescriptors", () => {
     expect(scorePoseDescriptors(query, lowVisibilityMismatch).similarity).toBeGreaterThan(
       scorePoseDescriptors(query, highVisibilityMismatch).similarity,
     );
+  });
+});
+
+describe("scorePoseSimilarity", () => {
+  it("selects a mirrored candidate when it is the closer orientation", () => {
+    const pose = createPose();
+    const score = scorePoseSimilarity(
+      createPoseDescriptor(pose),
+      createMirroredPoseDescriptor(pose),
+    );
+
+    expect(score).toMatchObject({ similarity: 1, distance: 0, mirrored: true });
+  });
+
+  it("prefers the direct orientation when both scores are tied", () => {
+    const descriptor = createPoseDescriptor(createPose());
+
+    expect(scorePoseSimilarity(descriptor, descriptor).mirrored).toBe(false);
   });
 });
 

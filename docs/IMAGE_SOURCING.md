@@ -10,7 +10,9 @@ The provider order is:
 
 1. **Openverse now:** credential-free MVP search with creator, source, and license metadata. Restrict results to CC0, Public Domain Mark, and CC BY while still telling users to verify each work at its source. Openverse states that it does not verify license accuracy in its [documentation](https://docs.openverse.org/_preview/5137/api/reference/made_with_ov.html) and requires downstream license compliance in its [terms](https://docs.openverse.org/_preview/3965/terms_of_service.html).
 2. **Pexels now optional:** the first server-key provider for contemporary portraits and candid photography. Its [API](https://www.pexels.com/api/documentation/) starts at 200 requests per hour and 20,000 per month, asks for a prominent Pexels link and photographer credit where possible, and is called only through the server so the key is not exposed.
-3. **User-owned libraries:** originals stay in the browser by default. A future MediaPipe worker will extract pose vectors on-device; IndexedDB can hold thumbnails and descriptors for a small private library.
+3. **User-owned libraries:** originals stay in the browser. The current MediaPipe worker extracts
+   pose vectors on-device after an explicit action and retains them only for the active tab;
+   IndexedDB can later support an opt-in private library.
 4. **Unsplash optional:** strong editorial photography, but its [API](https://unsplash.com/documentation) requires hotlinking, display attribution, production approval, and download-event tracking. AI use needs a separate data arrangement under the [API terms](https://unsplash.com/api-terms).
 5. **Shutterstock experiment:** its [computer-vision API](https://api-reference.shutterstock.com/) can accept a mannequin render and return visually similar licensed images. This is the clearest paid experiment for measuring whether visual search materially beats pose-derived keywords.
 
@@ -62,10 +64,22 @@ The defining search should compare the 2D pose the artist sees, not raw 3D joint
 2. Extract 33 landmarks from owned or licensed images with [MediaPipe Pose Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker/web_js).
 3. Map both into a versioned canonical skeleton.
 4. Center on the hip midpoint, normalize by torso length, and retain lean and facing direction.
-5. Build a 64–96 value descriptor from normalized joints, limb vectors, joint-angle sine/cosine pairs, and visibility masks.
-6. Run exact distance search for small catalogs, then visibility-aware reranking. Add pgvector HNSW only after measured latency requires it.
+5. Build the versioned descriptor from 13 normalized joint coordinates and visibility values; add
+   limb or angle features only if evaluation shows that they improve ranking quality.
+6. Run exact distance search for small catalogs, then visibility-aware reranking. Add pgvector
+   HNSW only after measured latency requires it.
 
-User-image inference belongs in a Web Worker because MediaPipe's image and video calls block the calling thread. Self-host version-pinned WASM and model files, lazy-load the worker on first import, strip EXIF before any optional upload, and never create face or identity embeddings.
+User-image inference runs in a Web Worker because MediaPipe's image calls block their calling
+thread. The app self-hosts version-pinned WASM and model files and lazy-loads the worker only when
+the user presses Analyze, not on import. Images are processed sequentially, transferred as
+`ImageBitmap` objects, and closed after inference. The worker uses the Full float16 v1 model on CPU,
+maps one primary person into the existing 13-joint descriptor, and returns only that descriptor,
+model version, and inference time. No face or identity embeddings are created.
+
+The package's current privacy notice states that input images remain on-device and also says that
+MediaPipe sends API performance and utilization metrics to Google. The analysis UI discloses that
+behavior beside the explicit action; product copy must say that image pixels are not uploaded, not
+that analysis creates zero network activity.
 
 The server ingestion pipeline is:
 
@@ -85,7 +99,10 @@ Each image needs a rights state, provider ID, original landing page, creator, li
 
 1. **Delivered:** pose-to-keyword search, private import, pinning, save, export, and the stateless provider API.
 2. **Delivered:** optional Pexels adapter, explicit fallback, quota metadata, and provider-compliant no-cache behavior.
-3. **In progress:** versioned pose descriptors and the lazy worker boundary are delivered; MediaPipe model execution is not yet installed.
-4. **Next:** add on-device MediaPipe inference and exact local matching, then build a small rights-controlled evaluation set and measure Recall@24, NDCG@24, failed detections, and p95 latency.
+3. **Delivered:** on-device MediaPipe inference, live mannequin projection, mirrored exact local
+   matching, and explicit per-image failure states.
+4. **Next:** build a small rights-controlled evaluation set and measure successful detections,
+   ranking usefulness, and p95 initialization/inference latency. Recall@24 and NDCG@24 become
+   meaningful only after a rights-controlled indexed catalog exists.
 5. **Later:** trial Shutterstock visual search and compare usefulness against keywords and local landmark matching.
 6. **Optional:** add Pinterest OAuth only if live access to a user's own boards remains valuable after the core match experience works.

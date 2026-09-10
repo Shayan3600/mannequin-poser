@@ -26,8 +26,9 @@ App
     │   ├── Direct Openverse resilience path
     │   └── Provenance-aware cards
     └── Pose-analysis feature
-        ├── Versioned canonical descriptor and exact scorer
-        └── Lazy worker capability boundary
+        ├── Live mannequin-to-camera projection
+        ├── Versioned canonical descriptor and mirrored exact scorer
+        └── Lazy MediaPipe worker and reusable analysis client
 
 Reference API
 ├── Input validation and CORS boundary
@@ -67,10 +68,25 @@ with a shoulder-width fallback, retains visibility, supports mirrored descriptor
 deterministic visibility-aware exact scoring. It does not claim that keyword results are geometric
 matches.
 
-The worker is lazy and currently exposes a capability handshake only. It reports that model assets
-are unavailable and never receives image bytes. The next slice will install and self-host a pinned
-MediaPipe Pose Landmarker package, WASM runtime, and model, then map detected landmarks into the
-existing descriptor. User-owned images remain on-device by default.
+The scene records the world positions of the 13 actual procedural-rig joints and projects them
+through the active Three.js camera. It emits a deduplicated 2D pose at most ten times per second, so
+orbiting the camera or editing a joint updates local-reference ranking without re-running image
+inference.
+
+Importing a private image creates only an in-tab object URL and queued record. An explicit Analyze
+action creates one reusable module worker, verifies and loads the self-hosted MediaPipe 1.0.1 WASM
+runtime and Full float16 model, decodes one image at a time into a transferred `ImageBitmap`, maps
+the first detected person's 33 landmarks into the canonical skeleton, and closes the bitmap in the
+worker. Direct and mirrored scores are compared and the best orientation is shown. Files, pixels,
+and descriptors are not sent to the reference API or written to browser storage.
+
+The downloaded model and installed runtime have pinned versions, byte lengths, provenance, and a
+verified model SHA-256. The model cache and generated public assets are ignored and reproduced by
+`npm run prepare:mediapipe` before development and production builds. Production hosting must
+serve `.wasm` as `application/wasm`, serve worker JavaScript rather than an SPA fallback, and permit
+same-origin worker/model requests. MediaPipe's package notice says inputs remain on-device and also
+discloses performance and utilization metrics sent to Google; the UI surfaces that disclosure at
+the explicit analysis action rather than claiming there is no network activity.
 
 ## Server boundary
 

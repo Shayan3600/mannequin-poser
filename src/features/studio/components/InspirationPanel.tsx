@@ -11,13 +11,20 @@ import type {
   ReferenceImage,
   ReferenceProvider,
 } from "../../inspiration/referenceTypes";
-import { getPoseAnalysisCapabilities } from "../../pose-analysis/poseAnalysisClient";
+import { PoseAnalysisClient, PoseAnalysisError } from "../../pose-analysis/poseAnalysisClient";
+import {
+  type CanonicalPose2D,
+  createPoseDescriptor,
+  type PoseDescriptor,
+  scorePoseSimilarity,
+} from "../../pose-matching";
 
 interface InspirationPanelProps {
   poseLabel: string;
   searchQuery: string;
   breadth: number;
   breadthLabel: string;
+  mannequinPose: CanonicalPose2D | null;
   pinnedReferences: ReferenceImage[];
   onBreadthChange: (value: number) => void;
   onTogglePin: (reference: ReferenceImage) => void;
@@ -25,18 +32,34 @@ interface InspirationPanelProps {
 
 type SearchStatus = "idle" | "loading" | "success" | "error";
 
+type LocalAnalysis =
+  | { status: "queued" | "analyzing" }
+  | { status: "matched"; descriptor: PoseDescriptor; inferenceMs: number; modelVersion: string }
+  | { status: "no-pose" | "error"; message: string };
+
+interface LocalReferenceItem {
+  reference: ReferenceImage;
+  file: File;
+  analysis: LocalAnalysis;
+}
+
+const MAX_LOCAL_REFERENCES = 12;
+const MAX_LOCAL_FILE_BYTES = 25 * 1024 * 1024;
+const supportedLocalImageTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
+
 export function InspirationPanel({
   poseLabel,
   searchQuery,
   breadth,
   breadthLabel,
+  mannequinPose,
   pinnedReferences,
   onBreadthChange,
   onTogglePin,
 }: InspirationPanelProps) {
   const [query, setQuery] = useState(searchQuery);
   const [results, setResults] = useState<ReferenceImage[]>([]);
-  const [localReferences, setLocalReferences] = useState<ReferenceImage[]>([]);
+  const [localReferences, setLocalReferences] = useState<LocalReferenceItem[]>([]);
   const [status, setStatus] = useState<SearchStatus>("idle");
   const [error, setError] = useState("");
   const [providerPreference, setProviderPreference] = useState<ProviderPreference>("auto");
@@ -44,10 +67,13 @@ export function InspirationPanel({
   const [providerSummary, setProviderSummary] = useState("Checking image providers…");
   const [servedBy, setServedBy] = useState<ReferenceProvider>("openverse");
   const [poseAnalysisSummary, setPoseAnalysisSummary] = useState(
-    "On-device pose matching is not loaded.",
+    "Import a full- or three-quarter-body image to compare its pose.",
   );
   const [checkingPoseAnalysis, setCheckingPoseAnalysis] = useState(false);
   const objectUrls = useRef<string[]>([]);
+  const localImportSequence = useRef(0);
+  const poseAnalysisClient = useRef<PoseAnalysisClient | null>(null);
+  const analysisRun = useRef(0);
   const searchController = useRef<AbortController | null>(null);
 
   useEffect(() => setQuery(searchQuery), [searchQuery]);
@@ -72,6 +98,8 @@ export function InspirationPanel({
   useEffect(
     () => () => {
       searchController.current?.abort();
+      analysisRun.current += 1;
+      poseAnalysisClient.current?.dispose();
       objectUrls.current.forEach((url) => {
         URL.revokeObjectURL(url);
       });
@@ -83,7 +111,60 @@ export function InspirationPanel({
     () => new Set(pinnedReferences.map((reference) => reference.id)),
     [pinnedReferences],
   );
-  const visibleReferences = [...localReferences, ...results];
+  const mannequinDescriptor = useMemo(() => {
+    if (!mannequinPose) return null;
+    try {
+      return createPoseDescriptor(mannequinPose);
+    } catch {
+      return null;
+    }
+  }, [mannequinPose]);
+  const rankedLocalReferences = useMemo(
+    () =>
+      localReferences
+        .map((item, originalIndex) => {
+          if (item.analysis.status !== "matched" || !mannequinDescriptor) {
+            return {
+              reference: {
+                ...item.reference,
+                matchReason: describeLocalAnalysis(item.analysis, Boolean(mannequinDescriptor)),
+              },
+              similarity: -1,
+              originalIndex,
+            };
+          }
+
+          try {
+            const bestMatch = scorePoseSimilarity(mannequinDescriptor, item.analysis.descriptor);
+            return {
+              reference: {
+                ...item.reference,
+                matchReason: `${Math.round(bestMatch.similarity * 100)}% pose similarity${
+                  bestMatch.mirrored ? " · mirrored view" : ""
+                }`,
+              },
+              similarity: bestMatch.similarity,
+              originalIndex,
+            };
+          } catch {
+            return {
+              reference: {
+                ...item.reference,
+                matchReason: "Pose analyzed · current view cannot be compared",
+              },
+              similarity: -1,
+              originalIndex,
+            };
+          }
+        })
+        .sort(
+          (first, second) =>
+            second.similarity - first.similarity || first.originalIndex - second.originalIndex,
+        )
+        .map(({ reference }) => reference),
+    [localReferences, mannequinDescriptor],
+  );
+  const visibleReferences = [...rankedLocalReferences, ...results];
   const pinnedOutsideResults = pinnedReferences.filter(
     (reference) => !visibleReferences.some((visible) => visible.id === reference.id),
   );
@@ -117,47 +198,143 @@ export function InspirationPanel({
   };
 
   const importLocalReferences = (event: ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(event.currentTarget.files ?? [])
-      .filter((file) => file.type.startsWith("image/"))
-      .slice(0, 12);
-    const imported = files.map((file) => {
+    const files = Array.from(event.currentTarget.files ?? []);
+    const availableSlots = Math.max(0, MAX_LOCAL_REFERENCES - localReferences.length);
+    const acceptedFiles = files
+      .filter(
+        (file) => supportedLocalImageTypes.has(file.type) && file.size <= MAX_LOCAL_FILE_BYTES,
+      )
+      .slice(0, availableSlots);
+    const rejectedCount = files.length - acceptedFiles.length;
+    const imported = acceptedFiles.map((file) => {
       const imageUrl = URL.createObjectURL(file);
       objectUrls.current.push(imageUrl);
+      localImportSequence.current += 1;
       return {
-        id: `local-${file.name}-${file.size}-${file.lastModified}`,
-        title: file.name.replace(/\.[^.]+$/, ""),
-        alt: `Private reference imported from ${file.name}`,
-        thumbnailUrl: imageUrl,
-        imageUrl,
-        landingUrl: null,
-        creator: "Your local file",
-        creatorUrl: null,
-        licenseName: "Rights not recorded",
-        licenseUrl: null,
-        attribution: "Private local reference",
-        source: "local",
-        matchReason: "Private reference — never uploaded",
-      } satisfies ReferenceImage;
+        file,
+        analysis: { status: "queued" } as const,
+        reference: {
+          id: `local-${file.name}-${file.size}-${file.lastModified}-${localImportSequence.current}`,
+          title: file.name.replace(/\.[^.]+$/, ""),
+          alt: `Private reference imported from ${file.name}`,
+          thumbnailUrl: imageUrl,
+          imageUrl,
+          landingUrl: null,
+          creator: "Your local file",
+          creatorUrl: null,
+          licenseName: "Rights not recorded",
+          licenseUrl: null,
+          attribution: "Private local reference",
+          source: "local",
+          matchReason: "Ready for on-device pose analysis",
+        } satisfies ReferenceImage,
+      } satisfies LocalReferenceItem;
     });
-    setLocalReferences((current) => [...imported, ...current].slice(0, 12));
+    if (imported.length > 0) {
+      setLocalReferences((current) => [...imported, ...current]);
+      setPoseAnalysisSummary(
+        `${imported.length} private image${imported.length === 1 ? " is" : "s are"} ready to analyze.${
+          rejectedCount > 0
+            ? ` ${rejectedCount} file${rejectedCount === 1 ? " was" : "s were"} skipped.`
+            : ""
+        }`,
+      );
+    } else if (files.length > 0) {
+      setPoseAnalysisSummary(
+        "No files were imported. Use JPEG, PNG, or WebP images up to 25 MB (12 per tab).",
+      );
+    }
     event.currentTarget.value = "";
   };
 
-  const checkPoseAnalysis = async () => {
-    setCheckingPoseAnalysis(true);
-    try {
-      const capability = await getPoseAnalysisCapabilities();
-      setPoseAnalysisSummary(
-        capability.status === "unavailable"
-          ? "On-device pose matching is staged, but model assets are not installed. No image was sent."
-          : "On-device pose matching is ready.",
-      );
-    } catch {
-      setPoseAnalysisSummary("Pose matching could not start. No image was sent.");
-    } finally {
-      setCheckingPoseAnalysis(false);
+  const analyzeLocalReferences = async () => {
+    if (!mannequinDescriptor) {
+      setPoseAnalysisSummary("The mannequin must be visible before poses can be compared.");
+      return;
     }
+    const targets = localReferences.filter(
+      (item) => item.analysis.status !== "matched" && item.analysis.status !== "analyzing",
+    );
+    if (targets.length === 0) return;
+
+    const runId = analysisRun.current + 1;
+    analysisRun.current = runId;
+    const client = poseAnalysisClient.current ?? new PoseAnalysisClient();
+    poseAnalysisClient.current = client;
+    setCheckingPoseAnalysis(true);
+    let matchedCount = 0;
+
+    for (const [index, target] of targets.entries()) {
+      if (analysisRun.current !== runId) return;
+      setLocalReferences((current) =>
+        updateLocalAnalysis(current, target.reference.id, { status: "analyzing" }),
+      );
+      setPoseAnalysisSummary(
+        `Analyzing private image ${index + 1} of ${targets.length} on this device…`,
+      );
+
+      try {
+        const result = await client.analyzeFile(target.file);
+        if (analysisRun.current !== runId) return;
+        matchedCount += 1;
+        setLocalReferences((current) =>
+          updateLocalAnalysis(current, target.reference.id, {
+            status: "matched",
+            descriptor: result.descriptor,
+            inferenceMs: result.inferenceMs,
+            modelVersion: result.modelVersion,
+          }),
+        );
+      } catch (analysisError) {
+        if (analysisRun.current !== runId) return;
+        const isNoPose =
+          analysisError instanceof PoseAnalysisError &&
+          (analysisError.code === "NO_POSE" || analysisError.code === "INSUFFICIENT_LANDMARKS");
+        const stopsBatch = isBatchStoppingError(analysisError);
+        setLocalReferences((current) =>
+          updateLocalAnalysis(current, target.reference.id, {
+            status: isNoPose ? "no-pose" : "error",
+            message: isNoPose
+              ? "No usable full-body pose found"
+              : stopsBatch
+                ? "Pose-analysis engine could not start — try again"
+                : "Pose analysis failed — try this image again",
+          }),
+        );
+        if (stopsBatch) {
+          const remainingIds = new Set(targets.slice(index + 1).map((item) => item.reference.id));
+          setLocalReferences((current) =>
+            current.map((item) =>
+              remainingIds.has(item.reference.id)
+                ? {
+                    ...item,
+                    analysis: {
+                      status: "error",
+                      message: "Not analyzed because the pose engine could not start",
+                    },
+                  }
+                : item,
+            ),
+          );
+          await client.dispose();
+          if (poseAnalysisClient.current === client) poseAnalysisClient.current = null;
+          break;
+        }
+      }
+    }
+
+    if (analysisRun.current !== runId) return;
+    setPoseAnalysisSummary(
+      matchedCount === targets.length
+        ? `${matchedCount} pose${matchedCount === 1 ? "" : "s"} matched to the current mannequin view.`
+        : `${matchedCount} of ${targets.length} poses matched. Review each card for details.`,
+    );
+    setCheckingPoseAnalysis(false);
   };
+
+  const pendingAnalysisCount = localReferences.filter(
+    (item) => item.analysis.status !== "matched" && item.analysis.status !== "analyzing",
+  ).length;
 
   return (
     <aside className="panel inspiration-panel" aria-labelledby="inspiration-title">
@@ -228,13 +405,31 @@ export function InspirationPanel({
         <div className="source-buttons">
           <label className="upload-button">
             Import private images
-            <input type="file" accept="image/*" multiple onChange={importLocalReferences} />
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              multiple
+              onChange={importLocalReferences}
+            />
           </label>
-          <button type="button" onClick={checkPoseAnalysis} disabled={checkingPoseAnalysis}>
-            {checkingPoseAnalysis ? "Checking…" : "Check pose matching"}
+          <button
+            type="button"
+            onClick={analyzeLocalReferences}
+            disabled={checkingPoseAnalysis || pendingAnalysisCount === 0 || !mannequinDescriptor}
+          >
+            {checkingPoseAnalysis
+              ? "Analyzing…"
+              : `Analyze local pose${pendingAnalysisCount === 1 ? "" : "s"}`}
           </button>
         </div>
-        <p>Local images stay in this tab. Web results keep their provider and usage details.</p>
+        <p>
+          Image pixels stay in this browser and are not uploaded. Analysis uses MediaPipe on this
+          device; Google says the library sends operational metrics. By selecting Analyze, you
+          consent to those metrics.{" "}
+          <a href="https://policies.google.com/privacy" target="_blank" rel="noreferrer">
+            Privacy details
+          </a>
+        </p>
         <p aria-live="polite">{poseAnalysisSummary}</p>
       </div>
 
@@ -287,4 +482,40 @@ export function InspirationPanel({
       </p>
     </aside>
   );
+}
+
+function describeLocalAnalysis(analysis: LocalAnalysis, hasMannequinPose: boolean) {
+  switch (analysis.status) {
+    case "queued":
+      return "Ready for on-device pose analysis";
+    case "analyzing":
+      return "Analyzing pose on this device…";
+    case "matched":
+      return hasMannequinPose
+        ? "Pose analyzed · preparing current-view score"
+        : "Pose analyzed · move the mannequin into view to compare";
+    case "no-pose":
+    case "error":
+      return analysis.message;
+  }
+}
+
+function updateLocalAnalysis(
+  items: LocalReferenceItem[],
+  referenceId: string,
+  analysis: LocalAnalysis,
+) {
+  return items.map((item) => (item.reference.id === referenceId ? { ...item, analysis } : item));
+}
+
+function isBatchStoppingError(error: unknown) {
+  if (!(error instanceof PoseAnalysisError)) return true;
+  return [
+    "INVALID_ASSET_URL",
+    "MODEL_INITIALIZATION_FAILED",
+    "MODEL_LOAD_FAILED",
+    "TIMEOUT",
+    "UNSUPPORTED_BROWSER",
+    "WORKER_ERROR",
+  ].includes(error.code);
 }

@@ -1,0 +1,114 @@
+import { Object3D, PerspectiveCamera } from "three";
+import { describe, expect, it } from "vitest";
+import type { CanonicalPose2D } from "../../pose-matching";
+import {
+  type CanonicalJointObjects,
+  createPoseProjectionSignature,
+  hasAllCanonicalJoints,
+  PoseProjectionGate,
+  projectCanonicalPose,
+} from "./poseProjection";
+
+function createCamera() {
+  const camera = new PerspectiveCamera(60, 1, 0.1, 100);
+  camera.position.set(0, 0, 10);
+  camera.lookAt(0, 0, 0);
+  camera.updateProjectionMatrix();
+  return camera;
+}
+
+function poseAt(x: number): CanonicalPose2D {
+  return {
+    schemaVersion: 1,
+    joints: {
+      head: { x, y: 0.2, visibility: 1 },
+    },
+  };
+}
+
+describe("projectCanonicalPose", () => {
+  it("projects world positions into top-left-origin normalized coordinates", () => {
+    const center = new Object3D();
+    const left = new Object3D();
+    const above = new Object3D();
+    left.position.x = -1;
+    above.position.y = 1;
+
+    const pose = projectCanonicalPose(
+      { head: center, leftShoulder: left, rightShoulder: above },
+      createCamera(),
+    );
+
+    expect(pose.joints.head).toEqual({ x: 0.5, y: 0.5, visibility: 1 });
+    expect(pose.joints.leftShoulder?.x).toBeLessThan(0.5);
+    expect(pose.joints.rightShoulder?.y).toBeLessThan(0.5);
+  });
+
+  it("uses the rig hierarchy's current world transform and marks clipped joints invisible", () => {
+    const parent = new Object3D();
+    const joint = new Object3D();
+    parent.add(joint);
+    parent.position.x = 1;
+
+    const first = projectCanonicalPose({ leftWrist: joint }, createCamera());
+    parent.position.x = 100;
+    const clipped = projectCanonicalPose({ leftWrist: joint }, createCamera());
+
+    expect(first.joints.leftWrist?.x).toBeGreaterThan(0.5);
+    expect(clipped.joints.leftWrist?.visibility).toBe(0);
+  });
+
+  it("keeps projected landmarks finite when a joint reaches the camera plane", () => {
+    const joint = new Object3D();
+    joint.position.z = 10;
+
+    expect(projectCanonicalPose({ head: joint }, createCamera()).joints.head).toEqual({
+      x: 0,
+      y: 0,
+      visibility: 0,
+    });
+  });
+
+  it("reports whether all thirteen canonical rig joints are registered", () => {
+    const partial: CanonicalJointObjects = { head: new Object3D() };
+    expect(hasAllCanonicalJoints(partial)).toBe(false);
+
+    const complete = Object.fromEntries(
+      [
+        "head",
+        "leftShoulder",
+        "rightShoulder",
+        "leftElbow",
+        "rightElbow",
+        "leftWrist",
+        "rightWrist",
+        "leftHip",
+        "rightHip",
+        "leftKnee",
+        "rightKnee",
+        "leftAnkle",
+        "rightAnkle",
+      ].map((jointId) => [jointId, new Object3D()]),
+    ) as CanonicalJointObjects;
+    expect(hasAllCanonicalJoints(complete)).toBe(true);
+  });
+});
+
+describe("PoseProjectionGate", () => {
+  it("throttles changed poses and deduplicates equivalent projections", () => {
+    const gate = new PoseProjectionGate(100);
+    const first = poseAt(0.1);
+    const changed = poseAt(0.2);
+
+    expect(gate.shouldEmit(first, 0)).toBe(true);
+    expect(gate.shouldEmit(changed, 50)).toBe(false);
+    expect(gate.shouldEmit(changed, 100)).toBe(true);
+    expect(gate.shouldEmit(changed, 1_000)).toBe(false);
+  });
+
+  it("deduplicates sub-pixel projection noise at four decimal places", () => {
+    expect(createPoseProjectionSignature(poseAt(0.1))).toBe(
+      createPoseProjectionSignature(poseAt(0.100_001)),
+    );
+  });
+});

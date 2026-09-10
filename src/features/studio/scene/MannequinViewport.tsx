@@ -1,13 +1,29 @@
 import { OrbitControls } from "@react-three/drei";
-import { Canvas, type ThreeEvent } from "@react-three/fiber";
+import { Canvas, type ThreeEvent, useFrame } from "@react-three/fiber";
+import { useMemo, useRef } from "react";
+import type { Object3D } from "three";
+import {
+  type CanonicalJointId,
+  type CanonicalPose2D,
+  canonicalJointIds,
+} from "../../pose-matching";
 import type { JointId, PoseFrame, Rotation } from "../model/poseTypes";
+import {
+  type CanonicalJointObjects,
+  hasAllCanonicalJoints,
+  PoseProjectionGate,
+  projectCanonicalPose,
+} from "./poseProjection";
 
 interface MannequinViewportProps {
   frame: PoseFrame;
   selectedJoint: JointId;
   onSelectJoint: (jointId: JointId) => void;
   onCanvasReady: (canvas: HTMLCanvasElement) => void;
+  onPoseProjected: (pose: CanonicalPose2D) => void;
 }
+
+type JointRefCallbacks = Record<CanonicalJointId, (joint: Object3D | null) => void>;
 
 interface SelectablePartProps {
   jointId: JointId;
@@ -54,18 +70,25 @@ function Arm({
   frame,
   selectedJoint,
   onSelectJoint,
+  jointRefs,
 }: {
   side: "left" | "right";
   frame: PoseFrame;
   selectedJoint: JointId;
   onSelectJoint: (jointId: JointId) => void;
+  jointRefs: JointRefCallbacks;
 }) {
-  const shoulderId = `${side}Shoulder` as JointId;
-  const elbowId = `${side}Elbow` as JointId;
+  const shoulderId = side === "left" ? "leftShoulder" : "rightShoulder";
+  const elbowId = side === "left" ? "leftElbow" : "rightElbow";
+  const wristId = side === "left" ? "leftWrist" : "rightWrist";
   const x = side === "left" ? -0.4 : 0.4;
 
   return (
-    <group position={[x, 0.77, 0]} rotation={radians(frame.joints[shoulderId])}>
+    <group
+      ref={jointRefs[shoulderId]}
+      position={[x, 0.77, 0]}
+      rotation={radians(frame.joints[shoulderId])}
+    >
       <SelectablePart
         jointId={shoulderId}
         selectedJoint={selectedJoint}
@@ -77,7 +100,11 @@ function Arm({
         </mesh>
         <Limb length={0.68} />
       </SelectablePart>
-      <group position={[0, -0.68, 0]} rotation={radians(frame.joints[elbowId])}>
+      <group
+        ref={jointRefs[elbowId]}
+        position={[0, -0.68, 0]}
+        rotation={radians(frame.joints[elbowId])}
+      >
         <SelectablePart
           jointId={elbowId}
           selectedJoint={selectedJoint}
@@ -88,10 +115,12 @@ function Arm({
             <meshStandardMaterial color="#c9765c" roughness={0.7} />
           </mesh>
           <Limb length={0.58} radius={0.09} />
-          <mesh position={[0, -0.62, 0]} castShadow>
-            <sphereGeometry args={[0.11, 18, 18]} />
-            <meshStandardMaterial color="#e1aa8e" roughness={0.75} />
-          </mesh>
+          <group ref={jointRefs[wristId]} position={[0, -0.62, 0]}>
+            <mesh castShadow>
+              <sphereGeometry args={[0.11, 18, 18]} />
+              <meshStandardMaterial color="#e1aa8e" roughness={0.75} />
+            </mesh>
+          </group>
         </SelectablePart>
       </group>
     </group>
@@ -103,18 +132,21 @@ function Leg({
   frame,
   selectedJoint,
   onSelectJoint,
+  jointRefs,
 }: {
   side: "left" | "right";
   frame: PoseFrame;
   selectedJoint: JointId;
   onSelectJoint: (jointId: JointId) => void;
+  jointRefs: JointRefCallbacks;
 }) {
-  const hipId = `${side}Hip` as JointId;
-  const kneeId = `${side}Knee` as JointId;
+  const hipId = side === "left" ? "leftHip" : "rightHip";
+  const kneeId = side === "left" ? "leftKnee" : "rightKnee";
+  const ankleId = side === "left" ? "leftAnkle" : "rightAnkle";
   const x = side === "left" ? -0.2 : 0.2;
 
   return (
-    <group position={[x, 0.02, 0]} rotation={radians(frame.joints[hipId])}>
+    <group ref={jointRefs[hipId]} position={[x, 0.02, 0]} rotation={radians(frame.joints[hipId])}>
       <SelectablePart jointId={hipId} selectedJoint={selectedJoint} onSelectJoint={onSelectJoint}>
         <mesh castShadow>
           <sphereGeometry args={[0.15, 18, 18]} />
@@ -122,7 +154,11 @@ function Leg({
         </mesh>
         <Limb length={0.82} radius={0.13} />
       </SelectablePart>
-      <group position={[0, -0.82, 0]} rotation={radians(frame.joints[kneeId])}>
+      <group
+        ref={jointRefs[kneeId]}
+        position={[0, -0.82, 0]}
+        rotation={radians(frame.joints[kneeId])}
+      >
         <SelectablePart
           jointId={kneeId}
           selectedJoint={selectedJoint}
@@ -133,10 +169,12 @@ function Leg({
             <meshStandardMaterial color="#c9765c" roughness={0.72} />
           </mesh>
           <Limb length={0.76} radius={0.105} />
-          <mesh position={[0, -0.79, 0.08]} castShadow>
-            <boxGeometry args={[0.2, 0.13, 0.42]} />
-            <meshStandardMaterial color="#d49a7e" roughness={0.8} />
-          </mesh>
+          <group ref={jointRefs[ankleId]} position={[0, -0.76, 0]}>
+            <mesh position={[0, -0.03, 0.08]} castShadow>
+              <boxGeometry args={[0.2, 0.13, 0.42]} />
+              <meshStandardMaterial color="#d49a7e" roughness={0.8} />
+            </mesh>
+          </group>
         </SelectablePart>
       </group>
     </group>
@@ -147,57 +185,118 @@ function ArticulatedMannequin({
   frame,
   selectedJoint,
   onSelectJoint,
+  onPoseProjected,
 }: Omit<MannequinViewportProps, "onCanvasReady">) {
+  const jointObjects = useRef<CanonicalJointObjects>({});
+  const jointRefs = useMemo(
+    () =>
+      Object.fromEntries(
+        canonicalJointIds.map((jointId) => [
+          jointId,
+          (joint: Object3D | null) => {
+            if (joint) jointObjects.current[jointId] = joint;
+            else delete jointObjects.current[jointId];
+          },
+        ]),
+      ) as JointRefCallbacks,
+    [],
+  );
+
   return (
-    <group position={[0, 0.92 + frame.rootHeight, 0]}>
-      <mesh castShadow>
-        <sphereGeometry args={[0.3, 24, 24]} />
-        <meshStandardMaterial color="#b96754" roughness={0.75} />
-      </mesh>
+    <>
+      <group position={[0, 0.92 + frame.rootHeight, 0]}>
+        <mesh castShadow>
+          <sphereGeometry args={[0.3, 24, 24]} />
+          <meshStandardMaterial color="#b96754" roughness={0.75} />
+        </mesh>
 
-      <group position={[0, 0.08, 0]} rotation={radians(frame.joints.torso)}>
-        <SelectablePart jointId="torso" selectedJoint={selectedJoint} onSelectJoint={onSelectJoint}>
-          <mesh position={[0, 0.42, 0]} castShadow>
-            <capsuleGeometry args={[0.31, 0.52, 8, 20]} />
-            <meshStandardMaterial color="#c9765c" roughness={0.75} />
-          </mesh>
-        </SelectablePart>
+        <group position={[0, 0.08, 0]} rotation={radians(frame.joints.torso)}>
+          <SelectablePart
+            jointId="torso"
+            selectedJoint={selectedJoint}
+            onSelectJoint={onSelectJoint}
+          >
+            <mesh position={[0, 0.42, 0]} castShadow>
+              <capsuleGeometry args={[0.31, 0.52, 8, 20]} />
+              <meshStandardMaterial color="#c9765c" roughness={0.75} />
+            </mesh>
+          </SelectablePart>
 
-        <Arm
+          <Arm
+            side="left"
+            frame={frame}
+            selectedJoint={selectedJoint}
+            onSelectJoint={onSelectJoint}
+            jointRefs={jointRefs}
+          />
+          <Arm
+            side="right"
+            frame={frame}
+            selectedJoint={selectedJoint}
+            onSelectJoint={onSelectJoint}
+            jointRefs={jointRefs}
+          />
+
+          <group position={[0, 0.96, 0]} rotation={radians(frame.joints.neck)}>
+            <SelectablePart
+              jointId="neck"
+              selectedJoint={selectedJoint}
+              onSelectJoint={onSelectJoint}
+            >
+              <group ref={jointRefs.head} position={[0, 0.28, 0]}>
+                <mesh castShadow>
+                  <sphereGeometry args={[0.29, 28, 28]} />
+                  <meshStandardMaterial color="#e3ad91" roughness={0.7} />
+                </mesh>
+                <mesh position={[0, 0.02, 0.27]} castShadow>
+                  <coneGeometry args={[0.055, 0.13, 16]} />
+                  <meshStandardMaterial color="#bc745c" roughness={0.72} />
+                </mesh>
+              </group>
+            </SelectablePart>
+          </group>
+        </group>
+
+        <Leg
           side="left"
           frame={frame}
           selectedJoint={selectedJoint}
           onSelectJoint={onSelectJoint}
+          jointRefs={jointRefs}
         />
-        <Arm
+        <Leg
           side="right"
           frame={frame}
           selectedJoint={selectedJoint}
           onSelectJoint={onSelectJoint}
+          jointRefs={jointRefs}
         />
-
-        <group position={[0, 0.96, 0]} rotation={radians(frame.joints.neck)}>
-          <SelectablePart
-            jointId="neck"
-            selectedJoint={selectedJoint}
-            onSelectJoint={onSelectJoint}
-          >
-            <mesh position={[0, 0.28, 0]} castShadow>
-              <sphereGeometry args={[0.29, 28, 28]} />
-              <meshStandardMaterial color="#e3ad91" roughness={0.7} />
-            </mesh>
-            <mesh position={[0, 0.3, 0.27]} castShadow>
-              <coneGeometry args={[0.055, 0.13, 16]} />
-              <meshStandardMaterial color="#bc745c" roughness={0.72} />
-            </mesh>
-          </SelectablePart>
-        </group>
       </group>
-
-      <Leg side="left" frame={frame} selectedJoint={selectedJoint} onSelectJoint={onSelectJoint} />
-      <Leg side="right" frame={frame} selectedJoint={selectedJoint} onSelectJoint={onSelectJoint} />
-    </group>
+      <PoseProjectionReporter
+        jointObjects={jointObjects.current}
+        onPoseProjected={onPoseProjected}
+      />
+    </>
   );
+}
+
+function PoseProjectionReporter({
+  jointObjects,
+  onPoseProjected,
+}: {
+  jointObjects: CanonicalJointObjects;
+  onPoseProjected: (pose: CanonicalPose2D) => void;
+}) {
+  const gate = useRef(new PoseProjectionGate());
+
+  useFrame(({ camera, clock }) => {
+    if (!hasAllCanonicalJoints(jointObjects)) return;
+    const pose = projectCanonicalPose(jointObjects, camera);
+    const timestampMs = clock.elapsedTime * 1_000;
+    if (gate.current.shouldEmit(pose, timestampMs)) onPoseProjected(pose);
+  });
+
+  return null;
 }
 
 export function MannequinViewport({
@@ -205,6 +304,7 @@ export function MannequinViewport({
   selectedJoint,
   onSelectJoint,
   onCanvasReady,
+  onPoseProjected,
 }: MannequinViewportProps) {
   return (
     <section className="viewport" aria-labelledby="viewport-title">
@@ -225,6 +325,7 @@ export function MannequinViewport({
           frame={frame}
           selectedJoint={selectedJoint}
           onSelectJoint={onSelectJoint}
+          onPoseProjected={onPoseProjected}
         />
         <gridHelper args={[10, 10, "#5c5551", "#373231"]} position={[0, -0.66, 0]} />
         <OrbitControls makeDefault target={[0, 0.85, 0]} enableDamping />

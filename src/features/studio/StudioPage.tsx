@@ -1,5 +1,6 @@
 import { useCallback, useReducer, useRef, useState } from "react";
 import type { ReferenceImage } from "../inspiration/referenceTypes";
+import type { CanonicalPose2D } from "../pose-matching";
 import { InspirationPanel } from "./components/InspirationPanel";
 import { JointControls } from "./components/JointControls";
 import { PoseHistory } from "./components/PoseHistory";
@@ -30,6 +31,7 @@ export function StudioPage() {
     restoredProject ? "Restored local draft" : "Unsaved changes",
   );
   const [canExport, setCanExport] = useState(false);
+  const [mannequinPose, setMannequinPose] = useState<CanonicalPose2D | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   const now = () => new Date().toISOString();
@@ -126,6 +128,7 @@ export function StudioPage() {
             selectedJoint={studio.selectedJoint}
             onSelectJoint={(jointId) => dispatch({ type: "selectJoint", jointId })}
             onCanvasReady={handleCanvasReady}
+            onPoseProjected={setMannequinPose}
           />
           <JointControls
             frame={studio.present.frame}
@@ -153,6 +156,7 @@ export function StudioPage() {
         <PoseLibrary selectedPose={studio.present.currentPresetId} onSelectPose={selectPreset} />
 
         <InspirationPanel
+          mannequinPose={mannequinPose}
           poseLabel={poseLabel}
           searchQuery={searchQuery}
           breadth={breadth}
