@@ -152,15 +152,16 @@ No image or descriptor enters the reference API or browser storage; the UI separ
 MediaPipe's operational-metrics behavior instead of claiming analysis is network-free.
 
 Automated acceptance passes Biome, strict TypeScript, 63 tests across 16 files, reproducible asset
-preparation, and a production build. A real 640 x 640 Apache-licensed MediaPipe sample completed a
-cold browser analysis in roughly nine seconds on this development machine, scoring 57% with a
-mirrored seated view. Selecting the Reaching mannequin pose immediately recomputed the existing
+preparation, a production build, and a production-dependency audit with zero known vulnerabilities.
+A real 640 x 640 Apache-licensed MediaPipe sample completed a cold browser analysis in roughly nine
+seconds on this development machine, scoring 57% with a mirrored seated view. Selecting the Reaching
+mannequin pose immediately recomputed the existing
 descriptor to 51% without another import or analysis action. The main-page browser log contained
 only Three.js's existing `Clock` deprecation. Worker and development-server diagnostics also
 included an upstream MediaPipe source-map omission and TensorFlow Lite initialization messages;
 neither affected inference or the production build. The known 1.13 MB main bundle warning also
 remains, so route-level lazy loading is still the next performance task.
 
-The feature branch is reviewed and ready for publication. Generated WASM/model assets and the
-verified model cache remain ignored; their exact versions, sizes, checksum, license, and
-reproduction steps are recorded under `third_party/mediapipe/`.
+The reviewed feature branch is published. Generated WASM/model assets and the verified model cache
+remain ignored; their exact versions, sizes, checksum, license, and reproduction steps are recorded
+under `third_party/mediapipe/`.
