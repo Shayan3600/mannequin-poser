@@ -15,6 +15,13 @@ class ReferenceApiError extends Error {
   }
 }
 
+class ReferenceApiUnavailableError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "ReferenceApiUnavailableError";
+  }
+}
+
 function isProviderAvailability(value: unknown): value is ProviderAvailabilityResponse {
   if (!value || typeof value !== "object") return false;
   const providers = (value as ProviderAvailabilityResponse).providers;
@@ -66,8 +73,20 @@ async function searchBackend(
     }
     throw new ReferenceApiError(response.status, message);
   }
-  const payload = (await response.json()) as unknown;
-  if (!isSearchResponse(payload)) throw new Error("The reference API returned invalid data.");
+  const contentType = response.headers?.get("Content-Type");
+  if (contentType && !contentType.toLowerCase().includes("application/json")) {
+    throw new ReferenceApiUnavailableError("The reference API did not return JSON.");
+  }
+
+  let payload: unknown;
+  try {
+    payload = await response.json();
+  } catch {
+    throw new ReferenceApiUnavailableError("The reference API response could not be read.");
+  }
+  if (!isSearchResponse(payload)) {
+    throw new ReferenceApiUnavailableError("The reference API returned invalid data.");
+  }
   return payload;
 }
 
@@ -82,8 +101,14 @@ export async function searchReferences(
     return await searchBackend(query, breadth, poseLabel, provider, signal);
   } catch (error) {
     if (signal?.aborted) throw error;
-    if (error instanceof ReferenceApiError && error.status < 500) throw error;
-    if (error instanceof ReferenceApiError || error instanceof TypeError) {
+    if (error instanceof ReferenceApiError && error.status < 500 && error.status !== 404) {
+      throw error;
+    }
+    if (
+      error instanceof ReferenceApiError ||
+      error instanceof ReferenceApiUnavailableError ||
+      error instanceof TypeError
+    ) {
       const references = await searchOpenverse(query, breadth, poseLabel, signal);
       return {
         references,

@@ -64,6 +64,46 @@ describe("referenceSearchClient", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
+  it("falls back when static hosting has no API route", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 404,
+        json: async () => ({ error: "Not found" }),
+      })
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ results: [] }) });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await searchReferences("standing portrait", 50, "Standing", "auto");
+
+    expect(result).toMatchObject({
+      servedBy: "openverse",
+      fallback: { from: "backend", reason: "backend-unavailable" },
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("falls back when a static host rewrites the API route to HTML", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response("<!doctype html><title>Mannequin Poser</title>", {
+          headers: { "Content-Type": "text/html" },
+        }),
+      )
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ results: [] }) });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await searchReferences("standing portrait", 50, "Standing", "auto");
+
+    expect(result).toMatchObject({
+      servedBy: "openverse",
+      fallback: { from: "backend", reason: "backend-unavailable" },
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it("does not hide backend validation errors behind a fallback", async () => {
     vi.stubGlobal(
       "fetch",

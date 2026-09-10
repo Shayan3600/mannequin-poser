@@ -216,3 +216,51 @@ appears in development logs after HMR. At 390 px, the editable title remains vis
 width is 375 px, so there is no page-level horizontal overflow. Reduced-motion behavior is covered
 by initial and live-preference tests, and the browser confirmed the CSS media override is present.
 The existing 1.13 MB main-bundle warning remains the next performance slice.
+
+## Web Performance and Hosting Slice
+
+Assumptions and success criteria:
+
+- “Fix those” means remove the development-time Three.js `Clock` deprecation and stop shipping the
+  complete WebGL stack in the initial application chunk; it does not mean hiding the warning by
+  merely increasing Vite's threshold.
+- The pose studio must remain the first useful surface. Lazy loading may show only a compact stage
+  placeholder while the 3D runtime arrives, with equivalent accessible status text.
+- On-device MediaPipe analysis remains browser-only. Hosting must serve the model, WASM, and worker
+  assets from the same origin, while the optional Pexels adapter still requires a separate
+  server-capable deployment.
+- Success requires a smaller initial JavaScript entry, no `Clock` deprecation from application
+  code, unchanged pose behavior, passing automated checks, a production build, and a documented
+  local and hosted usage path.
+
+- [x] Replace render-loop elapsed time with a monotonic browser timestamp and cover the projection gate.
+- [x] Lazy-load the WebGL viewport behind an accessible, layout-stable studio placeholder.
+- [x] Split stable 3D/runtime dependencies into cacheable production chunks and inspect emitted sizes.
+- [x] Document exactly how MediaPipe is loaded, invoked, kept private, and used for pose ranking.
+- [x] Document local play instructions and static-versus-full-stack hosting requirements.
+- [x] Run automated, production-build, and dependency-audit verification.
+- [ ] Review the final diff, record measured results, commit, publish, and prepare a private web deployment.
+
+## Web Performance and Hosting Review
+
+The 3D viewport now loads through a React lazy boundary with an accessible, layout-stable studio
+placeholder. The production entry fell from 1,132.74 kB to 230.06 kB uncompressed (312.78 kB to
+72.95 kB gzip). The intentionally deferred viewport chunk is 890.07 kB uncompressed and 237.72 kB
+gzip, while MediaPipe remains a separate 159.24 kB worker plus same-origin model and WASM assets.
+The Vite warning threshold is calibrated to the isolated 900 kB WebGL boundary so future growth
+still trips the build warning instead of masking a monolithic entry regression.
+
+Three.js deprecated `Clock` in r183 while stable React Three Fiber 9.7 still constructs one. The
+project now pins runtime and types to the compatible r182 release rather than suppressing the
+warning or adopting prerelease Fiber 10. Application throttling uses `performance.now()` and no
+longer reads Fiber's clock.
+
+Static hosts now recover from both a missing `/api` route and an HTML SPA rewrite by using the
+existing direct Openverse path, while real backend validation errors remain visible. The Node API
+also accepts an explicit bind host for conventional cloud runtimes. `docs/HOSTING.md` records the
+exact model lifecycle, privacy boundary, local workflow, static deployment constraints, optional
+Pexels topology, and smoke test.
+
+`npm run check` passes Biome, strict TypeScript, 79 tests across 18 files, MediaPipe asset
+verification, and the warning-free production build. `npm audit --omit=dev` reports zero known
+production vulnerabilities. Publication and private deployment are the only remaining steps.

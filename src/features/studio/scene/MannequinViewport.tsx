@@ -302,10 +302,10 @@ function PoseProjectionReporter({
 }) {
   const gate = useRef(new PoseProjectionGate());
 
-  useFrame(({ camera, clock, size }) => {
+  useFrame(({ camera, size }) => {
     if (!hasAllCanonicalJoints(jointObjects)) return;
     const pose = projectCanonicalPose(jointObjects, camera, size.width / size.height);
-    const timestampMs = clock.elapsedTime * 1_000;
+    const timestampMs = performance.now();
     if (gate.current.shouldEmit(pose, timestampMs)) onPoseProjected(pose);
   });
 

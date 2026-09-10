@@ -21,8 +21,8 @@ const server = createServer(async (request, response) => {
   response.end(await webResponse.text());
 });
 
-server.listen(config.port, "127.0.0.1", () => {
-  console.log(`Reference API listening on http://127.0.0.1:${config.port}`);
+server.listen(config.port, config.host, () => {
+  console.log(`Reference API listening on http://${config.host}:${config.port}`);
 });
 
 const shutdown = () => server.close(() => process.exit(0));

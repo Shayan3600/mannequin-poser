@@ -29,6 +29,7 @@ function adapter(
 }
 
 const config: ServerConfig = {
+  host: "127.0.0.1",
   port: 8787,
   pexelsApiKey: null,
   providerTimeoutMs: 100,

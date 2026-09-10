@@ -15,7 +15,9 @@ surfaces, and reduced-motion-aware interaction feedback while keeping the 3D sta
 
 See [PRODUCT_CONCEPT.md](PRODUCT_CONCEPT.md) for the product vision,
 [docs/IMAGE_SOURCING.md](docs/IMAGE_SOURCING.md) for the researched image-provider strategy, and
-[docs/ART_DIRECTION.md](docs/ART_DIRECTION.md) for the interface and motion rationale.
+[docs/ART_DIRECTION.md](docs/ART_DIRECTION.md) for the interface and motion rationale. The complete
+model walkthrough, local instructions, and deployment matrix are in
+[docs/HOSTING.md](docs/HOSTING.md).
 
 ## Prerequisites
 
@@ -48,6 +50,17 @@ importing an image does not start inference.
 
 Pexels is optional. Copy `.env.example` to `.env`, add a key obtained from Pexels, and restart the
 API. The key stays on the server and must never use a `VITE_*` variable.
+
+### Try pose matching
+
+Import a JPEG, PNG, or WebP under Inspiration, then select **Analyze local poses**. MediaPipe runs in
+a browser worker, maps the first detected person to the app's canonical skeleton, and compares that
+geometry with the mannequin's current camera projection. The image stays in the active browser tab;
+moving the mannequin or camera re-scores it without rerunning inference.
+
+For the simplest hosted version, publish `dist` as a static site. It retains local pose analysis and
+uses direct Openverse fallback, but the optional Pexels adapter requires the Node API. See the
+[hosting guide](docs/HOSTING.md) for exact requirements and production options.
 
 ## Commands
 

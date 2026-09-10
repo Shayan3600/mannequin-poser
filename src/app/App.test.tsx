@@ -16,12 +16,12 @@ vi.mock("../features/studio/scene/MannequinViewport", () => ({
 }));
 
 describe("studio shell", () => {
-  it("presents the core creative workspace", () => {
+  it("presents the core creative workspace", async () => {
     render(<App />);
 
     expect(screen.getByRole("heading", { name: "Pose Library" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Inspiration" })).toBeInTheDocument();
-    expect(screen.getByLabelText("3D mannequin viewport test double")).toBeInTheDocument();
+    expect(await screen.findByLabelText("3D mannequin viewport test double")).toBeInTheDocument();
   });
 
   it("lets the user choose a starting pose", async () => {
@@ -32,7 +32,7 @@ describe("studio shell", () => {
 
     expect(screen.getByText("Current pose: Seated")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /seated/i })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByLabelText("3D mannequin viewport test double")).toHaveAttribute(
+    expect(await screen.findByLabelText("3D mannequin viewport test double")).toHaveAttribute(
       "data-left-hip",
       "-78",
     );

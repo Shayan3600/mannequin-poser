@@ -1,4 +1,4 @@
-import { useCallback, useReducer, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useReducer, useRef, useState } from "react";
 import type { ReferenceImage } from "../inspiration/referenceTypes";
 import type { CanonicalPose2D } from "../pose-matching";
 import { InspirationPanel } from "./components/InspirationPanel";
@@ -10,11 +10,16 @@ import { getPosePreset } from "./model/posePresets";
 import { describePoseForSearch } from "./model/poseSearchQuery";
 import type { JointId, PosePresetId } from "./model/poseTypes";
 import { createInitialDocument, createStudioState, studioReducer } from "./model/studioReducer";
-import { MannequinViewport } from "./scene/MannequinViewport";
 import { exportPosePng } from "./services/exportPosePng";
 import { loadProject, saveProject } from "./services/localProjectStore";
 import { describeBreadth } from "./studioData";
 import "./studio.css";
+
+const MannequinViewport = lazy(() =>
+  import("./scene/MannequinViewport").then((module) => ({
+    default: module.MannequinViewport,
+  })),
+);
 
 export function StudioPage() {
   const [restoredProject] = useState(() => loadProject());
@@ -129,13 +134,28 @@ export function StudioPage() {
             onExport={handleExport}
             onToggleFocus={() => setFocusMode((current) => !current)}
           />
-          <MannequinViewport
-            frame={studio.present.frame}
-            selectedJoint={studio.selectedJoint}
-            onSelectJoint={(jointId) => dispatch({ type: "selectJoint", jointId })}
-            onCanvasReady={handleCanvasReady}
-            onPoseProjected={setMannequinPose}
-          />
+          <Suspense
+            fallback={
+              <section
+                className="viewport viewport-loading"
+                aria-labelledby="viewport-loading-title"
+              >
+                <div role="status">
+                  <span aria-hidden="true" />
+                  <strong id="viewport-loading-title">Preparing the 3D studio</strong>
+                  <small>The pose tools will be ready in a moment.</small>
+                </div>
+              </section>
+            }
+          >
+            <MannequinViewport
+              frame={studio.present.frame}
+              selectedJoint={studio.selectedJoint}
+              onSelectJoint={(jointId) => dispatch({ type: "selectJoint", jointId })}
+              onCanvasReady={handleCanvasReady}
+              onPoseProjected={setMannequinPose}
+            />
+          </Suspense>
           <JointControls
             frame={studio.present.frame}
             selectedJoint={studio.selectedJoint}

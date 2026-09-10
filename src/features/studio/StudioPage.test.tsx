@@ -36,7 +36,7 @@ describe("StudioPage pose projection wiring", () => {
     render(<StudioPage />);
 
     expect(screen.getByLabelText("Projected mannequin pose")).toHaveTextContent("none");
-    await user.click(screen.getByRole("button", { name: "Emit projected pose" }));
+    await user.click(await screen.findByRole("button", { name: "Emit projected pose" }));
     expect(screen.getByLabelText("Projected mannequin pose")).toHaveTextContent("0.5");
   });
 

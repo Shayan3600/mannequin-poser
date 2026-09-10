@@ -1,4 +1,5 @@
 export interface ServerConfig {
+  host: string;
   port: number;
   pexelsApiKey: string | null;
   providerTimeoutMs: number;
@@ -16,6 +17,7 @@ export function loadServerConfig(env: NodeJS.ProcessEnv = process.env): ServerCo
     .filter(Boolean);
 
   return {
+    host: env.HOST?.trim() || "127.0.0.1",
     port: positiveInteger(env.PORT, 8787),
     pexelsApiKey: env.PEXELS_API_KEY?.trim() || null,
     providerTimeoutMs: positiveInteger(env.PROVIDER_TIMEOUT_MS, 8_000),
