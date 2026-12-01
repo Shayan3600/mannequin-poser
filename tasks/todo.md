@@ -294,7 +294,7 @@ Assumptions and success criteria:
 - [x] Improve pose scoring calibration and add accuracy-focused regression tests.
 - [x] Update component, provider, and UI tests for the new behavior.
 - [x] Preview the representative slice, then run complete automated and browser acceptance checks.
-- [ ] Review the diff, document results, commit, push, and publish the private Site.
+- [x] Review the diff, document results, commit, push, and publish the private Site.
 
 ## Utilitarian Studio Redesign and Search Accuracy Review
 
@@ -318,14 +318,14 @@ viewport is 889.87 kB / 237.67 kB gzip, and the worker is 159.30 kB. Browser acc
 1280×720 completed a 40-candidate seated search with 18 pose-ranked images and 22 truthful
 keyword-only fallbacks, re-ranked those detections after switching to Reaching, moved the optical
 lens between camera states, showed no console warnings, and had no horizontal overflow at desktop
-or 390×844 phone width. Commit, GitHub readback, and private deployment remain to be recorded.
+or 390×844 phone width. These changes shipped with the broader reference search below.
 
 ## Broader reference search and pose ranking
 
 - [x] Expand provider search with complementary full-figure photo terms, bounded requests, and deduplication.
 - [x] Compare articulation and visible evidence more reliably while retaining the existing interface.
 - [x] Verify ranking against representative true matches and distractors. Check early search and live results.
-- [ ] Record the verified results and publish the private build.
+- [x] Record the verified results and publish the private build.
 
 ### Review
 
@@ -337,3 +337,7 @@ from Side to Front updated the scores from the same detections. The desktop layo
 `npm run check` passed all 90 tests, type checking, model asset verification, and the production
 build. The regression suite covers misleading crops, the same knee bend on different proportions,
 far-side limb overlap, landmarks outside the image, and searches started before the viewport loads.
+
+The tested source tree was verified on the private GitHub feature branch. Sites published the
+owner-only build at <https://mannequin-poser.lemons99.chatgpt.site> on December 1, 2026. The URL
+prompted for sign-in when opened without a Site session.
