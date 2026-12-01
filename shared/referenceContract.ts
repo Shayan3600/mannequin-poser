@@ -1,5 +1,6 @@
 export type ReferenceProvider = "openverse" | "pexels";
-export type ReferenceSource = ReferenceProvider | "local";
+export type ReferenceSearchSource = ReferenceProvider | "wikimedia";
+export type ReferenceSource = ReferenceSearchSource | "local";
 export type ProviderPreference = "auto" | ReferenceProvider;
 export type ProviderStatus = "available" | "unconfigured" | "degraded";
 export type FallbackReason =
@@ -42,11 +43,12 @@ export interface ProviderRateLimit {
 export interface ReferenceSearchResponse extends ProviderAvailabilityResponse {
   references: ReferenceImage[];
   requestedProvider: ProviderPreference;
-  servedBy: ReferenceProvider;
+  servedBy: ReferenceSearchSource;
+  includesCommons?: boolean;
   rateLimit: ProviderRateLimit | null;
   fallback: {
     from: "backend" | ReferenceProvider;
-    to: "openverse";
+    to: "openverse" | "wikimedia";
     reason: FallbackReason;
   } | null;
 }

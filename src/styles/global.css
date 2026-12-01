@@ -13,9 +13,7 @@ body {
   min-width: 320px;
   min-height: 100vh;
   margin: 0;
-  background:
-    radial-gradient(circle at 8% 4%, rgb(229 109 80 / 18%), transparent 28rem),
-    radial-gradient(circle at 94% 12%, rgb(92 89 217 / 14%), transparent 30rem), var(--color-page);
+  background: var(--color-page);
 }
 
 body::before {
@@ -24,10 +22,9 @@ body::before {
   z-index: -1;
   pointer-events: none;
   content: "";
-  background-image:
-    repeating-linear-gradient(92deg, rgb(62 47 42 / 3%) 0 1px, transparent 1px 5px),
-    repeating-linear-gradient(2deg, rgb(255 255 255 / 18%) 0 1px, transparent 1px 7px);
-  opacity: 0.55;
+  background-image: linear-gradient(rgb(255 255 255 / 16%) 1px, transparent 1px);
+  background-size: 100% 3px;
+  opacity: 0.22;
 }
 
 button,
@@ -37,15 +34,15 @@ select {
 }
 
 button {
-  min-height: 2.75rem;
+  min-height: 2rem;
 }
 
 button:focus-visible,
 input:focus-visible,
 select:focus-visible,
 a:focus-visible {
-  outline: 3px solid var(--color-focus);
-  outline-offset: 3px;
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 button:disabled {
@@ -61,7 +58,11 @@ button:disabled {
   .panel,
   .studio-center,
   .inspiration-card,
-  .pose-card-figure svg {
+  .pose-card-figure svg,
+  .camera-glass-lens,
+  .ranking-status > span,
+  .viewport-loading span::after,
+  .reference-motion-item {
     transition: none;
     animation: none;
   }

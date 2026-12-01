@@ -95,10 +95,37 @@ export function StudioPage() {
 
   return (
     <div className="app-shell">
+      <svg className="glass-filter-defs" aria-hidden="true" width="0" height="0">
+        <defs>
+          <filter
+            id="liquid-glass-warp"
+            x="-15%"
+            y="-25%"
+            width="130%"
+            height="150%"
+            colorInterpolationFilters="sRGB"
+          >
+            <feTurbulence
+              type="fractalNoise"
+              baseFrequency="0.014 0.035"
+              numOctaves="1"
+              seed="7"
+              result="glass-noise"
+            />
+            <feDisplacementMap
+              in="SourceGraphic"
+              in2="glass-noise"
+              scale="8"
+              xChannelSelector="R"
+              yChannelSelector="B"
+            />
+          </filter>
+        </defs>
+      </svg>
       <header className="app-header">
         <a className="brand" href="/" aria-label="Mannequin Poser home">
-          <span aria-hidden="true">M</span>
-          Mannequin Poser
+          <span aria-hidden="true">MP</span>
+          <strong>Mannequin Poser</strong>
         </a>
         <label className="project-title">
           <span>Project</span>
@@ -118,7 +145,7 @@ export function StudioPage() {
         </label>
         <span className="status-badge">
           <span aria-hidden="true" />
-          Local atelier
+          Local / private
         </span>
       </header>
 

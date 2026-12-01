@@ -1,4 +1,9 @@
-import { buildReferenceQuery } from "../../../shared/referenceQuery";
+import {
+  buildReferenceQuery,
+  mergeReferenceBatches,
+  OPENVERSE_MAX_PAGES,
+  OPENVERSE_PAGE_SIZE,
+} from "../../../shared/referenceQuery";
 import type { ReferenceImage } from "./referenceTypes";
 
 const OPENVERSE_SEARCH_URL = "https://api.openverse.org/v1/images/";
@@ -19,6 +24,7 @@ interface OpenverseImageDto {
 
 interface OpenverseResponseDto {
   results?: unknown;
+  page_count?: number;
 }
 
 function text(value: unknown, fallback: string) {
@@ -80,24 +86,36 @@ export async function searchOpenverse(
 ) {
   const url = new URL(OPENVERSE_SEARCH_URL);
   url.searchParams.set("q", buildOpenverseQuery(query, breadth));
-  url.searchParams.set("page_size", "12");
+  url.searchParams.set("page_size", String(OPENVERSE_PAGE_SIZE));
+  url.searchParams.set("category", "photograph");
   url.searchParams.set("mature", "false");
   url.searchParams.set("filter_dead", "true");
   url.searchParams.set("license", "cc0,pdm,by");
 
-  const request: RequestInit = { headers: { Accept: "application/json" } };
-  if (signal) request.signal = signal;
-  const response = await fetch(url, request);
-  if (!response.ok) {
-    throw new Error(`Openverse search failed with status ${response.status}.`);
+  const batches: ReferenceImage[][] = [];
+  for (let page = 1; page <= OPENVERSE_MAX_PAGES; page += 1) {
+    url.searchParams.set("page", String(page));
+    const timeout = AbortSignal.timeout(5_000);
+    try {
+      const response = await fetch(new URL(url), {
+        headers: { Accept: "application/json" },
+        signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+      });
+      if (!response.ok) throw new Error(`Openverse search failed with status ${response.status}.`);
+      const payload = (await response.json()) as OpenverseResponseDto;
+      if (!Array.isArray(payload.results))
+        throw new Error("Openverse returned an unexpected response.");
+      batches.push(
+        payload.results
+          .slice(0, OPENVERSE_PAGE_SIZE)
+          .map((item) => normalizeResult(item as OpenverseImageDto, poseLabel))
+          .filter((item): item is ReferenceImage => item !== null),
+      );
+      if ((payload.page_count ?? 0) <= page) break;
+    } catch (error) {
+      if (page === 1 || signal?.aborted) throw error;
+      break;
+    }
   }
-
-  const payload = (await response.json()) as OpenverseResponseDto;
-  if (!Array.isArray(payload.results)) {
-    throw new Error("Openverse returned an unexpected response.");
-  }
-
-  return payload.results
-    .map((item) => normalizeResult(item as OpenverseImageDto, poseLabel))
-    .filter((item): item is ReferenceImage => item !== null);
+  return mergeReferenceBatches([batches.flat()]);
 }

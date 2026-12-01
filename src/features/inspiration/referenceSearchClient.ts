@@ -1,9 +1,11 @@
+import { mergeReferenceBatches, REFERENCE_POOL_SIZE } from "../../../shared/referenceQuery";
 import { searchOpenverse } from "./openverseClient";
 import type {
   ProviderAvailabilityResponse,
   ProviderPreference,
   ReferenceSearchResponse,
 } from "./referenceTypes";
+import { searchCommonsSupplement, searchWikimediaCommons } from "./wikimediaClient";
 
 class ReferenceApiError extends Error {
   constructor(
@@ -33,7 +35,7 @@ function isSearchResponse(value: unknown): value is ReferenceSearchResponse {
   const candidate = value as ReferenceSearchResponse;
   return (
     Array.isArray(candidate.references) &&
-    ["openverse", "pexels"].includes(candidate.servedBy) &&
+    ["openverse", "pexels", "wikimedia"].includes(candidate.servedBy) &&
     ["auto", "openverse", "pexels"].includes(candidate.requestedProvider)
   );
 }
@@ -98,7 +100,8 @@ export async function searchReferences(
   signal?: AbortSignal,
 ): Promise<ReferenceSearchResponse> {
   try {
-    return await searchBackend(query, breadth, poseLabel, provider, signal);
+    const response = await searchBackend(query, breadth, poseLabel, provider, signal);
+    return supplementAutomaticSearch(response, query, poseLabel, signal);
   } catch (error) {
     if (signal?.aborted) throw error;
     if (error instanceof ReferenceApiError && error.status < 500 && error.status !== 404) {
@@ -109,20 +112,57 @@ export async function searchReferences(
       error instanceof ReferenceApiUnavailableError ||
       error instanceof TypeError
     ) {
-      const references = await searchOpenverse(query, breadth, poseLabel, signal);
-      return {
-        references,
-        requestedProvider: provider,
-        servedBy: "openverse",
-        rateLimit: null,
-        fallback: { from: "backend", to: "openverse", reason: "backend-unavailable" },
-        providers: {
-          openverse: { status: "degraded" },
-          pexels: { status: "degraded" },
+      let references: ReferenceSearchResponse["references"];
+      let servedBy: "openverse" | "wikimedia" = "openverse";
+      try {
+        references = await searchOpenverse(query, breadth, poseLabel, signal);
+      } catch (openverseError) {
+        if (signal?.aborted) throw openverseError;
+        references = await searchWikimediaCommons(query, breadth, poseLabel, signal);
+        servedBy = "wikimedia";
+      }
+      return supplementAutomaticSearch(
+        {
+          references,
+          requestedProvider: provider,
+          servedBy,
+          rateLimit: null,
+          fallback: { from: "backend", to: servedBy, reason: "backend-unavailable" },
+          providers: {
+            openverse: { status: "degraded" },
+            pexels: { status: "degraded" },
+          },
         },
-      };
+        query,
+        poseLabel,
+        signal,
+      );
     }
     throw error;
+  }
+}
+
+async function supplementAutomaticSearch(
+  response: ReferenceSearchResponse,
+  query: string,
+  poseLabel: string,
+  signal?: AbortSignal,
+): Promise<ReferenceSearchResponse> {
+  if (
+    response.requestedProvider !== "auto" ||
+    response.servedBy === "wikimedia" ||
+    response.references.length >= REFERENCE_POOL_SIZE
+  )
+    return response;
+  try {
+    const supplemental = await searchCommonsSupplement(query, poseLabel, signal);
+    const references = mergeReferenceBatches([response.references, supplemental]);
+    return references.length > response.references.length
+      ? { ...response, references, includesCommons: true }
+      : response;
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    return response;
   }
 }
 
@@ -132,8 +172,17 @@ export function describeSearchResponse(response: ReferenceSearchResponse) {
     response.servedBy === "pexels" && remaining !== null && remaining !== undefined
       ? ` ${remaining} provider requests remain in the current window.`
       : "";
+  const primarySource =
+    response.servedBy === "pexels"
+      ? "Pexels"
+      : response.servedBy === "wikimedia"
+        ? "Wikimedia Commons"
+        : "Openverse";
+  const sourceName = response.includesCommons
+    ? `${primarySource} + Wikimedia Commons`
+    : primarySource;
   if (!response.fallback) {
-    return `Showing ${response.servedBy === "pexels" ? "Pexels" : "Openverse"} results.${rateSummary}`;
+    return `Showing ${sourceName} results.${rateSummary}`;
   }
   const reason = {
     unconfigured: "Pexels is not configured",
@@ -142,5 +191,5 @@ export function describeSearchResponse(response: ReferenceSearchResponse) {
     "provider-error": "Pexels is unavailable",
     "backend-unavailable": "the backend is unavailable",
   }[response.fallback.reason];
-  return `Showing Openverse results — ${reason}.${rateSummary}`;
+  return `Showing ${sourceName} results — ${reason}.${rateSummary}`;
 }

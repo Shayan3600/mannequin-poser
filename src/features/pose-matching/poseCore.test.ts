@@ -5,6 +5,7 @@ import {
   createPoseDescriptor,
   POSE_DESCRIPTOR_VERSION,
   PoseMatchingError,
+  rankPoseMatch,
   scorePoseDescriptors,
   scorePoseSimilarity,
 } from ".";
@@ -135,6 +136,18 @@ describe("scorePoseDescriptors", () => {
     );
   });
 
+  it("penalizes limb direction changes beyond landmark drift", () => {
+    const query = createPoseDescriptor(createPose());
+    const bentArm = createPoseDescriptor(
+      createPose({
+        leftElbow: { x: -1, y: 4, visibility: 1 },
+        leftWrist: { x: 0, y: 3, visibility: 1 },
+      }),
+    );
+
+    expect(scorePoseDescriptors(query, bentArm).similarity).toBeLessThan(0.9);
+  });
+
   it("rejects comparisons with too few reliable shared joints", () => {
     const descriptor = createPoseDescriptor(createPose());
     const sparse = {
@@ -144,6 +157,80 @@ describe("scorePoseDescriptors", () => {
 
     expect(() => scorePoseDescriptors(descriptor, sparse)).toThrowError(
       expect.objectContaining({ code: "no_comparable_joints" }),
+    );
+  });
+});
+
+describe("rankPoseMatch", () => {
+  it("keeps partial or uncertain detections below equally shaped complete poses", () => {
+    const complete = {
+      similarity: 0.8,
+      distance: 0.25,
+      coverage: 1,
+      confidence: 1,
+      comparedJoints: 13,
+    };
+    const partial = {
+      similarity: 0.8,
+      distance: 0.25,
+      coverage: 0.5,
+      confidence: 0.5,
+      comparedJoints: 6,
+    };
+
+    expect(rankPoseMatch(complete)).toBe(0.8);
+    expect(rankPoseMatch(partial)).toBeLessThan(rankPoseMatch(complete));
+  });
+
+  it("ranks a complete, slightly different figure above a perfect torso crop", () => {
+    const query = createPoseDescriptor(createPose());
+    const crop = createPoseDescriptor(
+      createPose({
+        leftWrist: { x: 0, y: 0, visibility: 0 },
+        rightWrist: { x: 0, y: 0, visibility: 0 },
+        leftKnee: { x: 0, y: 0, visibility: 0 },
+        rightKnee: { x: 0, y: 0, visibility: 0 },
+        leftAnkle: { x: 0, y: 0, visibility: 0 },
+        rightAnkle: { x: 0, y: 0, visibility: 0 },
+      }),
+    );
+    const fullFigure = createPoseDescriptor(
+      createPose({
+        leftWrist: { x: -3.4, y: 4.4, visibility: 0.9 },
+        rightAnkle: { x: 1.2, y: 8.2, visibility: 0.9 },
+      }),
+    );
+    expect(rankPoseMatch(scorePoseSimilarity(query, fullFigure))).toBeGreaterThan(
+      rankPoseMatch(scorePoseSimilarity(query, crop)),
+    );
+  });
+
+  it("prefers the same bent knees with different proportions over straighter knees", () => {
+    const seatedJoints: CanonicalPose2D["joints"] = {
+      leftKnee: { x: -2, y: 5, visibility: 1 },
+      rightKnee: { x: 2, y: 5, visibility: 1 },
+      leftAnkle: { x: -2, y: 7, visibility: 1 },
+      rightAnkle: { x: 2, y: 7, visibility: 1 },
+    };
+    const query = createPoseDescriptor(createPose(seatedJoints));
+    const sameGesture = createPoseDescriptor(
+      createPose({
+        ...seatedJoints,
+        leftKnee: { x: -2.4, y: 5.4, visibility: 1 },
+        rightKnee: { x: 2.4, y: 5.4, visibility: 1 },
+        leftAnkle: { x: -2.4, y: 7.9, visibility: 1 },
+        rightAnkle: { x: 2.4, y: 7.9, visibility: 1 },
+      }),
+    );
+    const wrongGesture = createPoseDescriptor(
+      createPose({
+        ...seatedJoints,
+        leftAnkle: { x: -3, y: 7, visibility: 1 },
+        rightAnkle: { x: 3, y: 7, visibility: 1 },
+      }),
+    );
+    expect(rankPoseMatch(scorePoseSimilarity(query, sameGesture))).toBeGreaterThan(
+      rankPoseMatch(scorePoseSimilarity(query, wrongGesture)),
     );
   });
 });

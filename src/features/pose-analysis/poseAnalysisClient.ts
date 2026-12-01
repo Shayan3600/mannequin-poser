@@ -191,8 +191,13 @@ export class PoseAnalysisClient {
         "analysisResult",
         [image],
       );
+      const descriptor = response.descriptors[0];
+      if (!descriptor) {
+        throw new PoseAnalysisError("INVALID_RESPONSE", "Pose analysis returned no descriptors.");
+      }
       return {
-        descriptor: response.descriptor,
+        descriptor,
+        descriptors: response.descriptors,
         inferenceMs: response.inferenceMs,
         modelVersion: response.modelVersion,
       };

@@ -12,6 +12,12 @@ export const POSE_PROJECTION_INTERVAL_MS = 100;
 export type CanonicalJointObjects = Partial<Record<CanonicalJointId, Object3D>>;
 
 const SIGNATURE_PRECISION = 10_000;
+const limbPairs = [
+  ["leftElbow", "rightElbow"],
+  ["leftWrist", "rightWrist"],
+  ["leftKnee", "rightKnee"],
+  ["leftAnkle", "rightAnkle"],
+] as const;
 
 export function projectCanonicalPose(
   jointObjects: CanonicalJointObjects,
@@ -24,6 +30,7 @@ export function projectCanonicalPose(
   camera.updateMatrixWorld();
   const worldPosition = new Vector3();
   const joints: CanonicalPose2D["joints"] = {};
+  const depths: Partial<Record<CanonicalJointId, number>> = {};
 
   for (const jointId of canonicalJointIds) {
     const joint = jointObjects[jointId];
@@ -53,6 +60,35 @@ export function projectCanonicalPose(
       y: (1 - worldPosition.y) / 2,
       visibility: isVisible ? 1 : 0,
     };
+    depths[jointId] = worldPosition.z;
+  }
+
+  const { leftShoulder, rightShoulder, leftHip, rightHip } = joints;
+  if (
+    leftShoulder?.visibility &&
+    rightShoulder?.visibility &&
+    leftHip?.visibility &&
+    rightHip?.visibility
+  ) {
+    const torsoLength = Math.hypot(
+      (leftShoulder.x + rightShoulder.x - leftHip.x - rightHip.x) / 2,
+      (leftShoulder.y + rightShoulder.y - leftHip.y - rightHip.y) / 2,
+    );
+    // When paired limbs overlap from this viewpoint, ignore the farther joint.
+    // Shoulder and hip anchors still define the projected torso frame.
+    for (const [leftId, rightId] of limbPairs) {
+      const left = joints[leftId];
+      const right = joints[rightId];
+      const depthDifference = (depths[leftId] ?? 0) - (depths[rightId] ?? 0);
+      if (
+        left?.visibility &&
+        right?.visibility &&
+        Math.abs(depthDifference) > 0.0002 &&
+        Math.hypot(left.x - right.x, left.y - right.y) < torsoLength * 0.12
+      ) {
+        (depthDifference > 0 ? left : right).visibility = 0;
+      }
+    }
   }
 
   return { schemaVersion: CANONICAL_POSE_SCHEMA_VERSION, joints };

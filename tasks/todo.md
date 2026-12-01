@@ -124,8 +124,9 @@ Assumptions and success criteria:
   version-pinned runtime and model assets.
 - Matching uses the pose currently visible through the Three.js camera, not preset labels or raw 3D
   rotations.
-- The first release analyzes one primary person per image, rejects oversized/unsupported inputs,
-  and retains results only for the active tab.
+- The analyzer evaluates up to three people per image, rejects oversized/unsupported inputs, keeps
+  the figure that best matches the current mannequin view, and retains results only for the active
+  tab.
 - A successful slice can analyze several imported images with one lazy worker, rank them against
   the current mannequin projection, report mirrored matches, and recover cleanly from no-pose,
   decode, model, or worker failures.
@@ -268,3 +269,71 @@ private Sites project accepted the exact commit and its validated 46 MB static p
 1. Two private deployment attempts reached the TLS step but failed with the same certificate
 issuance timeout for the generated host. The saved version remains ready for a later deploy retry;
 the failure occurred after package validation and does not require an application-code change.
+
+## Utilitarian Studio Redesign and Search Accuracy
+
+Assumptions and success criteria:
+
+- Replace the decorative atelier styling with a compact, plain early-2010s creative-tool shell;
+  preserve the working posing, saving, export, provider, and accessibility behavior.
+- Use optical SVG displacement glass only for a small shared selection surface. Do not use generic
+  blurred translucent cards or put glass on every panel.
+- Motion follows the 2014-2016 FLIP and Material vocabulary: short, interruptible,
+  transform-based, state-driven, and fully reduced-motion aware.
+- A web result is not a pose match until it has been analyzed. Search a much larger licensed-image
+  candidate pool, analyze downloadable thumbnails on-device, and rank by the current mannequin view.
+- Preserve a useful keyword-ranked fallback for images whose origin blocks browser download or
+  when the local pose engine cannot start.
+
+- [x] Record the design, animation, glass, provider, and pose-ranking research.
+- [x] Establish a restrained grayscale editor shell and remove decorative AI-app styling.
+- [x] Add a progressive-enhancement SVG displacement lens with a crisp no-blur fallback.
+- [x] Implement purposeful selection, result, and control animations with reduced-motion coverage.
+- [x] Expand provider candidate pools and expose truthful pool/ranking status.
+- [x] Analyze eligible web thumbnails on-device and rank results against the mannequin pose.
+- [x] Improve pose scoring calibration and add accuracy-focused regression tests.
+- [x] Update component, provider, and UI tests for the new behavior.
+- [x] Preview the representative slice, then run complete automated and browser acceptance checks.
+- [ ] Review the diff, document results, commit, push, and publish the private Site.
+
+## Utilitarian Studio Redesign and Search Accuracy Review
+
+The decorative atelier treatment is replaced by a compact grayscale desktop-tool shell with square
+controls, quiet cobalt state color, a dark stage, and no blurred card surfaces. The camera selector
+uses one shared SVG-displacement backdrop lens with a crisp fallback; selection movement and result
+reordering use short transform-based motion and stop under reduced-motion preferences.
+
+Provider searches now request 40 candidates instead of 12. A static deployment tries direct
+Openverse and then the official Wikimedia Commons API when anonymous Openverse access is rejected.
+Eligible public thumbnails are bounded, downloaded without credentials, and analyzed locally. The
+worker evaluates up to three people per image; every temporary descriptor is retained for the tab so
+the best person can be selected again whenever the mannequin or camera changes. Ranking blends
+normalized joint distance with eight major limb directions, then discounts weak landmark coverage
+and confidence. Failed downloads and no-pose images remain clearly labeled keyword-only results.
+
+`npm run check` passes Biome, strict TypeScript, 86 tests across 20 files, MediaPipe asset
+verification, and the production build. `npm audit --omit=dev` reports zero known production
+vulnerabilities. The production entry is 238.89 kB uncompressed / 75.69 kB gzip, the deferred 3D
+viewport is 889.87 kB / 237.67 kB gzip, and the worker is 159.30 kB. Browser acceptance at
+1280×720 completed a 40-candidate seated search with 18 pose-ranked images and 22 truthful
+keyword-only fallbacks, re-ranked those detections after switching to Reaching, moved the optical
+lens between camera states, showed no console warnings, and had no horizontal overflow at desktop
+or 390×844 phone width. Commit, GitHub readback, and private deployment remain to be recorded.
+
+## Broader reference search and pose ranking
+
+- [x] Expand provider search with complementary full-figure photo terms, bounded requests, and deduplication.
+- [x] Compare articulation and visible evidence more reliably while retaining the existing interface.
+- [x] Verify ranking against representative true matches and distractors. Check early search and live results.
+- [ ] Record the verified results and publish the private build.
+
+### Review
+
+An Automatic seated search returned 96 distinct Openverse and Wikimedia Commons candidates in the
+browser. The worker detected poses in 30 images and kept 66 as keyword results. Changing the camera
+from Side to Front updated the scores from the same detections. The desktop layout fit the tested
+1280px viewport. These counts describe one live search, not a benchmark of real-world accuracy.
+
+`npm run check` passed all 90 tests, type checking, model asset verification, and the production
+build. The regression suite covers misleading crops, the same knee bend on different proportions,
+far-side limb overlap, landmarks outside the image, and searches started before the viewport loads.

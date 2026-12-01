@@ -7,7 +7,12 @@ interface ReferenceCardProps {
 }
 
 export function ReferenceCard({ reference, pinned, onTogglePin }: ReferenceCardProps) {
-  const sourceName = reference.source === "pexels" ? "Pexels" : "Openverse";
+  const sourceName =
+    reference.source === "pexels"
+      ? "Pexels"
+      : reference.source === "wikimedia"
+        ? "Wikimedia Commons"
+        : "Openverse";
   const poseScore = readPoseScore(reference.matchReason);
   return (
     <article className="inspiration-card">

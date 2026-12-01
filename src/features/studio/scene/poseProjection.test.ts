@@ -65,6 +65,32 @@ describe("projectCanonicalPose", () => {
     expect(projected.joints.head).toEqual({ x: 1, y: 0.5, visibility: 1 });
   });
 
+  it("hides only the far limb when a profile projection overlaps both sides", () => {
+    const jointAt = (x: number, y: number, z: number) => {
+      const joint = new Object3D();
+      joint.position.set(x, y, z);
+      return joint;
+    };
+    const rig = {
+      leftShoulder: jointAt(-0.5, 1, 0),
+      rightShoulder: jointAt(0.5, 1, 0),
+      leftHip: jointAt(-0.5, -1, 0),
+      rightHip: jointAt(0.5, -1, 0),
+      leftWrist: jointAt(-0.5, 0, 0),
+      rightWrist: jointAt(0.5, 0, 0),
+    };
+    const camera = createCamera();
+    const front = projectCanonicalPose(rig, camera);
+    expect(front.joints.leftWrist?.visibility).toBe(1);
+    expect(front.joints.rightWrist?.visibility).toBe(1);
+    camera.position.set(10, 0, 0);
+    camera.lookAt(0, 0, 0);
+    const profile = projectCanonicalPose(rig, camera);
+    expect(profile.joints.leftWrist?.visibility).toBe(0);
+    expect(profile.joints.rightWrist?.visibility).toBe(1);
+    expect(profile.joints.leftShoulder?.visibility).toBe(1);
+  });
+
   it("keeps projected landmarks finite when a joint reaches the camera plane", () => {
     const joint = new Object3D();
     joint.position.z = 10;

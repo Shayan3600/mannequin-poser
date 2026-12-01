@@ -1,78 +1,72 @@
-# Pose accuracy and artistic interface direction
+# Studio art direction and motion
 
-Research checked against first-party sources on September 9, 2026.
+Research checked against primary sources on September 18, 2026.
 
-## Product direction: a quiet atelier
+## Product direction: a plain creative tool
 
-The studio should feel like an artist's workbench, not a generic dashboard. The dark 3D stage is
-the focal point; warm paper surfaces, an editorial display face, and a few high-chroma accents make
-the surrounding tools feel tactile without competing with reference images.
+The interface should feel like a focused desktop art utility from the early 2010s: compact system
+type, one-pixel separators, square controls, a neutral gray shell, and a dark uninterrupted stage.
+It should not resemble a generated product landing page. Warm atmospheric gradients, oversized
+rounded cards, decorative copy, floating pills, ornamental badges, and color on every surface are
+outside this direction.
 
-Adobe's 2026 "All the Feels" forecast emphasizes vivid color, expressive type, texture, motion,
-and dimensional elements, but it also warns that sensory styling needs one clear focal point and a
-simple execution. This product uses that trend as inspiration, not as a template: saturated color
-is reserved for selection and action, texture stays quiet, and motion is tied to user actions.
+The visual hierarchy is intentionally simple:
 
-- [Adobe: All the Feels](https://www.adobe.com/express/learn/blog/microtrend-all-the-feels)
-- [Adobe: Substance 3D Painter interface](https://experienceleague.adobe.com/en/docs/substance-3d-painter/using/interface/interface)
-- [Blender: 3D viewport navigation](https://docs.blender.org/manual/en/latest/editors/3dview/navigate/introduction.html)
-- [Clip Studio: 3D character manipulators](https://www.clip-studio.com/site/gd_en/csp/userguide/csp_userguide/720_3d_material/720_3d_material_chara_manipulator.htm)
+1. The mannequin stage is the largest and darkest surface.
+2. Poses and references are dense side panels separated by hard rules.
+3. Cobalt communicates selection and primary actions.
+4. Imagery supplies almost all remaining color.
 
-Current creative tools keep the viewport dominant, attach contextual controls close to the work,
-and expose named camera orientations. Mannequin Poser therefore adds compact camera shortcuts and
-a focus mode instead of adding another permanent panel. Preset cards get pose-specific previews so
-artists can recognize a gesture before selecting it.
+## Optical glass
+
+The camera selector is the only glass control. Its moving selection lens uses a small SVG
+`feTurbulence` and `feDisplacementMap` graph through `backdrop-filter: url(...)` so supporting
+browsers distort the live stage behind it instead of merely blurring it. The labels remain outside
+the filtered layer. A separately filtered highlight provides a visibly warped, crisp fallback where
+SVG backdrop filters are not implemented. There is no blur.
+
+This is progressive enhancement. The Filter Effects specification defines the backdrop as the
+filter graph's input, but SVG URL filters on `backdrop-filter` are not fully interoperable. The
+control must remain legible as a bordered transparent selector without the distortion.
+
+- [Filter Effects Level 2: backdrop-filter](https://drafts.csswg.org/filter-effects-2/#BackdropFilterProperty)
+- [MDN: backdrop-filter](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/backdrop-filter)
+- [MDN: feDisplacementMap](https://developer.mozilla.org/en-US/docs/Web/SVG/Reference/Element/feDisplacementMap)
+- [WebKit issue 245510](https://bugs.webkit.org/show_bug.cgi?id=245510)
 
 ## Motion language
 
-Motion exists to connect an action with its result:
+Motion follows influential 2014-2016 web interaction patterns without recreating their excesses.
+Paul Lewis's 2015 FLIP technique measures the old and new layouts, inverts the displacement, then
+animates transforms. The reference grid uses that technique when newly analyzed poses reorder.
+Material's original motion guidance supplies short desktop durations and focused choreography.
 
-- 100–140 ms color, border, shadow, and small transform responses for controls.
-- 180–240 ms opacity or short-distance entrance motion for newly revealed interface regions.
-- No animation delay on joint sliders; direct manipulation remains one-to-one.
-- No continuous decorative loops, auto-advancing content, or positional animation when ranked
-  results reorder.
-- Camera damping and nonessential CSS motion stop when the operating system requests reduced
-  motion. Borders, text, and `aria-pressed` continue to communicate state without animation.
+- 140 ms for hover, press, color, and border feedback.
+- 180 ms for interface and result entry.
+- 240 ms for FLIP result reordering.
+- 260 ms overshoot only for the shared glass lens.
+- No looping decoration, continuously animated filter noise, floating cards, or crossed motion.
+- Repeated motion cancels before replay so input never builds an animation queue.
 
-W3C documents `prefers-reduced-motion` as a sufficient technique for suppressing nonessential
-interaction animation. The implementation handles both CSS and the WebGL camera because a CSS
-media query cannot disable OrbitControls damping.
+The 2015 Codrops gooey-effect article is useful historical context, but its blurred alpha-merging
+technique is not optical glass and is too expensive for a large editor surface. It is not used.
 
-- [W3C: prefers-reduced-motion technique](https://www.w3.org/WAI/WCAG21/Techniques/css/C39.html)
-- [W3C: pause, stop, hide guidance](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html)
+- [Paul Lewis: FLIP Your Animations (2015)](https://aerotwist.com/blog/flip-your-animations/)
+- [Material Design 1: duration and easing](https://m1.material.io/motion/duration-easing.html)
+- [Material Design 1: choreography](https://m1.material.io/motion/choreography.html)
+- [Codrops: Creative Gooey Effects (2015)](https://tympanus.net/codrops/2015/03/10/creative-gooey-effects/)
+- [W3C: Web Animations Working Draft (2015)](https://www.w3.org/TR/2015/WD-web-animations-1-20150707/)
 
-## Accuracy corrections
-
-MediaPipe returns normalized image coordinates, world coordinates, and per-landmark visibility.
-Normalized x and y use the image width and height independently, so treating them as isotropic
-without the source aspect ratio distorts pose geometry. Both imported-image and mannequin-view
-coordinates must convert x into height-relative units before descriptor normalization.
-
-- [MediaPipe Pose Landmarker for Web](https://developers.google.com/edge/mediapipe/solutions/vision/pose_landmarker/web_js)
-- [MediaPipe Pose Landmarker overview](https://developers.google.com/edge/mediapipe/solutions/vision/pose_landmarker)
-
-The revised scorer keeps two ideas separate:
-
-1. **Geometric similarity** measures only reliably comparable joints after aspect correction.
-2. **Landmark confidence** reports how certain the overlapping detection is without making an
-   identical pose look geometrically different merely because its visibility is lower.
-
-The descriptor version changes because its coordinate convention changes. Normalization uses the
-larger of torso length and shoulder width to avoid unstable values in strongly foreshortened views.
-Mirroring requires a meaningful improvement rather than floating-point noise. These are measurable
-corrections; bone-angle or learned ranking features remain deferred until a rights-controlled,
-labeled evaluation set can show that they improve artist preference.
+`prefers-reduced-motion` removes entrance, pulse, FLIP, scale, and glass-lens motion while preserving
+all state changes, labels, borders, and progress values. WebGL camera damping is disabled through the
+existing live media-query hook because CSS cannot control OrbitControls.
 
 ## Acceptance targets
 
-- Equivalent pixel-space skeletons from portrait and landscape images produce equivalent descriptors.
-- Identical reliable geometry scores 100% while confidence is reported independently.
-- Near-foreshortened torso views remain finite and bounded.
-- Symmetric poses do not receive a noisy mirrored label.
-- At 1440 x 900, the viewport receives at least half of the usable width.
-- Every preset is visually distinct before selection.
-- Persistent interface text is at least 12 px and normal-sized action text meets WCAG contrast.
-- Every camera, pose, joint, focus, save, export, import, and reference action remains keyboard reachable.
-- Reduced motion disables CSS entrance/transform motion and WebGL orbit damping.
-- The 390 px layout preserves the editable project title and has no page-level horizontal overflow.
+- The interface reads as a compact tool, not a marketing page or dashboard.
+- Glass appears on one meaningful selection surface and never depends on blur.
+- Camera selection remains legible when SVG backdrop filtering is unsupported.
+- Reordered references move through transform-only FLIP animation.
+- No motion blocks a click, slider, drag, or keyboard action.
+- The 390 px layout has no page-level horizontal overflow.
+- Every camera, pose, joint, save, export, import, search, and pin action remains keyboard reachable.

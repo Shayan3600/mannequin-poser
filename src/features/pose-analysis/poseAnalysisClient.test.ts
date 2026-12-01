@@ -88,7 +88,7 @@ describe("PoseAnalysisClient", () => {
     worker.respond({
       type: "analysisResult",
       requestId: firstAnalysis.request.requestId,
-      descriptor,
+      descriptors: [descriptor],
       inferenceMs: 18,
       modelVersion: testAssets.modelVersion,
     });
@@ -104,7 +104,7 @@ describe("PoseAnalysisClient", () => {
     worker.respond({
       type: "analysisResult",
       requestId: secondAnalysis.request.requestId,
-      descriptor,
+      descriptors: [descriptor],
       inferenceMs: 21,
       modelVersion: testAssets.modelVersion,
     });

@@ -2,6 +2,7 @@ export {
   createMirroredPoseDescriptor,
   createPoseDescriptor,
   mirrorPoseDescriptor,
+  rankPoseMatch,
   scorePoseDescriptors,
   scorePoseSimilarity,
 } from "./poseCore";

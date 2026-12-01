@@ -17,10 +17,13 @@ const backendPayload = {
 
 describe("referenceSearchClient", () => {
   it("uses a valid backend response without a direct provider request", async () => {
-    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => backendPayload });
+    const explicitPayload = { ...backendPayload, requestedProvider: "pexels" };
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => explicitPayload });
     vi.stubGlobal("fetch", fetchMock);
 
-    expect(await searchReferences("seated portrait", 50, "Seated", "auto")).toEqual(backendPayload);
+    expect(await searchReferences("seated portrait", 50, "Seated", "pexels")).toEqual(
+      explicitPayload,
+    );
     expect(fetchMock).toHaveBeenCalledOnce();
     expect(String(fetchMock.mock.calls[0]?.[0])).toContain("/api/references/search");
   });
@@ -32,7 +35,7 @@ describe("referenceSearchClient", () => {
       .mockResolvedValueOnce({ ok: true, json: async () => ({ results: [] }) });
     vi.stubGlobal("fetch", fetchMock);
 
-    const result = await searchReferences("seated portrait", 50, "Seated", "auto");
+    const result = await searchReferences("seated portrait", 50, "Seated", "openverse");
 
     expect(result).toMatchObject({
       servedBy: "openverse",
@@ -55,7 +58,7 @@ describe("referenceSearchClient", () => {
       .mockResolvedValueOnce({ ok: true, json: async () => ({ results: [] }) });
     vi.stubGlobal("fetch", fetchMock);
 
-    const result = await searchReferences("standing portrait", 50, "Standing", "auto");
+    const result = await searchReferences("standing portrait", 50, "Standing", "openverse");
 
     expect(result).toMatchObject({
       servedBy: "openverse",
@@ -75,7 +78,7 @@ describe("referenceSearchClient", () => {
       .mockResolvedValueOnce({ ok: true, json: async () => ({ results: [] }) });
     vi.stubGlobal("fetch", fetchMock);
 
-    const result = await searchReferences("standing portrait", 50, "Standing", "auto");
+    const result = await searchReferences("standing portrait", 50, "Standing", "openverse");
 
     expect(result).toMatchObject({
       servedBy: "openverse",
@@ -95,13 +98,68 @@ describe("referenceSearchClient", () => {
       .mockResolvedValueOnce({ ok: true, json: async () => ({ results: [] }) });
     vi.stubGlobal("fetch", fetchMock);
 
-    const result = await searchReferences("standing portrait", 50, "Standing", "auto");
+    const result = await searchReferences("standing portrait", 50, "Standing", "openverse");
 
     expect(result).toMatchObject({
       servedBy: "openverse",
       fallback: { from: "backend", reason: "backend-unavailable" },
     });
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("uses Wikimedia Commons when the anonymous Openverse endpoint requires authentication", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockRejectedValueOnce(new TypeError("offline"))
+      .mockResolvedValueOnce({ ok: false, status: 401 })
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ query: { pages: [] } }), {
+          headers: { "Content-Type": "application/json" },
+        }),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await searchReferences("standing portrait", 50, "Standing", "auto");
+
+    expect(result).toMatchObject({
+      servedBy: "wikimedia",
+      fallback: { from: "backend", to: "wikimedia", reason: "backend-unavailable" },
+    });
+    expect(String(fetchMock.mock.calls[2]?.[0])).toContain("commons.wikimedia.org/w/api.php");
+  });
+
+  it("adds Commons photographs to an automatic provider search and identifies both sources", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValueOnce({ ok: true, json: async () => backendPayload })
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify({
+              query: {
+                pages: [
+                  {
+                    pageid: 7,
+                    title: "File:Standing artist.jpg",
+                    imageinfo: [
+                      {
+                        url: "https://upload.wikimedia.org/full.jpg",
+                        descriptionurl:
+                          "https://commons.wikimedia.org/wiki/File:Standing_artist.jpg",
+                        mime: "image/jpeg",
+                      },
+                    ],
+                  },
+                ],
+              },
+            }),
+          ),
+        ),
+    );
+
+    const result = await searchReferences("standing portrait", 50, "Standing", "auto");
+    expect(result).toMatchObject({ includesCommons: true, references: [{ id: "wikimedia-7" }] });
   });
 
   it("does not hide backend validation errors behind a fallback", async () => {

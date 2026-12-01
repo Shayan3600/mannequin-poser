@@ -61,7 +61,7 @@ export interface PoseAnalysisCapabilitiesResponse {
 export interface PoseAnalysisResultResponse {
   type: "analysisResult";
   requestId: string;
-  descriptor: PoseDescriptor;
+  descriptors: readonly PoseDescriptor[];
   inferenceMs: number;
   modelVersion: string;
 }
@@ -86,6 +86,7 @@ export type PoseAnalysisWorkerResponse =
 
 export interface PoseAnalysisResult {
   descriptor: PoseDescriptor;
+  descriptors: readonly PoseDescriptor[];
   inferenceMs: number;
   modelVersion: string;
 }

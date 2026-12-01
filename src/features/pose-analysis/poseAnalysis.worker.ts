@@ -96,7 +96,7 @@ async function initialize(requestId: string, assets: PoseAnalysisAssets): Promis
     landmarker = await PoseLandmarker.createFromOptions(vision, {
       baseOptions: { modelAssetBuffer: modelBytes, delegate: "CPU" },
       runningMode: "IMAGE",
-      numPoses: 1,
+      numPoses: 3,
       minPoseDetectionConfidence: 0.5,
       minPosePresenceConfidence: 0.5,
       outputSegmentationMasks: false,
@@ -132,31 +132,38 @@ function analyzeImage(requestId: string, image: ImageBitmap): void {
         return;
       }
 
-      const descriptor = createPoseDescriptorFromMediaPipeLandmarks(
-        detectedPose.map((landmark) => ({
-          x: landmark.x,
-          y: landmark.y,
-          visibility: landmark.visibility ?? 0,
-        })),
-        image.width / image.height,
-      );
-      workerScope.postMessage({
-        type: "analysisResult",
-        requestId,
-        descriptor,
-        inferenceMs,
-        modelVersion: POSE_LANDMARKER_MODEL_VERSION,
+      const descriptors = result.landmarks.flatMap((poseLandmarks) => {
+        try {
+          return [
+            createPoseDescriptorFromMediaPipeLandmarks(
+              poseLandmarks.map((landmark) => ({
+                x: landmark.x,
+                y: landmark.y,
+                visibility: landmark.visibility ?? 0,
+              })),
+              image.width / image.height,
+            ),
+          ];
+        } catch (error) {
+          if (error instanceof PoseMatchingError) return [];
+          throw error;
+        }
       });
-    } catch (error) {
-      if (error instanceof PoseMatchingError) {
+      if (descriptors.length === 0) {
         postError(
           requestId,
           "INSUFFICIENT_LANDMARKS",
-          "A pose was found, but the shoulders and hips were not visible enough to compare it.",
+          "People were found, but their shoulders and hips were not visible enough to compare.",
         );
         return;
       }
-      throw error;
+      workerScope.postMessage({
+        type: "analysisResult",
+        requestId,
+        descriptors,
+        inferenceMs,
+        modelVersion: POSE_LANDMARKER_MODEL_VERSION,
+      });
     } finally {
       result.close();
     }

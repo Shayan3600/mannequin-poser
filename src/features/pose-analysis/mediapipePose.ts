@@ -121,7 +121,11 @@ function readLandmark(
     !landmark ||
     !Number.isFinite(landmark.x) ||
     !Number.isFinite(landmark.y) ||
-    !Number.isFinite(landmark.visibility)
+    !Number.isFinite(landmark.visibility) ||
+    landmark.x < 0 ||
+    landmark.x > 1 ||
+    landmark.y < 0 ||
+    landmark.y > 1
   ) {
     return undefined;
   }

@@ -52,6 +52,8 @@ describe("reference provider adapters", () => {
     });
     const [url, request] = fetchImpl.mock.calls[0] ?? [];
     expect(String(url)).toContain("query=seated+portrait");
+    expect(String(url)).toContain("per_page=80");
+    expect(String(url)).not.toContain("orientation=");
     expect(request?.headers).toMatchObject({ Authorization: "server-secret" });
   });
 
@@ -97,5 +99,6 @@ describe("reference provider adapters", () => {
       licenseName: "BY 4.0",
       source: "openverse",
     });
+    expect(String(fetchImpl.mock.calls[0]?.[0])).toContain("page_size=20");
   });
 });

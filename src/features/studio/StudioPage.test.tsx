@@ -48,14 +48,11 @@ describe("StudioPage pose projection wiring", () => {
     expect(layout).not.toHaveClass("is-focus-mode");
     expect(screen.getByRole("complementary", { name: "Pose Library" })).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Focus" }));
+    await user.click(screen.getByRole("button", { name: "Focus view" }));
     expect(layout).toHaveClass("is-focus-mode");
-    expect(screen.getByRole("button", { name: "Show panels" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    expect(screen.getByRole("button", { name: "Panels" })).toHaveAttribute("aria-pressed", "true");
 
-    await user.click(screen.getByRole("button", { name: "Show panels" }));
+    await user.click(screen.getByRole("button", { name: "Panels" }));
     expect(layout).not.toHaveClass("is-focus-mode");
   });
 });

@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PoseAnalysisError } from "../../pose-analysis/poseAnalysisClient";
@@ -125,8 +125,10 @@ describe("InspirationPanel", () => {
       .mockReturnValueOnce("blob:first-pose")
       .mockReturnValueOnce("blob:second-pose");
     vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
+    const matchedDescriptor = createPoseDescriptor(createMannequinPose());
     poseAnalysisMocks.analyzeFile.mockResolvedValue({
-      descriptor: createPoseDescriptor(createMannequinPose()),
+      descriptor: matchedDescriptor,
+      descriptors: [matchedDescriptor],
       inferenceMs: 14,
       modelVersion: "pose_landmarker_full-float16-v1",
     });
@@ -168,6 +170,7 @@ describe("InspirationPanel", () => {
       .mockRejectedValueOnce(new PoseAnalysisError("NO_POSE", "No pose found."))
       .mockResolvedValueOnce({
         descriptor: createPoseDescriptor(createMannequinPose()),
+        descriptors: [createPoseDescriptor(createMannequinPose())],
         inferenceMs: 16,
         modelVersion: "pose_landmarker_full-float16-v1",
       });
@@ -197,5 +200,135 @@ describe("InspirationPanel", () => {
     expect(screen.getByText("No usable full-body pose found")).toBeInTheDocument();
     expect(screen.getByText("100% pose similarity")).toBeInTheDocument();
     expect(poseAnalysisMocks.analyzeFile).toHaveBeenCalledTimes(2);
+  });
+
+  it("pose-scans provider candidates and moves the strongest match first", async () => {
+    const mannequinPose = createMannequinPose();
+    const poorPose: CanonicalPose2D = {
+      ...mannequinPose,
+      joints: {
+        ...mannequinPose.joints,
+        leftElbow: { x: 0.7, y: 0.22, visibility: 1 },
+        rightElbow: { x: 0.3, y: 0.22, visibility: 1 },
+        leftKnee: { x: 0.72, y: 0.58, visibility: 1 },
+        rightKnee: { x: 0.28, y: 0.58, visibility: 1 },
+      },
+    };
+    const providerResult = (id: string, title: string) => ({
+      id,
+      title,
+      alt: title,
+      thumbnailUrl: `https://images.example.com/${id}.jpg`,
+      imageUrl: `https://images.example.com/${id}-full.jpg`,
+      landingUrl: `https://example.com/${id}`,
+      creator: "Test artist",
+      creatorUrl: null,
+      licenseName: "CC BY 4.0",
+      licenseUrl: "https://creativecommons.org/licenses/by/4.0/",
+      attribution: "Test artist, CC BY 4.0",
+      source: "openverse" as const,
+      matchReason: "Keyword candidate",
+    });
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/api/references/providers")) {
+        return new Response(
+          JSON.stringify({
+            providers: {
+              openverse: { status: "available" },
+              pexels: { status: "unconfigured" },
+            },
+          }),
+          { headers: { "Content-Type": "application/json" } },
+        );
+      }
+      if (url.includes("/api/references/search")) {
+        return new Response(
+          JSON.stringify({
+            references: [
+              providerResult("poor", "Keyword first"),
+              providerResult("strong", "Pose first"),
+            ],
+            requestedProvider: "auto",
+            servedBy: "openverse",
+            rateLimit: null,
+            fallback: null,
+            providers: {
+              openverse: { status: "available" },
+              pexels: { status: "unconfigured" },
+            },
+          }),
+          { headers: { "Content-Type": "application/json" } },
+        );
+      }
+      if (url.includes("commons.wikimedia.org/w/api.php")) {
+        return new Response(JSON.stringify({ query: { pages: [] } }));
+      }
+      return new Response(new Blob(["pixels"], { type: "image/jpeg" }), {
+        headers: { "Content-Type": "image/jpeg" },
+      });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    poseAnalysisMocks.analyzeFile
+      .mockResolvedValueOnce({
+        descriptor: createPoseDescriptor(poorPose),
+        descriptors: [createPoseDescriptor(poorPose)],
+        inferenceMs: 12,
+        modelVersion: "pose_landmarker_full-float16-v1",
+      })
+      .mockResolvedValueOnce({
+        descriptor: createPoseDescriptor(poorPose),
+        descriptors: [createPoseDescriptor(poorPose), createPoseDescriptor(mannequinPose)],
+        inferenceMs: 12,
+        modelVersion: "pose_landmarker_full-float16-v1",
+      });
+
+    const { rerender } = render(
+      <InspirationPanel
+        poseLabel="Standing"
+        searchQuery="standing portrait"
+        breadth={50}
+        breadthLabel="Balanced matches"
+        mannequinPose={null}
+        pinnedReferences={[]}
+        onBreadthChange={vi.fn()}
+        onTogglePin={vi.fn()}
+      />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Find + rank" }));
+
+    expect(await screen.findByText("2 poses detected from 2 candidates")).toBeInTheDocument();
+    expect(screen.queryByText("100% pose similarity")).not.toBeInTheDocument();
+    rerender(
+      <InspirationPanel
+        poseLabel="Standing"
+        searchQuery="standing portrait"
+        breadth={50}
+        breadthLabel="Balanced matches"
+        mannequinPose={mannequinPose}
+        pinnedReferences={[]}
+        onBreadthChange={vi.fn()}
+        onTogglePin={vi.fn()}
+      />,
+    );
+    const cards = screen.getAllByRole("article");
+    expect(within(cards[0] as HTMLElement).getByRole("heading", { level: 3 })).toHaveTextContent(
+      "Pose first",
+    );
+    expect(screen.getByText("100% pose similarity")).toBeInTheDocument();
+
+    rerender(
+      <InspirationPanel
+        poseLabel="Standing"
+        searchQuery="standing portrait"
+        breadth={50}
+        breadthLabel="Balanced matches"
+        mannequinPose={poorPose}
+        pinnedReferences={[]}
+        onBreadthChange={vi.fn()}
+        onTogglePin={vi.fn()}
+      />,
+    );
+    expect(screen.getAllByText("100% pose similarity")).toHaveLength(2);
   });
 });

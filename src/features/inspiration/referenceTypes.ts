@@ -7,6 +7,7 @@ export type {
   ReferenceImage,
   ReferenceProvider,
   ReferenceSearchResponse,
+  ReferenceSearchSource,
   ReferenceSource,
 } from "../../../shared/referenceContract";
 

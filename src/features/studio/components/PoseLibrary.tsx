@@ -149,9 +149,7 @@ export function PoseLibrary({ selectedPose, onSelectPose }: PoseLibraryProps) {
   return (
     <aside className="panel pose-library" aria-labelledby="pose-library-title">
       <div className="panel-heading">
-        <p className="eyebrow">Starting points</p>
         <h2 id="pose-library-title">Pose Library</h2>
-        <p className="panel-intro">Pick a gesture. Make it yours.</p>
       </div>
 
       <div className="pose-list">

@@ -75,9 +75,11 @@ describe("mapMediaPipeLandmarksToCanonicalPose", () => {
       visibility: 0.9,
     };
     landmarks[mediaPipeLandmarkIndices.rightWrist] = { x: 0.4, y: 0.4, visibility: 2 };
+    landmarks[mediaPipeLandmarkIndices.leftAnkle] = { x: 0.4, y: 1.25, visibility: 0.8 };
     const pose = mapMediaPipeLandmarksToCanonicalPose(landmarks);
 
     expect(pose.joints.leftWrist).toBeUndefined();
+    expect(pose.joints.leftAnkle).toBeUndefined();
     expect(pose.joints.rightWrist?.visibility).toBe(1);
   });
 });

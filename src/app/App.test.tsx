@@ -20,7 +20,7 @@ describe("studio shell", () => {
     render(<App />);
 
     expect(screen.getByRole("heading", { name: "Pose Library" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Inspiration" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "References" })).toBeInTheDocument();
     expect(await screen.findByLabelText("3D mannequin viewport test double")).toBeInTheDocument();
   });
 
@@ -30,7 +30,7 @@ describe("studio shell", () => {
 
     await user.click(screen.getByRole("button", { name: /seated/i }));
 
-    expect(screen.getByText("Current pose: Seated")).toBeInTheDocument();
+    expect(screen.getByText("Pose / Seated")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /seated/i })).toHaveAttribute("aria-pressed", "true");
     expect(await screen.findByLabelText("3D mannequin viewport test double")).toHaveAttribute(
       "data-left-hip",
@@ -56,9 +56,9 @@ describe("studio shell", () => {
     fireEvent.change(slider, { target: { value: "90" } });
     fireEvent.blur(slider);
 
-    expect(screen.getByText("Current pose: Custom")).toBeInTheDocument();
+    expect(screen.getByText("Pose / Custom")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Undo" }));
-    expect(screen.getByText("Current pose: Neutral")).toBeInTheDocument();
+    expect(screen.getByText("Pose / Neutral")).toBeInTheDocument();
   });
 
   it("saves the current pose locally", async () => {

@@ -3,6 +3,8 @@ import { buildReferenceQuery } from "../../shared/referenceQuery.ts";
 import type { ReferenceProviderAdapter } from "./providerTypes.ts";
 import { cleanText, requestJson, safeUrl } from "./providerUtils.ts";
 
+const PEXELS_PAGE_SIZE = 80;
+
 interface PexelsPhotoDto {
   id?: unknown;
   alt?: unknown;
@@ -50,8 +52,7 @@ export function createPexelsProvider(
       if (!apiKey) return { references: [], rateLimit: null };
       const url = new URL("https://api.pexels.com/v1/search");
       url.searchParams.set("query", buildReferenceQuery(input.query, input.breadth));
-      url.searchParams.set("per_page", "12");
-      url.searchParams.set("orientation", "portrait");
+      url.searchParams.set("per_page", String(PEXELS_PAGE_SIZE));
 
       const response = await requestJson(
         fetchImpl,
@@ -63,7 +64,7 @@ export function createPexelsProvider(
       return {
         references: Array.isArray(photos)
           ? photos
-              .slice(0, 12)
+              .slice(0, PEXELS_PAGE_SIZE)
               .map((item) => normalizePexels(item as PexelsPhotoDto, input.poseLabel))
               .filter((item): item is ReferenceImage => item !== null)
           : [],

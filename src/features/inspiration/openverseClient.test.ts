@@ -6,8 +6,10 @@ afterEach(() => vi.unstubAllGlobals());
 describe("openverseClient", () => {
   it("changes the query as inspiration breadth grows", () => {
     expect(buildOpenverseQuery("seated person", 10)).toBe("seated person");
-    expect(buildOpenverseQuery("full body seated pose reference", 50)).toBe("seated portrait");
-    expect(buildOpenverseQuery("seated person", 100)).toBe("portrait people");
+    expect(buildOpenverseQuery("full body seated pose reference", 50)).toBe(
+      "full body seated pose reference",
+    );
+    expect(buildOpenverseQuery("seated person", 100)).toBe("seated full body portrait");
   });
 
   it("normalizes attributed, restricted-license search results", async () => {
@@ -37,6 +39,7 @@ describe("openverseClient", () => {
 
     expect(requestUrl).toContain("license=cc0%2Cpdm%2Cby");
     expect(requestUrl).toContain("mature=false");
+    expect(requestUrl).toContain("page_size=20");
     expect(results[0]).toMatchObject({
       title: "Seated portrait",
       creator: "A. Artist",

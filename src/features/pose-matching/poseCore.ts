@@ -16,6 +16,32 @@ const MIN_RELIABLE_VISIBILITY = 0.4;
 const MIN_COMPARABLE_JOINTS = 6;
 const MIRROR_IMPROVEMENT_EPSILON = 0.005;
 const MIN_SCALE = 1e-8;
+const LANDMARK_DISTANCE_WEIGHT = 0.45;
+const LIMB_DIRECTION_WEIGHT = 0.35;
+const BEND_DISTANCE_WEIGHT = 0.2;
+
+const poseBones: ReadonlyArray<
+  readonly [start: CanonicalJointId, end: CanonicalJointId, weight: number]
+> = [
+  ["leftShoulder", "leftElbow", 1.15],
+  ["leftElbow", "leftWrist", 1],
+  ["rightShoulder", "rightElbow", 1.15],
+  ["rightElbow", "rightWrist", 1],
+  ["leftHip", "leftKnee", 1.2],
+  ["leftKnee", "leftAnkle", 1.1],
+  ["rightHip", "rightKnee", 1.2],
+  ["rightKnee", "rightAnkle", 1.1],
+  ["leftHip", "leftShoulder", 0.65],
+  ["rightHip", "rightShoulder", 0.65],
+  ["leftShoulder", "rightShoulder", 0.65],
+];
+
+const poseBends: readonly (readonly [CanonicalJointId, CanonicalJointId, CanonicalJointId])[] = [
+  ["leftShoulder", "leftElbow", "leftWrist"],
+  ["rightShoulder", "rightElbow", "rightWrist"],
+  ["leftHip", "leftKnee", "leftAnkle"],
+  ["rightHip", "rightKnee", "rightAnkle"],
+];
 
 const mirroredJoint: Record<CanonicalJointId, CanonicalJointId> = {
   head: "head",
@@ -135,7 +161,17 @@ export function scorePoseDescriptors(
     );
   }
 
-  const distance = Math.sqrt(weightedSquaredDistance / confidenceSum);
+  const landmarkDistance = Math.sqrt(weightedSquaredDistance / confidenceSum);
+  const limbDirectionDistance = scoreLimbDirectionDistance(first, second);
+  const bendDistance = scoreBendDistance(first, second);
+  const landmarkWeight =
+    LANDMARK_DISTANCE_WEIGHT +
+    (limbDirectionDistance === null ? LIMB_DIRECTION_WEIGHT : 0) +
+    (bendDistance === null ? BEND_DISTANCE_WEIGHT : 0);
+  const distance =
+    landmarkDistance * landmarkWeight +
+    (limbDirectionDistance ?? 0) * LIMB_DIRECTION_WEIGHT +
+    (bendDistance ?? 0) * BEND_DISTANCE_WEIGHT;
   const coverage = unionJointCount === 0 ? 0 : comparedJoints / unionJointCount;
   const confidence = confidenceSum / comparedJoints;
 
@@ -148,18 +184,37 @@ export function scorePoseDescriptors(
   };
 }
 
+export function rankPoseMatch(score: PoseMatchScore): number {
+  const coverage = clamp01(score.coverage);
+  const confidence = clamp01(score.confidence);
+  const evidenceWeight = coverage ** 0.7 * (0.7 + confidence * 0.3);
+  return clamp01(score.similarity) * evidenceWeight;
+}
+
 export function scorePoseSimilarity(
   query: PoseDescriptor,
   candidate: PoseDescriptor,
 ): PoseSimilarityScore {
-  const direct = scorePoseDescriptors(query, candidate);
-  const mirrored = scorePoseDescriptors(query, mirrorPoseDescriptor(candidate));
-
-  if (mirrored.similarity - direct.similarity > MIRROR_IMPROVEMENT_EPSILON) {
-    return { ...mirrored, mirrored: true };
+  let best: PoseSimilarityScore | undefined;
+  for (const mirrored of [false, true]) {
+    try {
+      const score = scorePoseDescriptors(
+        query,
+        mirrored ? mirrorPoseDescriptor(candidate) : candidate,
+      );
+      if (!best || rankPoseMatch(score) - rankPoseMatch(best) > MIRROR_IMPROVEMENT_EPSILON) {
+        best = { ...score, mirrored };
+      }
+    } catch (error) {
+      if (!(error instanceof PoseMatchingError) || error.code !== "no_comparable_joints")
+        throw error;
+    }
   }
-
-  return { ...direct, mirrored: false };
+  if (best) return best;
+  throw new PoseMatchingError(
+    "no_comparable_joints",
+    "Neither orientation has enough shared joints.",
+  );
 }
 
 function getNormalization(pose: CanonicalPose2D): PoseNormalization {
@@ -248,6 +303,93 @@ function getRequiredValue(values: readonly number[], index: number): number {
   }
 
   return value;
+}
+
+function scoreLimbDirectionDistance(first: PoseDescriptor, second: PoseDescriptor): number | null {
+  let weightedDirectionError = 0;
+  let weightSum = 0;
+
+  for (const [start, end, boneWeight] of poseBones) {
+    const startIndex = canonicalJointIds.indexOf(start);
+    const endIndex = canonicalJointIds.indexOf(end);
+    const commonVisibility = Math.min(
+      getRequiredValue(first.visibility, startIndex),
+      getRequiredValue(first.visibility, endIndex),
+      getRequiredValue(second.visibility, startIndex),
+      getRequiredValue(second.visibility, endIndex),
+    );
+    if (commonVisibility < MIN_RELIABLE_VISIBILITY) continue;
+
+    const firstVector = readBoneVector(first, startIndex, endIndex);
+    const secondVector = readBoneVector(second, startIndex, endIndex);
+    const firstLength = Math.hypot(firstVector.x, firstVector.y);
+    const secondLength = Math.hypot(secondVector.x, secondVector.y);
+    if (firstLength <= MIN_SCALE || secondLength <= MIN_SCALE) continue;
+
+    const cosine = clamp(
+      (firstVector.x * secondVector.x + firstVector.y * secondVector.y) /
+        (firstLength * secondLength),
+      -1,
+      1,
+    );
+    const weight = commonVisibility * boneWeight;
+    const directionError = cosine > 1 - 1e-12 ? 0 : (1 - cosine) / 2;
+    weightedDirectionError += weight * directionError;
+    weightSum += weight;
+  }
+
+  return weightSum > MIN_SCALE ? Math.sqrt(weightedDirectionError / weightSum) : null;
+}
+
+function readBoneVector(descriptor: PoseDescriptor, startIndex: number, endIndex: number) {
+  return {
+    x:
+      getRequiredValue(descriptor.coordinates, endIndex * 2) -
+      getRequiredValue(descriptor.coordinates, startIndex * 2),
+    y:
+      getRequiredValue(descriptor.coordinates, endIndex * 2 + 1) -
+      getRequiredValue(descriptor.coordinates, startIndex * 2 + 1),
+  };
+}
+
+function scoreBendDistance(first: PoseDescriptor, second: PoseDescriptor): number | null {
+  let weightedError = 0;
+  let weightSum = 0;
+  for (const joints of poseBends) {
+    const [start, joint, end] = joints.map((id) => canonicalJointIds.indexOf(id)) as [
+      number,
+      number,
+      number,
+    ];
+    const visibility = Math.min(
+      ...[start, joint, end].flatMap((index) => [
+        getRequiredValue(first.visibility, index),
+        getRequiredValue(second.visibility, index),
+      ]),
+    );
+    if (visibility < MIN_RELIABLE_VISIBILITY) continue;
+    const firstAngle = readBendAngle(first, start, joint, end);
+    const secondAngle = readBendAngle(second, start, joint, end);
+    if (firstAngle === null || secondAngle === null) continue;
+    weightedError += visibility * ((firstAngle - secondAngle) / Math.PI) ** 2;
+    weightSum += visibility;
+  }
+  return weightSum > MIN_SCALE ? Math.sqrt(weightedError / weightSum) : null;
+}
+
+function readBendAngle(descriptor: PoseDescriptor, start: number, joint: number, end: number) {
+  const a = readBoneVector(descriptor, joint, start);
+  const b = readBoneVector(descriptor, joint, end);
+  if (Math.hypot(a.x, a.y) <= MIN_SCALE || Math.hypot(b.x, b.y) <= MIN_SCALE) return null;
+  return Math.atan2(Math.abs(a.x * b.y - a.y * b.x), a.x * b.x + a.y * b.y);
+}
+
+function clamp01(value: number): number {
+  return clamp(value, 0, 1);
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
 }
 
 function midpoint(first: number, second: number): number {

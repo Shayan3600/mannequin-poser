@@ -3,20 +3,21 @@
 ## What the model actually does
 
 The mannequin is a procedural Three.js figure, not a generated image or language model. The machine
-learning component is the pinned MediaPipe Pose Landmarker Full model. It runs only when the user
-imports a private image and selects **Analyze local poses**.
+learning component is the pinned MediaPipe Pose Landmarker Full model. It runs when the user
+selects **Find + rank** for web results or **Analyze local poses** for imported images.
 
 The browser then:
 
 1. Creates a Web Worker so inference does not block the studio controls.
 2. Loads the same-origin MediaPipe WASM runtime and `pose_landmarker_full.task` model.
 3. Verifies the model's exact size and SHA-256 before initialization.
-4. Detects the first person's 33 landmarks and maps them to the app's 13-joint skeleton.
-5. Compares that 2D skeleton with the mannequin as seen through the current camera.
-6. Ranks imported images by direct or mirrored geometric similarity, with coverage and confidence
-   shown separately.
+4. Detects up to three people's 33 landmarks and maps each usable figure to the app's 13-joint
+   skeleton.
+5. Compares those 2D skeletons with the mannequin as seen through the current camera and keeps the
+   best-matching figure from each image.
+6. Ranks images by direct or mirrored geometric similarity, adjusted for coverage and confidence.
 
-Only the pose descriptor, model version, and inference time return from the worker. The imported
+Only pose descriptors, model version, and inference time return from the worker. The imported
 file is not uploaded to the reference API, saved to browser storage, or sent to an image provider.
 Changing the mannequin pose or camera re-scores an analyzed image without rerunning the model.
 
@@ -29,8 +30,8 @@ npm install
 npm run dev
 ```
 
-Open the Local URL printed by Vite. The frontend works without the optional API and falls back to a
-direct Openverse search. To exercise the full reference-provider boundary, start the API in another
+Open the Local URL printed by Vite. The frontend can search Openverse and Wikimedia Commons
+directly. To exercise the full reference-provider boundary, start the API in another
 terminal:
 
 ```powershell
@@ -41,7 +42,7 @@ In the studio:
 
 1. Pick a preset or select joints and move the slider.
 2. Use Front, 3/4, Side, drag, and zoom to compose the camera.
-3. Under Inspiration, import one or more JPEG, PNG, or WebP images.
+3. Under References, search public images or import one or more JPEG, PNG, or WebP images.
 4. Select **Analyze local poses**. The first analysis downloads and initializes about 20.5 MiB of
    model and WASM data; later images reuse the same worker.
 5. Change the mannequin or camera and watch the existing images re-rank immediately.
@@ -62,7 +63,7 @@ npm run preview
 
 This is the simplest useful deployment and the one configured in `.openai/hosting.json`. Publish the
 complete `dist` directory. The mannequin, project saving, PNG export, private pose analysis, and
-direct Openverse fallback work entirely in the browser. Pexels is unavailable because a static site
+direct web search work entirely in the browser. Pexels is unavailable because a static site
 cannot safely hold its API key.
 
 The host must:
@@ -108,8 +109,7 @@ After publishing:
 3. Confirm the browser successfully loads the worker, `.task`, and `.wasm` files from the deployed
    origin.
 4. Change the pose and confirm the match score changes without another model request.
-5. Search references and confirm the UI reports either the configured provider or the explicit
-   Openverse fallback.
+5. Search references and confirm the UI reports the provider or providers used.
 6. Export a PNG and reload a saved local project.
 
 See [Architecture](ARCHITECTURE.md) and [MediaPipe asset provenance](../third_party/mediapipe/README.md)

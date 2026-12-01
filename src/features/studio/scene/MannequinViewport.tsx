@@ -1,6 +1,6 @@
 import { OrbitControls } from "@react-three/drei";
 import { Canvas, type ThreeEvent, useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
 import type { Object3D } from "three";
 import { useReducedMotion } from "../../../shared/useReducedMotion";
 import {
@@ -350,6 +350,7 @@ export function MannequinViewport({
 }: MannequinViewportProps) {
   const reducedMotion = useReducedMotion();
   const [cameraView, setCameraView] = useState<CameraView>("three-quarter");
+  const cameraViewIndex = cameraView === "front" ? 0 : cameraView === "side" ? 2 : 1;
 
   const selectCameraView = (view: NamedCameraView) => {
     setCameraView(view);
@@ -390,7 +391,16 @@ export function MannequinViewport({
         />
       </Canvas>
       <div className="viewport-topbar">
-        <div className="camera-views" role="toolbar" aria-label="Camera views">
+        <div
+          className="camera-views"
+          data-free={cameraView === "free" ? "true" : "false"}
+          style={{ "--camera-view-index": cameraViewIndex } as CSSProperties}
+          role="toolbar"
+          aria-label="Camera views"
+        >
+          <span className="camera-glass-lens" aria-hidden="true">
+            <span />
+          </span>
           {Object.entries(cameraViews).map(([view, cameraViewDefinition]) => (
             <button
               key={view}
