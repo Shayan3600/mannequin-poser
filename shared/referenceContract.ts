@@ -1,6 +1,6 @@
 export type ReferenceProvider = "openverse" | "pexels";
 export type ReferenceSearchSource = ReferenceProvider | "wikimedia";
-export type ReferenceSource = ReferenceSearchSource | "local";
+export type ReferenceSource = ReferenceSearchSource | "open-images" | "local";
 export type ProviderPreference = "auto" | ReferenceProvider;
 export type ProviderStatus = "available" | "unconfigured" | "degraded";
 export type FallbackReason =

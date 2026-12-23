@@ -341,3 +341,23 @@ far-side limb overlap, landmarks outside the image, and searches started before 
 The tested source tree was verified on the private GitHub feature branch. Sites published the
 owner-only build at <https://mannequin-poser.lemons99.chatgpt.site> on December 1, 2026. The URL
 prompted for sign-in when opened without a Site session.
+
+## Indexed photo library
+
+- [x] Compare photo sources and confirm what attribution each record needs.
+- [x] Build a repeatable, quality-gated image index of 2,000 distinct photos.
+- [x] Search the index in the existing studio and rerank as the camera changes.
+- [x] Verify the browser workflow and regression cases for raised arms, false crops and seated poses.
+- [ ] Publish the tested private build.
+
+### Review
+
+The checked catalog contains 2,000 distinct Open Images photos with source credits and 11 or more
+detected joints per retained pose. Search uses the full pose index, then shows 18 matches at a time.
+The browser check verified early search, live pose/view changes, full-frame cards and showing more
+matches. In a three-quarter seated spot check, the top four photos showed people seated after the
+matcher gained depth-aware joint angles and a seated-context preference. A human-labeled accuracy
+benchmark across more poses remains open.
+
+The production build and all 94 tests passed. Its catalog bytes match the source catalog,
+including 1,911 photos with at least three usable depth-aware angle measurements on a figure.

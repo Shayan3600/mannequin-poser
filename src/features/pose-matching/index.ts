@@ -18,6 +18,7 @@ export type {
 export {
   CANONICAL_POSE_SCHEMA_VERSION,
   canonicalJointIds,
+  POSE_ARTICULATION_LENGTH,
   POSE_DESCRIPTOR_VERSION,
   PoseMatchingError,
 } from "./poseTypes";

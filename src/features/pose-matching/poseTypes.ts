@@ -1,5 +1,7 @@
 export const CANONICAL_POSE_SCHEMA_VERSION = 1 as const;
 export const POSE_DESCRIPTOR_VERSION = "pose-2d-v2" as const;
+// Left/right elbows, left/right knees, left/right thighs relative to the torso.
+export const POSE_ARTICULATION_LENGTH = 6;
 
 export const canonicalJointIds = [
   "head",
@@ -28,12 +30,14 @@ export interface PoseLandmark2D {
 export interface CanonicalPose2D {
   schemaVersion: typeof CANONICAL_POSE_SCHEMA_VERSION;
   joints: Partial<Record<CanonicalJointId, PoseLandmark2D>>;
+  articulation?: readonly (number | null)[];
 }
 
 export interface PoseDescriptor {
   version: typeof POSE_DESCRIPTOR_VERSION;
   coordinates: readonly number[];
   visibility: readonly number[];
+  articulation?: readonly (number | null)[];
 }
 
 export interface PoseMatchScore {

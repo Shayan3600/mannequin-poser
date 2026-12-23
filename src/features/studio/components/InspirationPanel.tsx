@@ -1,6 +1,7 @@
 import {
   type ChangeEvent,
   type FormEvent,
+  useDeferredValue,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -9,6 +10,11 @@ import {
 } from "react";
 import { REFERENCE_POOL_SIZE } from "../../../../shared/referenceQuery";
 import { useReducedMotion } from "../../../shared/useReducedMotion";
+import {
+  type CatalogReference,
+  loadPoseCatalog,
+  rankCatalogReferences,
+} from "../../inspiration/poseCatalog";
 import { ReferenceCard } from "../../inspiration/ReferenceCard";
 import {
   describeSearchResponse,
@@ -92,6 +98,8 @@ export function InspirationPanel({
   const [query, setQuery] = useState(searchQuery);
   const [remoteReferences, setRemoteReferences] = useState<RemoteReferenceItem[]>([]);
   const [showAllResults, setShowAllResults] = useState(false);
+  const [catalog, setCatalog] = useState<CatalogReference[] | null>(null);
+  const [catalogVisibleCount, setCatalogVisibleCount] = useState(COLLAPSED_RESULT_COUNT);
   const [localReferences, setLocalReferences] = useState<LocalReferenceItem[]>([]);
   const [status, setStatus] = useState<SearchStatus>("idle");
   const [error, setError] = useState("");
@@ -119,6 +127,7 @@ export function InspirationPanel({
     getProviderAvailability(controller.signal)
       .then((nextAvailability) => {
         setAvailability(nextAvailability);
+        if (searchController.current) return;
         setProviderSummary(
           nextAvailability.providers.pexels.status === "available"
             ? "Pexels and Openverse are available."
@@ -126,7 +135,7 @@ export function InspirationPanel({
         );
       })
       .catch(() => {
-        if (!controller.signal.aborted) {
+        if (!controller.signal.aborted && !searchController.current) {
           setProviderSummary("Web search uses Openverse or Wikimedia Commons on this host.");
         }
       });
@@ -157,6 +166,14 @@ export function InspirationPanel({
       return null;
     }
   }, [mannequinPose]);
+  const deferredDescriptor = useDeferredValue(mannequinDescriptor);
+  const catalogResults = useMemo(() => {
+    if (!catalog || !deferredDescriptor) return [];
+    return rankCatalogReferences(catalog, deferredDescriptor, breadth).map(({ entry, match }) => ({
+      ...entry.reference,
+      matchReason: describePoseMatch(match),
+    }));
+  }, [breadth, catalog, deferredDescriptor]);
   const rankedLocalReferences = useMemo(
     () =>
       localReferences
@@ -239,9 +256,11 @@ export function InspirationPanel({
         .map(({ reference }) => reference),
     [mannequinDescriptor, poseLabel, remoteReferences],
   );
-  const displayedRemoteReferences = showAllResults
-    ? rankedRemoteReferences
-    : rankedRemoteReferences.slice(0, COLLAPSED_RESULT_COUNT);
+  const displayedRemoteReferences = catalog
+    ? catalogResults.slice(0, catalogVisibleCount)
+    : showAllResults
+      ? rankedRemoteReferences
+      : rankedRemoteReferences.slice(0, COLLAPSED_RESULT_COUNT);
   const visibleReferences = [...rankedLocalReferences, ...displayedRemoteReferences];
   const visibleReferenceOrder = visibleReferences.map((reference) => reference.id).join("|");
   const pinnedOutsideResults = pinnedReferences.filter(
@@ -357,6 +376,22 @@ export function InspirationPanel({
     setStatus("loading");
     setError("");
     setRemoteAnalysisSummary("");
+    // An edited text query or an explicit provider continues to use web search.
+    if (providerPreference === "auto" && query.trim() === searchQuery.trim()) {
+      try {
+        const entries = catalog ?? (await loadPoseCatalog(controller.signal));
+        if (controller.signal.aborted) return;
+        setCatalog(entries);
+        setCatalogVisibleCount(COLLAPSED_RESULT_COUNT);
+        setRemoteReferences([]);
+        setProviderSummary(`Matching against ${entries.length.toLocaleString()} indexed photos`);
+        setStatus("success");
+        return;
+      } catch {
+        if (controller.signal.aborted) return;
+      }
+    }
+    setCatalog(null);
     try {
       const response = await searchReferences(
         query,
@@ -569,8 +604,8 @@ export function InspirationPanel({
         {providerSummary}
       </p>
       <p className="search-disclosure">
-        Search checks up to {REFERENCE_POOL_SIZE} candidates. Public thumbnails are pose-scanned on
-        this device; the browser keeps only temporary pose points for this tab.
+        Automatic uses the pose library. Edit the search text to look on the web and scan up to{" "}
+        {REFERENCE_POOL_SIZE} candidates on this device.
       </p>
 
       <label className="breadth-control">
@@ -624,7 +659,14 @@ export function InspirationPanel({
       </div>
 
       {status === "error" ? <p className="search-message error-message">{error}</p> : null}
-      {status === "success" && remoteReferences.length === 0 ? (
+      {status === "success" && catalog && catalogResults.length === 0 ? (
+        <p className="search-message">
+          {mannequinDescriptor
+            ? "No comparable poses for this view. Try reframing the figure."
+            : "Waiting for the mannequin view…"}
+        </p>
+      ) : null}
+      {status === "success" && !catalog && remoteReferences.length === 0 ? (
         <p className="search-message">No usable references found. Try a broader description.</p>
       ) : null}
       {status === "idle" && localReferences.length === 0 && pinnedReferences.length === 0 ? (
@@ -683,7 +725,16 @@ export function InspirationPanel({
               </div>
             ))}
           </div>
-          {rankedRemoteReferences.length > COLLAPSED_RESULT_COUNT ? (
+          {catalog && catalogResults.length > catalogVisibleCount ? (
+            <button
+              className="show-results-button"
+              type="button"
+              onClick={() => setCatalogVisibleCount((current) => current + COLLAPSED_RESULT_COUNT)}
+            >
+              Show more matches
+            </button>
+          ) : null}
+          {!catalog && rankedRemoteReferences.length > COLLAPSED_RESULT_COUNT ? (
             <button
               className="show-results-button"
               type="button"
@@ -698,11 +749,13 @@ export function InspirationPanel({
       ) : null}
 
       <p className="provider-note">
-        {servedBy === "pexels"
-          ? "Pexels results remain subject to the Pexels License; follow the source link before use."
-          : servedBy === "wikimedia"
-            ? "Wikimedia Commons license metadata is shown for review and should be verified on each file page."
-            : "Made with Openverse; license metadata is shown for review and should be verified at the source."}
+        {catalog
+          ? "Photo credits are provided by Open Images. Check each photo’s source before reuse."
+          : servedBy === "pexels"
+            ? "Pexels results remain subject to the Pexels License; follow the source link before use."
+            : servedBy === "wikimedia"
+              ? "Wikimedia Commons license metadata is shown for review and should be verified on each file page."
+              : "Made with Openverse; license metadata is shown for review and should be verified at the source."}
       </p>
     </aside>
   );

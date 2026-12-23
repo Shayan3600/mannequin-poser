@@ -19,6 +19,13 @@ const limbPairs = [
   ["leftAnkle", "rightAnkle"],
 ] as const;
 
+const worldBends = [
+  ["leftShoulder", "leftElbow", "leftWrist"],
+  ["rightShoulder", "rightElbow", "rightWrist"],
+  ["leftHip", "leftKnee", "leftAnkle"],
+  ["rightHip", "rightKnee", "rightAnkle"],
+] as const;
+
 export function projectCanonicalPose(
   jointObjects: CanonicalJointObjects,
   camera: Camera,
@@ -31,13 +38,15 @@ export function projectCanonicalPose(
   const worldPosition = new Vector3();
   const joints: CanonicalPose2D["joints"] = {};
   const depths: Partial<Record<CanonicalJointId, number>> = {};
+  const worldJoints: Partial<Record<CanonicalJointId, Vector3>> = {};
 
   for (const jointId of canonicalJointIds) {
     const joint = jointObjects[jointId];
     if (!joint) continue;
 
     joint.updateWorldMatrix(true, false);
-    joint.getWorldPosition(worldPosition).project(camera);
+    worldJoints[jointId] = joint.getWorldPosition(new Vector3());
+    worldPosition.copy(worldJoints[jointId]).project(camera);
     if (
       !Number.isFinite(worldPosition.x) ||
       !Number.isFinite(worldPosition.y) ||
@@ -91,7 +100,30 @@ export function projectCanonicalPose(
     }
   }
 
-  return { schemaVersion: CANONICAL_POSE_SCHEMA_VERSION, joints };
+  const articulation = worldArticulation(worldJoints);
+  return {
+    schemaVersion: CANONICAL_POSE_SCHEMA_VERSION,
+    joints,
+    ...(articulation.some((angle) => angle !== null) ? { articulation } : {}),
+  };
+}
+
+function worldArticulation(points: Partial<Record<CanonicalJointId, Vector3>>) {
+  const ray = (start: CanonicalJointId, end: CanonicalJointId) => {
+    const a = points[start];
+    const b = points[end];
+    return a && b ? b.clone().sub(a) : undefined;
+  };
+  const angle = (a: Vector3 | undefined, b: Vector3 | undefined) =>
+    a && b && a.lengthSq() > 1e-8 && b.lengthSq() > 1e-8 ? a.angleTo(b) / Math.PI : null;
+  const leftTorso = ray("leftShoulder", "leftHip");
+  const rightTorso = ray("rightShoulder", "rightHip");
+  const torso = leftTorso && rightTorso ? leftTorso.add(rightTorso) : undefined;
+  return [
+    ...worldBends.map(([start, joint, end]) => angle(ray(joint, start), ray(joint, end))),
+    angle(torso, ray("leftHip", "leftKnee")),
+    angle(torso, ray("rightHip", "rightKnee")),
+  ];
 }
 
 export function hasAllCanonicalJoints(jointObjects: CanonicalJointObjects) {
@@ -99,7 +131,7 @@ export function hasAllCanonicalJoints(jointObjects: CanonicalJointObjects) {
 }
 
 export function createPoseProjectionSignature(pose: CanonicalPose2D) {
-  return canonicalJointIds
+  const joints = canonicalJointIds
     .map((jointId) => {
       const joint = pose.joints[jointId];
       if (!joint) return "missing";
@@ -108,6 +140,10 @@ export function createPoseProjectionSignature(pose: CanonicalPose2D) {
         .join(":");
     })
     .join("|");
+  const articulation = pose.articulation
+    ?.map((angle) => (angle === null ? "missing" : Math.round(angle * SIGNATURE_PRECISION)))
+    .join(":");
+  return articulation ? `${joints}|${articulation}` : joints;
 }
 
 export class PoseProjectionGate {

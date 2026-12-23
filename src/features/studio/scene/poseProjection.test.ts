@@ -91,6 +91,20 @@ describe("projectCanonicalPose", () => {
     expect(profile.joints.leftShoulder?.visibility).toBe(1);
   });
 
+  it("retains real knee flexion when camera projection hides the bend", () => {
+    const hip = new Object3D();
+    const knee = new Object3D();
+    const ankle = new Object3D();
+    knee.position.set(0, 0, 1);
+    ankle.position.set(0, -1, 1);
+    const joints = { leftHip: hip, leftKnee: knee, leftAnkle: ankle };
+    const camera = createCamera();
+    expect(projectCanonicalPose(joints, camera).articulation?.[2]).toBeCloseTo(0.5);
+    camera.position.set(10, 0, 0);
+    camera.lookAt(0, 0, 0);
+    expect(projectCanonicalPose(joints, camera).articulation?.[2]).toBeCloseTo(0.5);
+  });
+
   it("keeps projected landmarks finite when a joint reaches the camera plane", () => {
     const joint = new Object3D();
     joint.position.z = 10;

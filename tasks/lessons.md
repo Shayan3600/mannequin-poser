@@ -9,3 +9,5 @@
   after the same on-device geometry pipeline used for private images has analyzed it.
 - When search quality is the issue, keep the studio interaction stable. Measure retrieval variety
   and ranking separately, and include crops and wrong gestures among the ranking test cases.
+- Count distinct photos with usable stored poses when committing to a reference bank size. A provider
+  result count measures candidates, not the number of images the matcher can actually compare.

@@ -1,5 +1,12 @@
 import type { ReferenceImage } from "./referenceTypes";
 
+const sourceNames = {
+  pexels: "Pexels",
+  wikimedia: "Wikimedia Commons",
+  openverse: "Openverse",
+  "open-images": "Flickr",
+};
+
 interface ReferenceCardProps {
   reference: ReferenceImage;
   pinned: boolean;
@@ -7,12 +14,7 @@ interface ReferenceCardProps {
 }
 
 export function ReferenceCard({ reference, pinned, onTogglePin }: ReferenceCardProps) {
-  const sourceName =
-    reference.source === "pexels"
-      ? "Pexels"
-      : reference.source === "wikimedia"
-        ? "Wikimedia Commons"
-        : "Openverse";
+  const sourceName = reference.source === "local" ? "source" : sourceNames[reference.source];
   const poseScore = readPoseScore(reference.matchReason);
   return (
     <article className="inspiration-card">
