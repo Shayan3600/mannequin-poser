@@ -68,12 +68,12 @@ Intent chips such as “dramatic portrait,” “relaxed seated,” “running,�
 
 On desktop, the workspace uses four stable regions:
 
-| Region          | Purpose                                                 |
-| --------------- | ------------------------------------------------------- |
-| Center canvas   | Large 3D mannequin viewport and composition frame       |
-| Left library    | Pose presets, mannequin options, props, and saved poses |
-| Right inspector | Selected body-part controls or the Inspiration panel    |
-| Bottom strip    | Undo/redo, pose history, camera views, save, and export |
+| Region | Purpose |
+| --- | --- |
+| Center canvas | Large 3D mannequin viewport and composition frame |
+| Left library | Pose presets, mannequin options, props, and saved poses |
+| Right inspector | Selected body-part controls or the Inspiration panel |
+| Bottom strip | Undo/redo, pose history, camera views, save, and export |
 
 On a tablet or phone, the canvas remains dominant. The left and right panels become drawers, selected-joint controls use a bottom sheet, and the inspiration feed becomes a swipeable tray.
 
@@ -391,18 +391,18 @@ Multi-person scenes, complex hands, facial expressions, clothing simulation, and
 
 ## 14. Main risks and responses
 
-| Risk                                         | Response                                                                                        |
-| -------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| Posing feels technical or unpredictable      | Prototype direct manipulation first; prioritize stable IK, presets, visible locks, and undo     |
-| Images match anatomy but not creative intent | Mix pose, camera, composition, mood, and novelty; expose simple user controls                   |
-| The feed disrupts concentration              | Refresh only after a pause or explicit request; preserve pinned results                         |
-| Camera mismatch produces poor references     | Compare catalog images with the camera-projected 2D mannequin, not raw 3D angles alone          |
-| Hidden limbs corrupt similarity              | Weight landmarks by visibility and confidence                                                   |
-| Narrow or biased results                     | Curate for representation, normalize proportions, diversify ranking, and measure coverage       |
-| Unclear image rights                         | Use curated sources, preserve provenance, label permitted use, and audit exports                |
-| Selfie uploads create privacy concerns       | Private-by-default processing, explicit consent, deletion controls, and no unapproved training  |
-| Mobile performance is weak                   | Adaptive quality, compressed assets, simple lighting, responsive thumbnails, and device testing |
-| Scope expands into a full 3D suite           | Hold the roadmap to the pose-camera-inspiration-board loop                                      |
+| Risk | Response |
+| --- | --- |
+| Posing feels technical or unpredictable | Prototype direct manipulation first; prioritize stable IK, presets, visible locks, and undo |
+| Images match anatomy but not creative intent | Mix pose, camera, composition, mood, and novelty; expose simple user controls |
+| The feed disrupts concentration | Refresh only after a pause or explicit request; preserve pinned results |
+| Camera mismatch produces poor references | Compare catalog images with the camera-projected 2D mannequin, not raw 3D angles alone |
+| Hidden limbs corrupt similarity | Weight landmarks by visibility and confidence |
+| Narrow or biased results | Curate for representation, normalize proportions, diversify ranking, and measure coverage |
+| Unclear image rights | Use curated sources, preserve provenance, label permitted use, and audit exports |
+| Selfie uploads create privacy concerns | Private-by-default processing, explicit consent, deletion controls, and no unapproved training |
+| Mobile performance is weak | Adaptive quality, compressed assets, simple lighting, responsive thumbnails, and device testing |
+| Scope expands into a full 3D suite | Hold the roadmap to the pose-camera-inspiration-board loop |
 
 ## 15. Recommended product boundary
 

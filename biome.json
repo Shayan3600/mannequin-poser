@@ -1,7 +1,15 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.5.12/schema.json",
   "files": {
-    "includes": ["**", "!dist", "!coverage", "!node_modules"]
+    "includes": [
+      "**",
+      "!dist",
+      "!coverage",
+      "!node_modules",
+      "!.catalog-cache",
+      "!public/vendor/mediapipe",
+      "!public/reference-catalog"
+    ]
   },
   "formatter": {
     "enabled": true,

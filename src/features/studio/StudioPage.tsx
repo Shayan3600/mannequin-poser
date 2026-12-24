@@ -1,41 +1,222 @@
-import { useState } from "react";
+import { lazy, Suspense, useCallback, useReducer, useRef, useState } from "react";
+import type { ReferenceImage } from "../inspiration/referenceTypes";
+import type { CanonicalPose2D } from "../pose-matching";
 import { InspirationPanel } from "./components/InspirationPanel";
+import { JointControls } from "./components/JointControls";
 import { PoseHistory } from "./components/PoseHistory";
 import { PoseLibrary } from "./components/PoseLibrary";
 import { StudioToolbar } from "./components/StudioToolbar";
-import { MannequinViewport } from "./scene/MannequinViewport";
-import { describeBreadth, type PosePreset } from "./studioData";
+import { getPosePreset } from "./model/posePresets";
+import { describePoseForSearch } from "./model/poseSearchQuery";
+import type { JointId, PosePresetId } from "./model/poseTypes";
+import { createInitialDocument, createStudioState, studioReducer } from "./model/studioReducer";
+import { exportPosePng } from "./services/exportPosePng";
+import { loadProject, saveProject } from "./services/localProjectStore";
+import { describeBreadth } from "./studioData";
 import "./studio.css";
 
+const MannequinViewport = lazy(() =>
+  import("./scene/MannequinViewport").then((module) => ({
+    default: module.MannequinViewport,
+  })),
+);
+
 export function StudioPage() {
-  const [selectedPose, setSelectedPose] = useState<PosePreset>("Neutral");
+  const [restoredProject] = useState(() => loadProject());
+  const [studio, dispatch] = useReducer(
+    studioReducer,
+    restoredProject?.pose ?? createInitialDocument(new Date().toISOString()),
+    createStudioState,
+  );
   const [breadth, setBreadth] = useState(50);
+  const [pinnedReferences, setPinnedReferences] = useState<ReferenceImage[]>(
+    restoredProject?.pinnedReferences ?? [],
+  );
+  const [saveStatus, setSaveStatus] = useState(
+    restoredProject ? "Restored local draft" : "Unsaved changes",
+  );
+  const [canExport, setCanExport] = useState(false);
+  const [focusMode, setFocusMode] = useState(false);
+  const [mannequinPose, setMannequinPose] = useState<CanonicalPose2D | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  const now = () => new Date().toISOString();
+  const markUnsaved = () => setSaveStatus("Unsaved changes");
+  const currentPreset = studio.present.currentPresetId
+    ? getPosePreset(studio.present.currentPresetId)
+    : null;
+  const poseLabel = currentPreset?.label ?? "Custom";
+  const searchQuery = currentPreset?.searchQuery ?? describePoseForSearch(studio.present.frame);
+
+  const selectPreset = (presetId: PosePresetId) => {
+    dispatch({ type: "applyPreset", presetId, updatedAt: now() });
+    markUnsaved();
+  };
+
+  const updateJoint = (jointId: JointId, value: number) => {
+    dispatch({ type: "updateJoint", jointId, value, updatedAt: now() });
+    markUnsaved();
+  };
+
+  const togglePin = (reference: ReferenceImage) => {
+    setPinnedReferences((current) =>
+      current.some((item) => item.id === reference.id)
+        ? current.filter((item) => item.id !== reference.id)
+        : [...current, reference],
+    );
+    markUnsaved();
+  };
+
+  const handleSave = () => {
+    setSaveStatus("Saving…");
+    try {
+      saveProject({ schemaVersion: 1, pose: studio.present, pinnedReferences });
+      setSaveStatus("Saved locally");
+    } catch {
+      setSaveStatus("Save failed — browser storage is unavailable");
+    }
+  };
+
+  const handleExport = async () => {
+    if (!canvasRef.current) return;
+    setSaveStatus("Preparing PNG…");
+    try {
+      await exportPosePng(canvasRef.current, studio.present.title);
+      setSaveStatus("PNG exported");
+    } catch {
+      setSaveStatus("Export failed — try a different browser");
+    }
+  };
+
+  const handleCanvasReady = useCallback((canvas: HTMLCanvasElement) => {
+    canvasRef.current = canvas;
+    setCanExport(true);
+  }, []);
 
   return (
     <div className="app-shell">
+      <svg className="glass-filter-defs" aria-hidden="true" width="0" height="0">
+        <defs>
+          <filter
+            id="liquid-glass-warp"
+            x="-15%"
+            y="-25%"
+            width="130%"
+            height="150%"
+            colorInterpolationFilters="sRGB"
+          >
+            <feTurbulence
+              type="fractalNoise"
+              baseFrequency="0.014 0.035"
+              numOctaves="1"
+              seed="7"
+              result="glass-noise"
+            />
+            <feDisplacementMap
+              in="SourceGraphic"
+              in2="glass-noise"
+              scale="8"
+              xChannelSelector="R"
+              yChannelSelector="B"
+            />
+          </filter>
+        </defs>
+      </svg>
       <header className="app-header">
         <a className="brand" href="/" aria-label="Mannequin Poser home">
-          <span aria-hidden="true">M</span>
-          Mannequin Poser
+          <span aria-hidden="true">MP</span>
+          <strong>Mannequin Poser</strong>
         </a>
-        <div className="project-title">
+        <label className="project-title">
           <span>Project</span>
-          <strong>Untitled pose</strong>
-        </div>
-        <span className="status-badge">Prototype</span>
+          <input
+            aria-label="Project title"
+            value={studio.present.title}
+            maxLength={80}
+            onChange={(event) => {
+              dispatch({
+                type: "renameProject",
+                title: event.currentTarget.value,
+                updatedAt: now(),
+              });
+              markUnsaved();
+            }}
+          />
+        </label>
+        <span className="status-badge">
+          <span aria-hidden="true" />
+          Local / private
+        </span>
       </header>
 
-      <main className="studio-layout">
-        <PoseLibrary selectedPose={selectedPose} onSelectPose={setSelectedPose} />
+      <h1 className="sr-only">{studio.present.title} mannequin posing studio</h1>
+      <main className={`studio-layout${focusMode ? " is-focus-mode" : ""}`}>
         <section className="studio-center" aria-label="3D posing studio">
-          <StudioToolbar currentPose={selectedPose} />
-          <MannequinViewport />
-          <PoseHistory />
+          <StudioToolbar
+            currentPose={poseLabel}
+            saveStatus={saveStatus}
+            canExport={canExport}
+            focusMode={focusMode}
+            onSave={handleSave}
+            onExport={handleExport}
+            onToggleFocus={() => setFocusMode((current) => !current)}
+          />
+          <Suspense
+            fallback={
+              <section
+                className="viewport viewport-loading"
+                aria-labelledby="viewport-loading-title"
+              >
+                <div role="status">
+                  <span aria-hidden="true" />
+                  <strong id="viewport-loading-title">Preparing the 3D studio</strong>
+                  <small>The pose tools will be ready in a moment.</small>
+                </div>
+              </section>
+            }
+          >
+            <MannequinViewport
+              frame={studio.present.frame}
+              selectedJoint={studio.selectedJoint}
+              onSelectJoint={(jointId) => dispatch({ type: "selectJoint", jointId })}
+              onCanvasReady={handleCanvasReady}
+              onPoseProjected={setMannequinPose}
+            />
+          </Suspense>
+          <JointControls
+            frame={studio.present.frame}
+            selectedJoint={studio.selectedJoint}
+            onSelectJoint={(jointId) => dispatch({ type: "selectJoint", jointId })}
+            onStartEdit={() => dispatch({ type: "startEdit" })}
+            onUpdateJoint={updateJoint}
+            onCommitEdit={() => dispatch({ type: "commitEdit" })}
+          />
+          <PoseHistory
+            canUndo={studio.past.length > 0}
+            canRedo={studio.future.length > 0}
+            historyCount={studio.past.length}
+            onUndo={() => {
+              dispatch({ type: "undo" });
+              markUnsaved();
+            }}
+            onRedo={() => {
+              dispatch({ type: "redo" });
+              markUnsaved();
+            }}
+          />
         </section>
+
+        <PoseLibrary selectedPose={studio.present.currentPresetId} onSelectPose={selectPreset} />
+
         <InspirationPanel
+          mannequinPose={mannequinPose}
+          poseLabel={poseLabel}
+          searchQuery={searchQuery}
           breadth={breadth}
           breadthLabel={describeBreadth(breadth)}
+          pinnedReferences={pinnedReferences}
           onBreadthChange={setBreadth}
+          onTogglePin={togglePin}
         />
       </main>
     </div>

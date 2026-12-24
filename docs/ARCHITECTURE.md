@@ -2,37 +2,104 @@
 
 ## Current boundary
 
-The repository is a web-first interaction prototype. It deliberately has no backend, router, authentication provider, global state library, or remote image integration. Those choices should follow validated user flows rather than precede them.
+The repository is a web-first, local-first MVP with a small stateless reference API. It has no
+router, account system, database, or global state dependency. The browser can pose and export a
+procedural mannequin, persist a versioned project in `localStorage`, import session-private images,
+and search normalized Openverse or Pexels results without receiving provider credentials.
 
 ## Frontend layers
 
 ```text
 App
-└── Studio feature
-    ├── Workspace components
+└── StudioPage orchestration
+    ├── Studio model
+    │   ├── Versioned pose document
+    │   ├── Anatomical limits and presets
+    │   └── Reducer history
     ├── 3D scene
-    └── Feature-local data and state
+    │   └── Articulated procedural mannequin
+    ├── Local services
+    │   ├── Project persistence
+    │   └── PNG export
+    ├── Inspiration feature
+    │   ├── Backend-first search client
+    │   ├── Direct Openverse resilience path
+    │   └── Provenance-aware cards
+    └── Pose-analysis feature
+        ├── Live mannequin-to-camera projection
+        ├── Versioned canonical descriptor and mirrored exact scorer
+        └── Lazy MediaPipe worker and reusable analysis client
+
+Reference API
+├── Input validation and CORS boundary
+├── Provider selection and explicit fallback policy
+├── Openverse adapter
+└── Optional server-key Pexels adapter
 ```
 
-React owns application UI and feature state. React Three Fiber owns the rendered 3D scene. Feature components communicate through typed props; a dedicated pose command/state layer should be introduced when real joint editing and undo/redo begin.
+React owns application and history state. React Three Fiber owns scene rendering. The scene receives an immutable pose frame and sends only selection and canvas-ready events back to React. It does not own saved state.
 
-## Next technical seams
+## Pose state
 
-### Pose document
+`PoseDocument` is schema version 1 and records the mannequin version, project title, current preset, root height, local joint rotations, and update time. Joint limits are enforced in the reducer, not only in sliders. Slider preview changes share one baseline so a complete gesture becomes one undo step.
 
-Define a versioned pose document before persistence. It should contain the mannequin and schema versions, root transform, local joint rotations, optional inverse-kinematics targets, proportions, camera, lighting, and background.
+The current procedural rig is intentionally small: torso, neck, shoulders, elbows, hips, and knees. Nested Three.js pivots make presets and joint controls truthful without introducing inverse kinematics prematurely.
 
-### Command history
+## Inspiration boundary
 
-Express pose edits as reversible commands. This keeps undo/redo, autosave, and later collaboration behavior predictable.
+`ReferenceImage` normalizes local and remote results. Every remote card must show its creator,
+license, source link, and why it was suggested. The shared browser/server contract also reports the
+requested provider, the provider that actually served the result, fallback reason, availability,
+and rate-limit metadata when a provider supplies it.
 
-### Inspiration catalog
+The UI calls the API first. Automatic mode chooses Pexels when a server key is configured and
+Openverse otherwise. A Pexels timeout, rate limit, or provider failure falls back once to
+Openverse, with the reason shown in the UI. A transport-level API outage uses a direct Openverse
+browser request so the credential-free workflow stays useful. Validation errors are not hidden by
+that fallback.
 
-Keep image retrieval behind a typed service boundary. Every result must retain creator, source, license, usage restrictions, safety status, and analysis-model version. Prototype cards must never be confused with licensed real content.
+Local imports use object URLs and stay in the active tab. Only remote metadata is persisted when a project is saved. See [IMAGE_SOURCING.md](IMAGE_SOURCING.md) for provider and pose-matching decisions.
 
-### Persistence
+## Pose matching boundary
 
-Start with local persistence after the pose schema is stable enough to migrate. Introduce accounts and cloud sync only when cross-device project continuity is a validated need.
+The pure pose-matching module maps 13 canonical 2D joints into a descriptor versioned separately
+from the mannequin document. Descriptor `pose-2d-v2` converts horizontal coordinates into
+height-relative units before it centers poses at the hip midpoint and normalizes scale by the
+larger of torso length and shoulder width. It retains visibility, supports mirrored descriptors,
+and separates deterministic geometric similarity from overlap coverage and landmark confidence.
+It does not claim that keyword results are geometric
+matches.
+
+The scene records the world positions of the 13 actual procedural-rig joints and projects them
+through the active Three.js camera. It emits a deduplicated 2D pose at most ten times per second, so
+orbiting the camera or editing a joint updates local-reference ranking without re-running image
+inference.
+
+Importing a private image creates only an in-tab object URL and queued record. An explicit Analyze
+action creates one reusable module worker, verifies and loads the self-hosted MediaPipe 1.0.1 WASM
+runtime and Full float16 model, decodes one image at a time into a transferred `ImageBitmap`, maps
+the first detected person's 33 landmarks into the canonical skeleton, and closes the bitmap in the
+worker. Direct and mirrored scores are compared and the best orientation is shown. Files, pixels,
+and descriptors are not sent to the reference API or written to browser storage.
+
+The downloaded model and installed runtime have pinned versions, byte lengths, provenance, and a
+verified model SHA-256. The model cache and generated public assets are ignored and reproduced by
+`npm run prepare:mediapipe` before development and production builds. Production hosting must
+serve `.wasm` as `application/wasm`, serve worker JavaScript rather than an SPA fallback, and permit
+same-origin worker/model requests. MediaPipe's package notice says inputs remain on-device and also
+discloses performance and utilization metrics sent to Google; the UI surfaces that disclosure at
+the explicit analysis action rather than claiming there is no network activity.
+
+## Server boundary
+
+The API owns Pexels credentials, bounded query parsing, upstream timeouts, provenance
+normalization, rate-limit metadata, and provider fallback. It is intentionally stateless and sends
+`Cache-Control: no-store`; it does not proxy image binaries or cache third-party content. A future
+cache must be added provider by provider only after its rules and takedown behavior are encoded.
+
+### Production persistence
+
+If cloud sync becomes necessary, use private object storage, tenant-scoped rows, signed URLs, encryption at rest, EXIF stripping, and complete deletion across originals, derivatives, and descriptors. Postgres plus exact pgvector search is sufficient until benchmarks justify approximate indexes.
 
 ## Dependency rules
 
@@ -41,3 +108,5 @@ Start with local persistence after the pose schema is stable enough to migrate. 
 - Do not place API keys in `VITE_*` variables; all client-side variables are public.
 - Review lockfile changes and dependency lifecycle scripts.
 - Add large or licensed assets only with provenance and repository-size review.
+- Never index third-party images unless the provider and the work's rights permit that processing.
+- Keep Pinterest behind the documented OAuth live-read boundary; never scrape or bulk-ingest it.
