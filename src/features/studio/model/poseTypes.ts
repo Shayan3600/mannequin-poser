@@ -15,15 +15,17 @@ export type JointId = (typeof jointIds)[number];
 export type PosePresetId = "neutral" | "contrapposto" | "seated" | "reaching";
 export type Rotation = [number, number, number];
 export type RotationAxis = "x" | "y" | "z";
+export type Side = "left" | "right";
 
 export interface PoseFrame {
   rootHeight: number;
+  footLocks?: Record<Side, boolean>;
   joints: Record<JointId, Rotation>;
 }
 
 export interface PoseDocument {
   schemaVersion: 1;
-  mannequinVersion: "procedural-v1";
+  mannequinVersion: "procedural-v2";
   title: string;
   currentPresetId: PosePresetId | null;
   frame: PoseFrame;
@@ -52,13 +54,13 @@ const shoulderControls = [
   control("y", "Twist", -180, 180),
 ] as const;
 
-const hipControls = [
+export const hipControls = [
   control("x", "Leg angle", -120, 45),
   control("z", "Side lift", -65, 65),
   control("y", "Turn", -60, 60),
 ] as const;
 
-const kneeControls = [control("x", "Bend", -10, 150)] as const;
+const kneeControls = [control("x", "Bend", 0, 150)] as const;
 
 export const jointDefinitions: Record<JointId, JointDefinition> = {
   torso: {
@@ -78,9 +80,9 @@ export const jointDefinitions: Record<JointId, JointDefinition> = {
     ],
   },
   leftShoulder: { label: "Left shoulder", controls: shoulderControls },
-  leftElbow: { label: "Left elbow", controls: [control("z", "Bend", -150, 20)] },
+  leftElbow: { label: "Left elbow", controls: [control("z", "Bend", -150, 0)] },
   rightShoulder: { label: "Right shoulder", controls: shoulderControls },
-  rightElbow: { label: "Right elbow", controls: [control("z", "Bend", -20, 150)] },
+  rightElbow: { label: "Right elbow", controls: [control("z", "Bend", 0, 150)] },
   leftHip: { label: "Left hip", controls: hipControls },
   leftKnee: { label: "Left knee", controls: kneeControls },
   rightHip: { label: "Right hip", controls: hipControls },
@@ -94,6 +96,7 @@ export const axisIndexes = { x: 0, y: 1, z: 2 } as const;
 export function clonePoseFrame(frame: PoseFrame): PoseFrame {
   return {
     rootHeight: frame.rootHeight,
+    ...(frame.footLocks && { footLocks: { ...frame.footLocks } }),
     joints: Object.fromEntries(
       jointIds.map((jointId) => [jointId, [...frame.joints[jointId]] as Rotation]),
     ) as Record<JointId, Rotation>,

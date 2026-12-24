@@ -1,6 +1,9 @@
 import type { ReferenceImage } from "../../inspiration/referenceTypes";
 import { isPersistableReference } from "../../inspiration/referenceTypes";
+import { getPosePreset } from "../model/posePresets";
 import { jointIds, type PoseDocument, type PosePresetId } from "../model/poseTypes";
+import { rotationEuler } from "../model/rigGeometry";
+import { leg, sides } from "../model/stance";
 
 const STORAGE_KEY = "mannequin-poser.project.v1";
 
@@ -29,21 +32,49 @@ function isPosePresetId(value: unknown): value is PosePresetId {
   return ["neutral", "contrapposto", "seated", "reaching"].includes(String(value));
 }
 
-function isPoseDocument(value: unknown): value is PoseDocument {
+type StoredPose = Omit<PoseDocument, "mannequinVersion"> & {
+  mannequinVersion: PoseDocument["mannequinVersion"] | "procedural-v1";
+};
+
+function isPoseDocument(value: unknown): value is StoredPose {
   if (!value || typeof value !== "object") return false;
-  const candidate = value as Partial<PoseDocument>;
+  const candidate = value as Partial<StoredPose>;
   const joints = candidate.frame?.joints;
+  const locks = candidate.frame?.footLocks;
   return (
     candidate.schemaVersion === 1 &&
-    candidate.mannequinVersion === "procedural-v1" &&
+    (candidate.mannequinVersion === "procedural-v1" ||
+      candidate.mannequinVersion === "procedural-v2") &&
     typeof candidate.title === "string" &&
     (candidate.currentPresetId === null || isPosePresetId(candidate.currentPresetId)) &&
     typeof candidate.updatedAt === "string" &&
     typeof candidate.frame?.rootHeight === "number" &&
     Number.isFinite(candidate.frame.rootHeight) &&
+    (locks === undefined ||
+      (typeof locks?.left === "boolean" && typeof locks.right === "boolean")) &&
     Boolean(joints) &&
     jointIds.every((jointId) => isFiniteVector(joints?.[jointId]))
   );
+}
+
+function upgradePose(pose: StoredPose): PoseDocument {
+  if (pose.mannequinVersion === "procedural-v1") {
+    if (pose.currentPresetId) pose.frame = getPosePreset(pose.currentPresetId).frame;
+    else {
+      // Preserve authored hip orientations when moving to the knee tracking rig.
+      const { joints } = pose.frame;
+      for (const side of sides) {
+        const hip = `${side}Hip` as const;
+        const angle = rotationEuler(joints[hip]).reorder(leg.order);
+        const deg = 180 / Math.PI;
+        joints[hip] = [angle.x * deg, angle.y * deg, angle.z * deg];
+        joints[`${side}Knee`] = [Math.max(0, joints[`${side}Knee`][0]), 0, 0];
+      }
+      joints.leftElbow[2] = Math.min(0, joints.leftElbow[2]);
+      joints.rightElbow[2] = Math.max(0, joints.rightElbow[2]);
+    }
+  }
+  return { ...pose, mannequinVersion: "procedural-v2" };
 }
 
 function isReferenceImage(value: unknown): value is ReferenceImage {
@@ -67,7 +98,7 @@ export function loadProject(storage: Storage = window.localStorage): SavedProjec
   try {
     const raw = storage.getItem(STORAGE_KEY);
     if (!raw) return null;
-    const value = JSON.parse(raw) as Partial<SavedProject>;
+    const value = JSON.parse(raw) as Partial<Omit<SavedProject, "pose"> & { pose: StoredPose }>;
     if (
       value.schemaVersion !== 1 ||
       !isPoseDocument(value.pose) ||
@@ -85,7 +116,12 @@ export function loadProject(storage: Storage = window.localStorage): SavedProjec
         camera.position.every((coordinate, index) => coordinate === camera.target[index]))
     )
       delete value.camera;
-    return value as SavedProject;
+    return {
+      schemaVersion: 1,
+      pose: upgradePose(value.pose),
+      pinnedReferences: value.pinnedReferences,
+      ...(value.camera ? { camera: value.camera } : {}),
+    };
   } catch {
     return null;
   }

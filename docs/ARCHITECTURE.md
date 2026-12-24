@@ -48,6 +48,12 @@ Hand and foot drags keep the endpoint at its starting camera depth and solve a t
 relative to the shoulder or hip. The solver and renderer share the limb lengths and rotation
 orders. The reducer commits both joint rotations as one undo step.
 
+The procedural-v2 rig stores foot locks alongside joint rotations and hip height. The stance
+solver derives each footprint from the leg transforms, limits hip travel to the reach of
+locked legs and solves the knees again as the hips move. The renderer levels grounded soles.
+The reach constraint limits torso tilt when an arm would pass through the floor. Loading a v1
+draft restores named presets from the current rig or converts custom hip rotations to the new order.
+
 Saved projects can include an optional camera position, target and view. Older drafts use the
 default three-quarter view. Pinned references get fresh scores when comparable pose data is
 available. Stored pins omit time-dependent scores.

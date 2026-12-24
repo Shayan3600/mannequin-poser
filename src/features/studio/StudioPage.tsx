@@ -204,6 +204,14 @@ export function StudioPage() {
             />
           </Suspense>
           <JointControls
+            onToggleFoot={(side) => {
+              dispatch({ type: "toggleFoot", side, updatedAt: now() });
+              markUnsaved();
+            }}
+            onHeight={(height) => {
+              dispatch({ type: "height", height, updatedAt: now() });
+              markUnsaved();
+            }}
             frame={studio.present.frame}
             selectedJoint={studio.selectedJoint}
             onSelectJoint={(jointId) => dispatch({ type: "selectJoint", jointId })}

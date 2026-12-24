@@ -9,7 +9,10 @@ import {
   canonicalJointIds,
 } from "../../pose-matching";
 import type { JointId, PoseFrame } from "../model/poseTypes";
+import { shoulderHeight, shoulderWidth, spineBase } from "../model/rigGeometry";
+import { ankleHeight, floorY, hipDepth, legLength } from "../model/stance";
 import type { CameraSnapshot } from "../services/localProjectStore";
+import { Foot, Hand, Head, Limb, Pelvis, Trunk } from "./Anatomy";
 import {
   type DragActions,
   type HandleLayer,
@@ -64,20 +67,11 @@ function SelectablePart({ jointId, selectedJoint, onSelectJoint, children }: Sel
       {children}
       {jointId === selectedJoint ? (
         <mesh>
-          <sphereGeometry args={[0.17, 18, 18]} />
-          <meshBasicMaterial color="#32d4dc" wireframe transparent opacity={0.9} />
+          <sphereGeometry args={[0.147, 24, 18]} />
+          <meshBasicMaterial color="#45e1e3" transparent opacity={0.4} depthWrite={false} />
         </mesh>
       ) : null}
     </group>
-  );
-}
-
-function Limb({ length, radius = 0.105 }: { length: number; radius?: number }) {
-  return (
-    <mesh position={[0, -length / 2, 0]} castShadow>
-      <capsuleGeometry args={[radius, length - radius * 2, 8, 18]} />
-      <meshStandardMaterial color="#d49a7e" roughness={0.72} />
-    </mesh>
   );
 }
 
@@ -97,12 +91,12 @@ function Arm({
   const shoulderId = side === "left" ? "leftShoulder" : "rightShoulder";
   const elbowId = side === "left" ? "leftElbow" : "rightElbow";
   const wristId = side === "left" ? "leftWrist" : "rightWrist";
-  const x = side === "left" ? -0.4 : 0.4;
+  const x = side === "left" ? -shoulderWidth : shoulderWidth;
 
   return (
     <group
       ref={jointRefs[shoulderId]}
-      position={[x, 0.77, 0]}
+      position={[x, shoulderHeight, 0]}
       rotation={rotationEuler(frame.joints[shoulderId], arm.order)}
     >
       <SelectablePart
@@ -114,7 +108,7 @@ function Arm({
           <sphereGeometry args={[0.135, 18, 18]} />
           <meshStandardMaterial color="#c9765c" roughness={0.7} />
         </mesh>
-        <Limb length={arm.upper} />
+        <Limb part="upperArm" length={arm.upper} />
       </SelectablePart>
       <group
         ref={jointRefs[elbowId]}
@@ -127,15 +121,12 @@ function Arm({
           onSelectJoint={onSelectJoint}
         >
           <mesh castShadow>
-            <sphereGeometry args={[0.12, 18, 18]} />
+            <sphereGeometry args={[0.094, 24, 18]} />
             <meshStandardMaterial color="#c9765c" roughness={0.7} />
           </mesh>
-          <Limb length={arm.lower - 0.04} radius={0.09} />
+          <Limb part="forearm" length={arm.lower} />
           <group ref={jointRefs[wristId]} position={[0, -arm.lower, 0]}>
-            <mesh castShadow>
-              <sphereGeometry args={[0.11, 18, 18]} />
-              <meshStandardMaterial color="#e1aa8e" roughness={0.75} />
-            </mesh>
+            <Hand side={side} />
           </group>
         </SelectablePart>
       </group>
@@ -159,20 +150,20 @@ function Leg({
   const hipId = side === "left" ? "leftHip" : "rightHip";
   const kneeId = side === "left" ? "leftKnee" : "rightKnee";
   const ankleId = side === "left" ? "leftAnkle" : "rightAnkle";
-  const x = side === "left" ? -0.2 : 0.2;
+  const x = side === "left" ? -0.169 : 0.169;
 
   return (
     <group
       ref={jointRefs[hipId]}
-      position={[x, 0.02, 0]}
-      rotation={rotationEuler(frame.joints[hipId])}
+      position={[x, 0, 0]}
+      rotation={rotationEuler(frame.joints[hipId], leg.order)}
     >
       <SelectablePart jointId={hipId} selectedJoint={selectedJoint} onSelectJoint={onSelectJoint}>
         <mesh castShadow>
           <sphereGeometry args={[0.15, 18, 18]} />
           <meshStandardMaterial color="#b96754" roughness={0.74} />
         </mesh>
-        <Limb length={leg.upper} radius={0.13} />
+        <Limb part="thigh" length={leg.upper} />
       </SelectablePart>
       <group
         ref={jointRefs[kneeId]}
@@ -188,12 +179,9 @@ function Leg({
             <sphereGeometry args={[0.135, 18, 18]} />
             <meshStandardMaterial color="#c9765c" roughness={0.72} />
           </mesh>
-          <Limb length={leg.lower} radius={0.105} />
+          <Limb part="shin" length={leg.lower} />
           <group ref={jointRefs[ankleId]} position={[0, -leg.lower, 0]}>
-            <mesh position={[0, -0.03, 0.08]} castShadow>
-              <boxGeometry args={[0.2, 0.13, 0.42]} />
-              <meshStandardMaterial color="#d49a7e" roughness={0.8} />
-            </mesh>
+            <Foot frame={frame} side={side} />
           </group>
         </SelectablePart>
       </group>
@@ -226,22 +214,16 @@ function ArticulatedMannequin({
 
   return (
     <>
-      <group position={[0, 0.92 + frame.rootHeight, 0]}>
-        <mesh castShadow>
-          <sphereGeometry args={[0.3, 24, 24]} />
-          <meshStandardMaterial color="#b96754" roughness={0.75} />
-        </mesh>
+      <group position={[0, floorY + ankleHeight + legLength + frame.rootHeight, hipDepth(frame)]}>
+        <Pelvis />
 
-        <group position={[0, 0.08, 0]} rotation={rotationEuler(frame.joints.torso)}>
+        <group position={[0, spineBase, 0]} rotation={rotationEuler(frame.joints.torso)}>
           <SelectablePart
             jointId="torso"
             selectedJoint={selectedJoint}
             onSelectJoint={onSelectJoint}
           >
-            <mesh position={[0, 0.42, 0]} castShadow>
-              <capsuleGeometry args={[0.31, 0.52, 8, 20]} />
-              <meshStandardMaterial color="#c9765c" roughness={0.75} />
-            </mesh>
+            <Trunk />
           </SelectablePart>
 
           <Arm
@@ -259,21 +241,14 @@ function ArticulatedMannequin({
             jointRefs={jointRefs}
           />
 
-          <group position={[0, 0.96, 0]} rotation={rotationEuler(frame.joints.neck)}>
+          <group position={[0, 0.966, 0]} rotation={rotationEuler(frame.joints.neck)}>
             <SelectablePart
               jointId="neck"
               selectedJoint={selectedJoint}
               onSelectJoint={onSelectJoint}
             >
-              <group ref={jointRefs.head} position={[0, 0.28, 0]}>
-                <mesh castShadow>
-                  <sphereGeometry args={[0.29, 28, 28]} />
-                  <meshStandardMaterial color="#e3ad91" roughness={0.7} />
-                </mesh>
-                <mesh position={[0, 0.02, 0.27]} castShadow>
-                  <coneGeometry args={[0.055, 0.13, 16]} />
-                  <meshStandardMaterial color="#bc745c" roughness={0.72} />
-                </mesh>
+              <group ref={jointRefs.head} position={[0, 0.236, 0.028]}>
+                <Head />
               </group>
             </SelectablePart>
           </group>
@@ -366,15 +341,23 @@ export function MannequinViewport({
           position: initialCamera?.position ?? [...cameraViews["three-quarter"].position],
           fov: 38,
         }}
-        shadows="basic"
+        shadows="percentage"
         dpr={[1, 1.5]}
         gl={{ preserveDrawingBuffer: true }}
         onCreated={({ gl }) => onCanvasReady(gl.domElement)}
       >
         <color attach="background" args={["#19171d"]} />
         <fog attach="fog" args={["#19171d", 7, 13]} />
-        <hemisphereLight args={["#ffd8c8", "#252132", 1.8]} />
-        <directionalLight position={[3, 5, 4]} color="#ffd0b3" intensity={3.2} castShadow />
+        <hemisphereLight args={["#fff3e5", "#878292", 1.65]} />
+        <directionalLight
+          position={[3.5, 6, 4]}
+          color="#ffe8d5"
+          intensity={2.5}
+          castShadow
+          shadow-mapSize={[1024, 1024]}
+          shadow-normalBias={0.015}
+        />
+        <directionalLight position={[-3, 3, -4]} color="#e4e9ff" intensity={2.1} />
         <pointLight position={[-3, 2.5, 2]} color="#7775ff" intensity={18} distance={8} />
         <ArticulatedMannequin
           layer={layer}
@@ -383,11 +366,11 @@ export function MannequinViewport({
           onSelectJoint={onSelectJoint}
           onPoseProjected={onPoseProjected}
         />
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.68, 0]} receiveShadow>
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, floorY, 0]} receiveShadow>
           <circleGeometry args={[3.4, 64]} />
           <meshStandardMaterial color="#29252f" roughness={0.96} />
         </mesh>
-        <gridHelper args={[10, 10, "#5c5551", "#373231"]} position={[0, -0.66, 0]} />
+        <gridHelper args={[10, 10, "#5c5551", "#373231"]} position={[0, floorY + 0.001, 0]} />
         <OrbitControls
           ref={controls}
           makeDefault

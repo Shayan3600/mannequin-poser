@@ -57,6 +57,10 @@ Drag a hand or foot ring to position it in the current camera plane. Orbit the v
 depth, or use the joint sliders for precise edits. **Undo** reverses a whole drag. **Mirror pose**
 reflects the figure. **Save** stores the pose, camera framing and pinned remote references locally.
 
+Select **Left foot** or **Right foot** to plant that foot on the floor. Lock both feet and lower
+**Hip height** to squat. The knees bend and the hips shift back while the soles stay in place.
+Unlock a foot to drag it or edit that leg again. Saving preserves locks. Choosing a preset clears them.
+
 With Automatic selected, leave the suggested text in place and choose **Find + rank** to compare
 the figure with the [indexed photo library](docs/POSE_CATALOG.md). Move a limb or orbit the camera
 to update the matches. Editing the query switches to web search.

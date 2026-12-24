@@ -273,7 +273,7 @@
   display: grid;
   grid-area: studio;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto minmax(34rem, 1fr) auto auto;
+  grid-template-rows: auto minmax(34rem, 1fr) auto auto auto;
   align-self: stretch;
   padding: 0;
   background: #c7cacf;
@@ -551,6 +551,78 @@
   background: #32d4dc;
   border-color: white;
   box-shadow: 0 0 0 5px #32d4dc42;
+}
+
+.limb-handle[data-locked="true"] {
+  cursor: pointer;
+}
+
+.limb-handle[data-locked="true"]::after {
+  border-radius: 3px;
+  border-color: #fff3c7;
+  background: #df9924;
+  box-shadow: 0 0 0 2px #60400f99;
+}
+
+.stance-bar,
+.foot-locks,
+.foot-locks button,
+.height-control {
+  display: flex;
+  align-items: center;
+}
+
+.stance-bar {
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  justify-content: space-between;
+  padding: 0.55rem 0.7rem;
+  color: #edf1f4;
+  background: #272930;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.foot-locks {
+  gap: 0.38rem;
+}
+.foot-locks button {
+  padding: 0.42rem 0.65rem;
+  gap: 0.38rem;
+  cursor: pointer;
+  color: inherit;
+  background: #383c44;
+  border: 1px solid #626873;
+  border-radius: 4px;
+}
+.foot-locks button:hover {
+  border-color: #b6c3d4;
+}
+.foot-locks button[aria-pressed="true"] {
+  color: #ffdfa0;
+  background: #4d3b21;
+  border-color: #cc9845;
+}
+.height-control {
+  flex: 1 1 12.5rem;
+  max-width: 25rem;
+  gap: 0.6rem;
+}
+.height-control input {
+  flex: 1;
+  min-width: 3rem;
+  width: 0;
+  cursor: pointer;
+  accent-color: #7edfe2;
+}
+.height-control output {
+  min-width: 4ch;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.lock-note {
+  margin: 0 0 0.55rem;
+  font-size: 0.75rem;
 }
 
 .joint-actions {

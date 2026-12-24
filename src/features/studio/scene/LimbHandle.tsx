@@ -1,6 +1,7 @@
 import { type PointerEvent, useRef } from "react";
 import { type Camera, Vector3 } from "three";
 import type { JointChanges, JointId, PoseFrame } from "../model/poseTypes";
+import { isLocked } from "../model/stance";
 import { type LimbId, limbs, solveLimb } from "./limbIK";
 import type { CanonicalJointObjects } from "./poseProjection";
 
@@ -45,6 +46,7 @@ interface LimbHandleProps {
 
 export function LimbHandle({ id, frame, layer, actions, onSelectJoint }: LimbHandleProps) {
   const { root, hinge, tip, label } = limbs[id];
+  const locked = isLocked(frame, root);
   const drag = useRef<{
     pointerId: number;
     x: number;
@@ -57,7 +59,7 @@ export function LimbHandle({ id, frame, layer, actions, onSelectJoint }: LimbHan
   function begin(event: PointerEvent<HTMLButtonElement>) {
     const end = layer.objects[tip];
     const camera = layer.camera;
-    if (!camera || !end || !event.isPrimary || event.button !== 0 || drag.current) return;
+    if (locked || !camera || !end || !event.isPrimary || event.button !== 0 || drag.current) return;
     event.stopPropagation();
     event.currentTarget.setPointerCapture(event.pointerId);
     drag.current = {
@@ -109,8 +111,13 @@ export function LimbHandle({ id, frame, layer, actions, onSelectJoint }: LimbHan
       }}
       type="button"
       className="limb-handle"
-      aria-label={label}
-      title={`Drag ${label.toLowerCase()} or select to adjust the joint`}
+      aria-label={locked ? `${label} locked` : label}
+      data-locked={locked}
+      title={
+        locked
+          ? "Foot locked · Select for details"
+          : `Drag ${label.toLowerCase()} or select to adjust the joint`
+      }
       onPointerDown={begin}
       onPointerMove={move}
       onPointerUp={(event) => finish(event, false)}
