@@ -37,13 +37,20 @@ Reference API
 └── Optional server-key Pexels adapter
 ```
 
-React owns application and history state. React Three Fiber owns scene rendering. The scene receives an immutable pose frame and sends only selection and canvas-ready events back to React. It does not own saved state.
+React owns application and history state. React Three Fiber renders the immutable pose frame and reports joint selection, drag previews, camera changes, projected landmarks and canvas readiness to React.
 
 ## Pose state
 
 `PoseDocument` is schema version 1 and records the mannequin version, project title, current preset, root height, local joint rotations, and update time. Joint limits are enforced in the reducer, not only in sliders. Slider preview changes share one baseline so a complete gesture becomes one undo step.
 
-The current procedural rig is intentionally small: torso, neck, shoulders, elbows, hips, and knees. Nested Three.js pivots make presets and joint controls truthful without introducing inverse kinematics prematurely.
+The torso, neck, shoulders and hips have three rotation controls. Elbows and knees act as hinges.
+Hand and foot drags keep the endpoint at its starting camera depth and solve a two-bone chain
+relative to the shoulder or hip. The solver and renderer share the limb lengths and rotation
+orders. The reducer commits both joint rotations as one undo step.
+
+Saved projects can include an optional camera position, target and view. Older drafts use the
+default three-quarter view. Pinned references get fresh scores when comparable pose data is
+available. Stored pins omit time-dependent scores.
 
 ## Inspiration boundary
 
@@ -52,7 +59,9 @@ license, source link, and why it was suggested. The shared browser/server contra
 requested provider, the provider that actually served the result, fallback reason, availability,
 and rate-limit metadata when a provider supplies it.
 
-The UI calls the API first. Automatic mode chooses Pexels when a server key is configured and
+Automatic mode with the suggested query ranks the [static pose catalog](POSE_CATALOG.md) locally.
+Custom queries, explicit providers and catalog load failures use web search through the API.
+For automatic web searches the API chooses Pexels when a server key is configured and
 Openverse otherwise. A Pexels timeout, rate limit, or provider failure falls back once to
 Openverse, with the reason shown in the UI. A transport-level API outage uses a direct Openverse
 browser request so the credential-free workflow stays useful. Validation errors are not hidden by
@@ -78,7 +87,7 @@ inference.
 Importing a private image creates only an in-tab object URL and queued record. An explicit Analyze
 action creates one reusable module worker, verifies and loads the self-hosted MediaPipe 1.0.1 WASM
 runtime and Full float16 model, decodes one image at a time into a transferred `ImageBitmap`, maps
-the first detected person's 33 landmarks into the canonical skeleton, and closes the bitmap in the
+the 33 landmarks of up to three people into canonical skeletons, and closes the bitmap in the
 worker. Direct and mirrored scores are compared and the best orientation is shown. Files, pixels,
 and descriptors are not sent to the reference API or written to browser storage.
 

@@ -2,10 +2,14 @@ import { getPosePreset } from "./posePresets";
 import {
   axisIndexes,
   clonePoseFrame,
+  type JointChanges,
   type JointId,
   jointDefinitions,
+  jointIds,
   type PoseDocument,
   type PosePresetId,
+  type Rotation,
+  type RotationAxis,
 } from "./poseTypes";
 
 export interface StudioState {
@@ -20,7 +24,10 @@ export type StudioAction =
   | { type: "applyPreset"; presetId: PosePresetId; updatedAt: string }
   | { type: "selectJoint"; jointId: JointId }
   | { type: "startEdit" }
-  | { type: "updateJoint"; jointId: JointId; value: number; updatedAt: string }
+  | { type: "updateJoint"; jointId: JointId; axis?: RotationAxis; value: number; updatedAt: string }
+  | { type: "previewJoints"; changes: JointChanges; updatedAt: string }
+  | { type: "mirror"; updatedAt: string }
+  | { type: "cancelEdit" }
   | { type: "commitEdit" }
   | { type: "undo" }
   | { type: "redo" }
@@ -58,6 +65,42 @@ function pushPresent(state: StudioState, present: PoseDocument): StudioState {
   };
 }
 
+const opposite: Record<JointId, JointId> = {
+  torso: "torso",
+  neck: "neck",
+  leftShoulder: "rightShoulder",
+  rightShoulder: "leftShoulder",
+  leftElbow: "rightElbow",
+  rightElbow: "leftElbow",
+  leftHip: "rightHip",
+  rightHip: "leftHip",
+  leftKnee: "rightKnee",
+  rightKnee: "leftKnee",
+};
+
+function previewJoints(state: StudioState, changes: JointChanges, updatedAt: string): StudioState {
+  const frame = clonePoseFrame(state.present.frame);
+  let changed = false;
+  for (const id of jointIds) {
+    const rotation = changes[id];
+    if (!rotation) continue;
+    if (!rotation.every(Number.isFinite)) return state;
+    const next: Rotation = [...rotation];
+    for (const { axis, min, max } of jointDefinitions[id].controls) {
+      const index = axisIndexes[axis];
+      next[index] = Math.min(max, Math.max(min, next[index]));
+    }
+    if (next.some((v, i) => v !== frame.joints[id][i])) changed = true;
+    frame.joints[id] = next;
+  }
+  if (!changed) return state;
+  return {
+    ...state,
+    editBaseline: state.editBaseline ?? state.present,
+    present: { ...state.present, currentPresetId: null, updatedAt, frame },
+  };
+}
+
 export function studioReducer(state: StudioState, action: StudioAction): StudioState {
   switch (action.type) {
     case "applyPreset": {
@@ -74,30 +117,35 @@ export function studioReducer(state: StudioState, action: StudioAction): StudioS
     case "startEdit":
       return state.editBaseline ? state : { ...state, editBaseline: state.present };
     case "updateJoint": {
-      const definition = jointDefinitions[action.jointId];
-      const axisIndex = axisIndexes[definition.axis];
-      const value = Math.min(definition.max, Math.max(definition.min, action.value));
-      const rotation = [...state.present.frame.joints[action.jointId]];
-      rotation[axisIndex] = value;
-      return {
-        ...state,
-        editBaseline: state.editBaseline ?? state.present,
-        present: {
-          ...state.present,
-          currentPresetId: null,
-          updatedAt: action.updatedAt,
-          frame: {
-            ...state.present.frame,
-            joints: {
-              ...state.present.frame.joints,
-              [action.jointId]: rotation,
-            },
-          },
-        },
-      };
+      const controls = jointDefinitions[action.jointId].controls;
+      const axis = action.axis ?? controls[0].axis;
+      if (!controls.some((control) => control.axis === axis)) return state;
+      const rotation: Rotation = [...state.present.frame.joints[action.jointId]];
+      rotation[axisIndexes[axis]] = action.value;
+      return previewJoints(state, { [action.jointId]: rotation }, action.updatedAt);
+    }
+    case "previewJoints":
+      return previewJoints(state, action.changes, action.updatedAt);
+    case "cancelEdit":
+      return state.editBaseline
+        ? { ...state, present: state.editBaseline, editBaseline: null }
+        : state;
+    case "mirror": {
+      const frame = clonePoseFrame(state.present.frame);
+      for (const id of jointIds) {
+        const [x, y, z] = state.present.frame.joints[opposite[id]];
+        frame.joints[id] = [x, -y, -z];
+      }
+      return pushPresent(state, {
+        ...state.present,
+        frame,
+        currentPresetId: null,
+        updatedAt: action.updatedAt,
+      });
     }
     case "commitEdit":
       if (!state.editBaseline) return state;
+      if (state.present === state.editBaseline) return { ...state, editBaseline: null };
       return {
         ...state,
         past: [...state.past, state.editBaseline],

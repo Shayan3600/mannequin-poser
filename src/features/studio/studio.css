@@ -400,6 +400,7 @@
 
 .viewport-topbar {
   position: absolute;
+  z-index: 11;
   top: 0.75rem;
   right: 0.75rem;
   left: 0.75rem;
@@ -505,6 +506,58 @@
   pointer-events: none;
 }
 
+.limb-handles {
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+  pointer-events: none;
+}
+
+.limb-handle {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  pointer-events: auto;
+  display: grid;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  cursor: grab;
+  touch-action: none;
+  background: transparent;
+  border: none;
+  border-radius: 50%;
+  place-items: center;
+}
+
+.limb-handle::after {
+  width: 12px;
+  height: 12px;
+  content: "";
+  background: #163033b0;
+  border: 2px solid #a1f6f7;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 1px #17272ca8,
+    0 1px 5px #12141999;
+}
+
+.limb-handle:active {
+  cursor: grabbing;
+}
+
+.limb-handle:is(:hover, :focus-visible, :active)::after {
+  background: #32d4dc;
+  border-color: white;
+  box-shadow: 0 0 0 5px #32d4dc42;
+}
+
+.joint-actions {
+  display: flex;
+  gap: 0.35rem;
+}
+
 .joint-controls {
   padding: 0.7rem;
   background: #e5e7e9;
@@ -545,6 +598,12 @@
   background: #303740;
 }
 
+.joint-sliders {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+  gap: 0.75rem;
+}
+
 .joint-slider {
   display: grid;
   grid-template-columns: 1fr auto;
@@ -562,6 +621,8 @@
 
 .joint-slider input {
   grid-column: 1 / -1;
+  min-width: 0;
+  margin: 0;
   width: 100%;
   accent-color: var(--color-accent);
 }
@@ -570,12 +631,6 @@
   display: flex;
   grid-column: 1 / -1;
   justify-content: space-between;
-}
-
-.control-summary {
-  margin: 0.45rem 0 0;
-  color: var(--color-muted);
-  font-size: 0.65rem;
 }
 
 .pose-history {

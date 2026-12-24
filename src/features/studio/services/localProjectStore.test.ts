@@ -22,6 +22,25 @@ function reference(source: ReferenceImage["source"]): ReferenceImage {
 }
 
 describe("localProjectStore", () => {
+  it("restores orbit and pan without presenting a saved match score as live", () => {
+    const camera = { view: "free", position: [1.2, 2.2, 5], target: [0, 1.1, 0] } as const;
+    saveProject({
+      schemaVersion: 1,
+      pose: createInitialDocument(),
+      camera: { view: camera.view, position: [...camera.position], target: [...camera.target] },
+      pinnedReferences: [{ ...reference("open-images"), matchReason: "91% pose similarity" }],
+    });
+    const saved = loadProject();
+    expect(saved?.camera).toEqual(camera);
+    expect(saved?.pinnedReferences[0]?.matchReason).toBe("Pinned reference");
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ ...saved, camera: { ...camera, position: [2, 3] } }),
+    );
+    expect(loadProject()?.camera).toBeUndefined();
+    expect(loadProject()?.pose).toEqual(saved?.pose);
+  });
+
   it("restores a valid project and excludes session-only local files", () => {
     saveProject({
       schemaVersion: 1,

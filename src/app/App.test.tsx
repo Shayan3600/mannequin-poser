@@ -16,6 +16,22 @@ vi.mock("../features/studio/scene/MannequinViewport", () => ({
 }));
 
 describe("studio shell", () => {
+  it("saves a secondary axis and undoes a full joint reset", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    const swing = screen.getByRole("slider", { name: "Swing for Right shoulder" });
+    fireEvent.change(swing, { target: { value: "-45" } });
+    fireEvent.blur(swing);
+    await user.click(screen.getByRole("button", { name: "Reset joint" }));
+    expect(swing).toHaveValue("0");
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    expect(swing).toHaveValue("-45");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(
+      JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "{}").pose.frame.joints.rightShoulder,
+    ).toEqual([-45, 0, 0]);
+  });
+
   it("presents the core creative workspace", async () => {
     render(<App />);
 

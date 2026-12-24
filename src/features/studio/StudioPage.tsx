@@ -8,10 +8,10 @@ import { PoseLibrary } from "./components/PoseLibrary";
 import { StudioToolbar } from "./components/StudioToolbar";
 import { getPosePreset } from "./model/posePresets";
 import { describePoseForSearch } from "./model/poseSearchQuery";
-import type { JointId, PosePresetId } from "./model/poseTypes";
+import type { JointId, PosePresetId, RotationAxis } from "./model/poseTypes";
 import { createInitialDocument, createStudioState, studioReducer } from "./model/studioReducer";
 import { exportPosePng } from "./services/exportPosePng";
-import { loadProject, saveProject } from "./services/localProjectStore";
+import { type CameraSnapshot, loadProject, saveProject } from "./services/localProjectStore";
 import { describeBreadth } from "./studioData";
 import "./studio.css";
 
@@ -39,6 +39,7 @@ export function StudioPage() {
   const [focusMode, setFocusMode] = useState(false);
   const [mannequinPose, setMannequinPose] = useState<CanonicalPose2D | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const cameraRef = useRef<CameraSnapshot | undefined>(restoredProject?.camera);
 
   const now = () => new Date().toISOString();
   const markUnsaved = () => setSaveStatus("Unsaved changes");
@@ -53,8 +54,8 @@ export function StudioPage() {
     markUnsaved();
   };
 
-  const updateJoint = (jointId: JointId, value: number) => {
-    dispatch({ type: "updateJoint", jointId, value, updatedAt: now() });
+  const updateJoint = (jointId: JointId, value: number, axis: RotationAxis) => {
+    dispatch({ type: "updateJoint", jointId, value, axis, updatedAt: now() });
     markUnsaved();
   };
 
@@ -70,7 +71,12 @@ export function StudioPage() {
   const handleSave = () => {
     setSaveStatus("Saving…");
     try {
-      saveProject({ schemaVersion: 1, pose: studio.present, pinnedReferences });
+      saveProject({
+        schemaVersion: 1,
+        pose: studio.present,
+        pinnedReferences,
+        ...(cameraRef.current ? { camera: cameraRef.current } : {}),
+      });
       setSaveStatus("Saved locally");
     } catch {
       setSaveStatus("Save failed — browser storage is unavailable");
@@ -180,7 +186,21 @@ export function StudioPage() {
               selectedJoint={studio.selectedJoint}
               onSelectJoint={(jointId) => dispatch({ type: "selectJoint", jointId })}
               onCanvasReady={handleCanvasReady}
+              initialCamera={restoredProject?.camera}
+              onCameraChange={(camera) => {
+                cameraRef.current = camera;
+                markUnsaved();
+              }}
               onPoseProjected={setMannequinPose}
+              dragActions={{
+                onPreview: (changes) =>
+                  dispatch({ type: "previewJoints", changes, updatedAt: now() }),
+                onCommit: () => {
+                  dispatch({ type: "commitEdit" });
+                  markUnsaved();
+                },
+                onCancel: () => dispatch({ type: "cancelEdit" }),
+              }}
             />
           </Suspense>
           <JointControls
@@ -190,6 +210,19 @@ export function StudioPage() {
             onStartEdit={() => dispatch({ type: "startEdit" })}
             onUpdateJoint={updateJoint}
             onCommitEdit={() => dispatch({ type: "commitEdit" })}
+            onReset={() => {
+              dispatch({
+                type: "previewJoints",
+                changes: { [studio.selectedJoint]: [0, 0, 0] },
+                updatedAt: now(),
+              });
+              dispatch({ type: "commitEdit" });
+              markUnsaved();
+            }}
+            onMirror={() => {
+              dispatch({ type: "mirror", updatedAt: now() });
+              markUnsaved();
+            }}
           />
           <PoseHistory
             canUndo={studio.past.length > 0}

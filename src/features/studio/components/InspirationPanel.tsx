@@ -263,9 +263,23 @@ export function InspirationPanel({
       : rankedRemoteReferences.slice(0, COLLAPSED_RESULT_COUNT);
   const visibleReferences = [...rankedLocalReferences, ...displayedRemoteReferences];
   const visibleReferenceOrder = visibleReferences.map((reference) => reference.id).join("|");
-  const pinnedOutsideResults = pinnedReferences.filter(
-    (reference) => !visibleReferences.some((visible) => visible.id === reference.id),
-  );
+  const pinnedOutsideResults = pinnedReferences
+    .filter((reference) => !visibleReferences.some((visible) => visible.id === reference.id))
+    .map((reference) => {
+      // A saved score only described the camera and pose at the time of pinning.
+      const current = rankedRemoteReferences.find((item) => item.id === reference.id);
+      if (current) return current;
+      const entry = catalog?.find((item) => item.reference.id === reference.id);
+      if (entry && mannequinDescriptor) {
+        try {
+          const match = scoreBestDetectedPose(mannequinDescriptor, entry.descriptors);
+          return { ...reference, matchReason: describePoseMatch(match) };
+        } catch {
+          return { ...reference, matchReason: "Current view cannot be compared" };
+        }
+      }
+      return { ...reference, matchReason: "Pinned reference" };
+    });
 
   useLayoutEffect(() => {
     if (!visibleReferenceOrder) {

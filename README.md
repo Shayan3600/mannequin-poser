@@ -53,9 +53,17 @@ API. The key stays on the server and must never use a `VITE_*` variable.
 
 ### Try pose matching
 
+Drag a hand or foot ring to position it in the current camera plane. Orbit the view to adjust
+depth, or use the joint sliders for precise edits. **Undo** reverses a whole drag. **Mirror pose**
+reflects the figure. **Save** stores the pose, camera framing and pinned remote references locally.
+
+With Automatic selected, leave the suggested text in place and choose **Find + rank** to compare
+the figure with the [indexed photo library](docs/POSE_CATALOG.md). Move a limb or orbit the camera
+to update the matches. Editing the query switches to web search.
+
 Import a JPEG, PNG, or WebP under Inspiration, then select **Analyze local poses**. MediaPipe runs in
-a browser worker, maps the first detected person to the app's canonical skeleton, and compares that
-geometry with the mannequin's current camera projection. The image stays in the active browser tab;
+a browser worker, compares up to three detected people with the mannequin's current camera
+projection, and returns the closest match. The image stays in the active browser tab;
 moving the mannequin or camera re-scores it without rerunning inference.
 
 For the simplest hosted version, publish `dist` as a static site. It retains local pose analysis and

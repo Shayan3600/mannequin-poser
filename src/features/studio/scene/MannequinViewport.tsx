@@ -1,6 +1,6 @@
 import { OrbitControls } from "@react-three/drei";
-import { Canvas, type ThreeEvent, useFrame, useThree } from "@react-three/fiber";
-import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
+import { Canvas, type ThreeEvent, useFrame } from "@react-three/fiber";
+import { type ComponentRef, type CSSProperties, useMemo, useRef, useState } from "react";
 import type { Object3D } from "three";
 import { useReducedMotion } from "../../../shared/useReducedMotion";
 import {
@@ -8,25 +8,32 @@ import {
   type CanonicalPose2D,
   canonicalJointIds,
 } from "../../pose-matching";
-import type { JointId, PoseFrame, Rotation } from "../model/poseTypes";
+import type { JointId, PoseFrame } from "../model/poseTypes";
+import type { CameraSnapshot } from "../services/localProjectStore";
 import {
-  type CanonicalJointObjects,
-  hasAllCanonicalJoints,
-  PoseProjectionGate,
-  projectCanonicalPose,
-} from "./poseProjection";
+  type DragActions,
+  type HandleLayer,
+  LimbHandle,
+  limbIds,
+  projectHandles,
+} from "./LimbHandle";
+import { arm, leg, rotationEuler } from "./limbIK";
+import { hasAllCanonicalJoints, PoseProjectionGate, projectCanonicalPose } from "./poseProjection";
 
 interface MannequinViewportProps {
   frame: PoseFrame;
   selectedJoint: JointId;
   onSelectJoint: (jointId: JointId) => void;
+  dragActions: DragActions;
+  initialCamera: CameraSnapshot | undefined;
+  onCameraChange: (camera: CameraSnapshot) => void;
   onCanvasReady: (canvas: HTMLCanvasElement) => void;
   onPoseProjected: (pose: CanonicalPose2D) => void;
 }
 
 type JointRefCallbacks = Record<CanonicalJointId, (joint: Object3D | null) => void>;
-type NamedCameraView = "front" | "three-quarter" | "side";
-type CameraView = NamedCameraView | "free";
+type CameraView = CameraSnapshot["view"];
+type NamedCameraView = Exclude<CameraView, "free">;
 
 const CAMERA_TARGET = [0, 0.85, 0] as const;
 const cameraViews: Record<
@@ -43,10 +50,6 @@ interface SelectablePartProps {
   selectedJoint: JointId;
   onSelectJoint: (jointId: JointId) => void;
   children: React.ReactNode;
-}
-
-function radians(rotation: Rotation): Rotation {
-  return rotation.map((value) => (value * Math.PI) / 180) as Rotation;
 }
 
 function SelectablePart({ jointId, selectedJoint, onSelectJoint, children }: SelectablePartProps) {
@@ -100,7 +103,7 @@ function Arm({
     <group
       ref={jointRefs[shoulderId]}
       position={[x, 0.77, 0]}
-      rotation={radians(frame.joints[shoulderId])}
+      rotation={rotationEuler(frame.joints[shoulderId], arm.order)}
     >
       <SelectablePart
         jointId={shoulderId}
@@ -111,12 +114,12 @@ function Arm({
           <sphereGeometry args={[0.135, 18, 18]} />
           <meshStandardMaterial color="#c9765c" roughness={0.7} />
         </mesh>
-        <Limb length={0.68} />
+        <Limb length={arm.upper} />
       </SelectablePart>
       <group
         ref={jointRefs[elbowId]}
-        position={[0, -0.68, 0]}
-        rotation={radians(frame.joints[elbowId])}
+        position={[0, -arm.upper, 0]}
+        rotation={rotationEuler(frame.joints[elbowId])}
       >
         <SelectablePart
           jointId={elbowId}
@@ -127,8 +130,8 @@ function Arm({
             <sphereGeometry args={[0.12, 18, 18]} />
             <meshStandardMaterial color="#c9765c" roughness={0.7} />
           </mesh>
-          <Limb length={0.58} radius={0.09} />
-          <group ref={jointRefs[wristId]} position={[0, -0.62, 0]}>
+          <Limb length={arm.lower - 0.04} radius={0.09} />
+          <group ref={jointRefs[wristId]} position={[0, -arm.lower, 0]}>
             <mesh castShadow>
               <sphereGeometry args={[0.11, 18, 18]} />
               <meshStandardMaterial color="#e1aa8e" roughness={0.75} />
@@ -159,18 +162,22 @@ function Leg({
   const x = side === "left" ? -0.2 : 0.2;
 
   return (
-    <group ref={jointRefs[hipId]} position={[x, 0.02, 0]} rotation={radians(frame.joints[hipId])}>
+    <group
+      ref={jointRefs[hipId]}
+      position={[x, 0.02, 0]}
+      rotation={rotationEuler(frame.joints[hipId])}
+    >
       <SelectablePart jointId={hipId} selectedJoint={selectedJoint} onSelectJoint={onSelectJoint}>
         <mesh castShadow>
           <sphereGeometry args={[0.15, 18, 18]} />
           <meshStandardMaterial color="#b96754" roughness={0.74} />
         </mesh>
-        <Limb length={0.82} radius={0.13} />
+        <Limb length={leg.upper} radius={0.13} />
       </SelectablePart>
       <group
         ref={jointRefs[kneeId]}
-        position={[0, -0.82, 0]}
-        rotation={radians(frame.joints[kneeId])}
+        position={[0, -leg.upper, 0]}
+        rotation={rotationEuler(frame.joints[kneeId])}
       >
         <SelectablePart
           jointId={kneeId}
@@ -181,8 +188,8 @@ function Leg({
             <sphereGeometry args={[0.135, 18, 18]} />
             <meshStandardMaterial color="#c9765c" roughness={0.72} />
           </mesh>
-          <Limb length={0.76} radius={0.105} />
-          <group ref={jointRefs[ankleId]} position={[0, -0.76, 0]}>
+          <Limb length={leg.lower} radius={0.105} />
+          <group ref={jointRefs[ankleId]} position={[0, -leg.lower, 0]}>
             <mesh position={[0, -0.03, 0.08]} castShadow>
               <boxGeometry args={[0.2, 0.13, 0.42]} />
               <meshStandardMaterial color="#d49a7e" roughness={0.8} />
@@ -199,20 +206,22 @@ function ArticulatedMannequin({
   selectedJoint,
   onSelectJoint,
   onPoseProjected,
-}: Omit<MannequinViewportProps, "onCanvasReady">) {
-  const jointObjects = useRef<CanonicalJointObjects>({});
+  layer,
+}: Pick<MannequinViewportProps, "frame" | "selectedJoint" | "onSelectJoint" | "onPoseProjected"> & {
+  layer: HandleLayer;
+}) {
   const jointRefs = useMemo(
     () =>
       Object.fromEntries(
         canonicalJointIds.map((jointId) => [
           jointId,
           (joint: Object3D | null) => {
-            if (joint) jointObjects.current[jointId] = joint;
-            else delete jointObjects.current[jointId];
+            if (joint) layer.objects[jointId] = joint;
+            else delete layer.objects[jointId];
           },
         ]),
       ) as JointRefCallbacks,
-    [],
+    [layer],
   );
 
   return (
@@ -223,7 +232,7 @@ function ArticulatedMannequin({
           <meshStandardMaterial color="#b96754" roughness={0.75} />
         </mesh>
 
-        <group position={[0, 0.08, 0]} rotation={radians(frame.joints.torso)}>
+        <group position={[0, 0.08, 0]} rotation={rotationEuler(frame.joints.torso)}>
           <SelectablePart
             jointId="torso"
             selectedJoint={selectedJoint}
@@ -250,7 +259,7 @@ function ArticulatedMannequin({
             jointRefs={jointRefs}
           />
 
-          <group position={[0, 0.96, 0]} rotation={radians(frame.joints.neck)}>
+          <group position={[0, 0.96, 0]} rotation={rotationEuler(frame.joints.neck)}>
             <SelectablePart
               jointId="neck"
               selectedJoint={selectedJoint}
@@ -285,25 +294,24 @@ function ArticulatedMannequin({
           jointRefs={jointRefs}
         />
       </group>
-      <PoseProjectionReporter
-        jointObjects={jointObjects.current}
-        onPoseProjected={onPoseProjected}
-      />
+      <PoseProjectionReporter layer={layer} onPoseProjected={onPoseProjected} />
     </>
   );
 }
 
 function PoseProjectionReporter({
-  jointObjects,
+  layer,
   onPoseProjected,
 }: {
-  jointObjects: CanonicalJointObjects;
+  layer: HandleLayer;
   onPoseProjected: (pose: CanonicalPose2D) => void;
 }) {
   const gate = useRef(new PoseProjectionGate());
 
   useFrame(({ camera, size }) => {
+    const jointObjects = layer.objects;
     if (!hasAllCanonicalJoints(jointObjects)) return;
+    projectHandles(layer, camera, size.width, size.height);
     const pose = projectCanonicalPose(jointObjects, camera, size.width / size.height);
     const timestampMs = performance.now();
     if (gate.current.shouldEmit(pose, timestampMs)) onPoseProjected(pose);
@@ -312,48 +320,40 @@ function PoseProjectionReporter({
   return null;
 }
 
-function CameraDirector({
-  view,
-  reducedMotion,
-  onManualOrbit,
-}: {
-  view: CameraView;
-  reducedMotion: boolean;
-  onManualOrbit: () => void;
-}) {
-  const { camera, invalidate } = useThree();
-
-  useEffect(() => {
-    if (view === "free") return;
-    camera.position.set(...cameraViews[view].position);
-    camera.lookAt(...CAMERA_TARGET);
-    camera.updateMatrixWorld();
-    invalidate();
-  }, [camera, invalidate, view]);
-
-  return (
-    <OrbitControls
-      makeDefault
-      target={CAMERA_TARGET}
-      enableDamping={!reducedMotion}
-      onStart={onManualOrbit}
-    />
-  );
-}
-
 export function MannequinViewport({
   frame,
   selectedJoint,
   onSelectJoint,
   onCanvasReady,
   onPoseProjected,
+  dragActions,
+  initialCamera,
+  onCameraChange,
 }: MannequinViewportProps) {
   const reducedMotion = useReducedMotion();
-  const [cameraView, setCameraView] = useState<CameraView>("three-quarter");
+  const [layer] = useState<HandleLayer>(() => ({ objects: {}, buttons: {} }));
+  const controls = useRef<ComponentRef<typeof OrbitControls>>(null);
+  const orbiting = useRef(false);
+  const [cameraView, setCameraView] = useState<CameraView>(initialCamera?.view ?? "three-quarter");
   const cameraViewIndex = cameraView === "front" ? 0 : cameraView === "side" ? 2 : 1;
 
   const selectCameraView = (view: NamedCameraView) => {
+    const orbit = controls.current;
+    if (!orbit) return;
+    orbiting.current = false;
+    // Flush any remaining damping before resetting both the orbit center and position.
+    orbit.enableDamping = false;
+    orbit.update();
+    orbit.enableDamping = !reducedMotion;
+    orbit.target.set(...CAMERA_TARGET);
+    orbit.object.position.set(...cameraViews[view].position);
+    orbit.update();
     setCameraView(view);
+    onCameraChange({
+      view,
+      position: orbit.object.position.toArray(),
+      target: orbit.target.toArray(),
+    });
   };
 
   return (
@@ -362,7 +362,10 @@ export function MannequinViewport({
         Interactive 3D mannequin studio
       </h2>
       <Canvas
-        camera={{ position: [4, 2.8, 5.5], fov: 38 }}
+        camera={{
+          position: initialCamera?.position ?? [...cameraViews["three-quarter"].position],
+          fov: 38,
+        }}
         shadows="basic"
         dpr={[1, 1.5]}
         gl={{ preserveDrawingBuffer: true }}
@@ -374,6 +377,7 @@ export function MannequinViewport({
         <directionalLight position={[3, 5, 4]} color="#ffd0b3" intensity={3.2} castShadow />
         <pointLight position={[-3, 2.5, 2]} color="#7775ff" intensity={18} distance={8} />
         <ArticulatedMannequin
+          layer={layer}
           frame={frame}
           selectedJoint={selectedJoint}
           onSelectJoint={onSelectJoint}
@@ -384,12 +388,38 @@ export function MannequinViewport({
           <meshStandardMaterial color="#29252f" roughness={0.96} />
         </mesh>
         <gridHelper args={[10, 10, "#5c5551", "#373231"]} position={[0, -0.66, 0]} />
-        <CameraDirector
-          view={cameraView}
-          reducedMotion={reducedMotion}
-          onManualOrbit={() => setCameraView("free")}
+        <OrbitControls
+          ref={controls}
+          makeDefault
+          target={initialCamera?.target ?? CAMERA_TARGET}
+          enableDamping={!reducedMotion}
+          onStart={() => {
+            orbiting.current = true;
+          }}
+          onChange={() => {
+            const orbit = controls.current;
+            if (!orbit || !orbiting.current) return;
+            setCameraView("free");
+            onCameraChange({
+              view: "free",
+              position: orbit.object.position.toArray(),
+              target: orbit.target.toArray(),
+            });
+          }}
         />
       </Canvas>
+      <div className="limb-handles">
+        {limbIds.map((id) => (
+          <LimbHandle
+            key={id}
+            id={id}
+            frame={frame}
+            layer={layer}
+            actions={dragActions}
+            onSelectJoint={onSelectJoint}
+          />
+        ))}
+      </div>
       <div className="viewport-topbar">
         <div
           className="camera-views"
@@ -416,7 +446,9 @@ export function MannequinViewport({
           {cameraView === "free" ? "Free orbit" : `${cameraViews[cameraView].label} view`}
         </span>
       </div>
-      <p className="viewport-hint">Drag to orbit · Scroll to zoom · Select a joint to edit</p>
+      <p className="viewport-hint">
+        Drag hands or feet to pose · Drag background to orbit · Scroll to zoom
+      </p>
     </section>
   );
 }
