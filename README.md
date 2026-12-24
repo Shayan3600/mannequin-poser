@@ -27,15 +27,15 @@ Vite will print the local development URL. Use `Ctrl+C` to stop the server.
 
 ## Commands
 
-| Command | Purpose |
-| --- | --- |
-| `npm run dev` | Start the local development server |
-| `npm run format` | Verify formatting |
-| `npm run lint` | Run static lint rules |
-| `npm run typecheck` | Run strict TypeScript checks |
-| `npm test` | Run the test suite once |
-| `npm run build` | Build the production bundle |
-| `npm run check` | Run every local quality gate |
+| Command             | Purpose                            |
+| ------------------- | ---------------------------------- |
+| `npm run dev`       | Start the local development server |
+| `npm run format`    | Verify formatting                  |
+| `npm run lint`      | Run static lint rules              |
+| `npm run typecheck` | Run strict TypeScript checks       |
+| `npm test`          | Run the test suite once            |
+| `npm run build`     | Build the production bundle        |
+| `npm run check`     | Run every local quality gate       |
 
 ## Project structure
 
