@@ -4,9 +4,20 @@ A creative 3D figure studio for shaping poses, composing cameras, and exploring 
 
 ## Status
 
-This repository contains an early interaction prototype and the product foundation. The current UI includes an accessible studio shell, a lightweight procedural 3D mannequin that can be orbited, pose-preset selection, and illustrative inspiration cards. Pose manipulation, image search, saving, and export are not implemented yet.
+This repository contains a functional local-first MVP with a production-shaped reference-search
+boundary. The UI includes an articulated procedural mannequin, pose presets, accessible joint
+controls, undo/redo, local project saving, PNG export, private in-tab image import, reference
+pinning, Openverse search, and an optional server-only Pexels adapter. A versioned 2D pose matcher
+now projects the live mannequin view, extracts landmarks from private images in a reusable browser
+worker, and ranks those images with aspect-correct direct and mirrored pose scores. The refreshed
+quiet-atelier interface adds gesture previews, named camera views, focus mode, match meters, tactile
+surfaces, and reduced-motion-aware interaction feedback while keeping the 3D stage dominant.
 
-See [PRODUCT_CONCEPT.md](PRODUCT_CONCEPT.md) for the product vision and phased roadmap.
+See [PRODUCT_CONCEPT.md](PRODUCT_CONCEPT.md) for the product vision,
+[docs/IMAGE_SOURCING.md](docs/IMAGE_SOURCING.md) for the researched image-provider strategy, and
+[docs/ART_DIRECTION.md](docs/ART_DIRECTION.md) for the interface and motion rationale. The complete
+model walkthrough, local instructions, and deployment matrix are in
+[docs/HOSTING.md](docs/HOSTING.md).
 
 ## Prerequisites
 
@@ -18,18 +29,47 @@ The repository includes `.nvmrc` and `.node-version` files for compatible versio
 
 ## Quick start
 
-```bash
+```powershell
 npm install
+npm run dev:api
+```
+
+In a second terminal:
+
+```powershell
 npm run dev
 ```
 
-Vite will print the local development URL. Use `Ctrl+C` to stop the server.
+Vite will print the local development URL. The API runs at `http://127.0.0.1:8787`. If the API is
+not running, the browser deliberately falls back to direct Openverse search.
+
+`npm run dev` and `npm run build` first verify and prepare the pinned MediaPipe runtime and Full
+Pose Landmarker model from checksum-verified inputs. The first local analysis in a tab lazily
+loads about 20.5 MiB of uncompressed model and module-WASM assets from the app's own origin; merely
+importing an image does not start inference.
+
+Pexels is optional. Copy `.env.example` to `.env`, add a key obtained from Pexels, and restart the
+API. The key stays on the server and must never use a `VITE_*` variable.
+
+### Try pose matching
+
+Import a JPEG, PNG, or WebP under Inspiration, then select **Analyze local poses**. MediaPipe runs in
+a browser worker, maps the first detected person to the app's canonical skeleton, and compares that
+geometry with the mannequin's current camera projection. The image stays in the active browser tab;
+moving the mannequin or camera re-scores it without rerunning inference.
+
+For the simplest hosted version, publish `dist` as a static site. It retains local pose analysis and
+uses direct Openverse fallback, but the optional Pexels adapter requires the Node API. See the
+[hosting guide](docs/HOSTING.md) for exact requirements and production options.
 
 ## Commands
 
 | Command | Purpose |
 | --- | --- |
 | `npm run dev` | Start the local development server |
+| `npm run dev:api` | Start the reference API with file watching |
+| `npm run start:api` | Start the reference API without file watching |
+| `npm run prepare:mediapipe` | Verify and stage the pinned model and WASM assets |
 | `npm run format` | Verify formatting |
 | `npm run lint` | Run static lint rules |
 | `npm run typecheck` | Run strict TypeScript checks |
@@ -42,9 +82,14 @@ Vite will print the local development URL. Use `Ctrl+C` to stop the server.
 ```text
 src/
   app/                       Application entry and integration tests
-  features/studio/           Studio UI, prototype scene, and feature data
+  features/inspiration/      Reference client, direct fallback, and cards
+  features/pose-analysis/    Local MediaPipe worker, client, landmark mapping, and protocol
+  features/pose-matching/    Versioned canonical pose descriptors and scoring
+  features/studio/           Studio UI, pose model, scene, and local services
   styles/                    Shared visual tokens and global styles
   test/                      Test environment setup
+server/                      HTTP API and server-only provider adapters
+shared/                      Browser/server reference contracts and query policy
 .github/                     CI, dependency updates, and collaboration templates
 docs/                        Architecture and GitHub setup guidance
 tasks/                       Local planning and review notes
@@ -54,9 +99,13 @@ The application is organized by product feature. Add code to the nearest feature
 
 ## Product invariants
 
-- Saved poses will carry an explicit schema version.
+- Saved poses carry an explicit schema version.
 - Image source, creator, license, and usage restrictions stay attached to every reference.
 - User-uploaded references are private by default.
+- Private image pixels and pose descriptors stay in the active browser tab and are never sent to
+  the reference API.
+- Provider credentials never enter browser bundles.
+- Every provider fallback is visible to the user rather than silently changing sources.
 - Accessibility includes keyboard and non-drag alternatives, not only visual contrast.
 - Unimplemented prototype controls must be labeled or disabled rather than presented as working.
 

@@ -1,0 +1,156 @@
+import { describe, expect, it, vi } from "vitest";
+import type { ReferenceImage } from "../shared/referenceContract.ts";
+import { createApiHandler } from "./app.ts";
+import type { ServerConfig } from "./config.ts";
+import { ProviderRequestError, type ReferenceProviderAdapter } from "./providers/providerTypes.ts";
+
+const reference = (source: "openverse" | "pexels"): ReferenceImage => ({
+  id: `${source}-1`,
+  title: "Reference",
+  alt: "Pose reference",
+  thumbnailUrl: "https://images.example.com/thumb.jpg",
+  imageUrl: "https://images.example.com/image.jpg",
+  landingUrl: "https://example.com/reference",
+  creator: "Creator",
+  creatorUrl: null,
+  licenseName: source === "pexels" ? "Pexels License" : "CC0",
+  licenseUrl: null,
+  attribution: "Creator",
+  source,
+  matchReason: "Keyword match",
+});
+
+function adapter(
+  id: "openverse" | "pexels",
+  configured: boolean,
+  search = vi.fn(async () => ({ references: [reference(id)], rateLimit: null })),
+): ReferenceProviderAdapter {
+  return { id, configured, search };
+}
+
+const config: ServerConfig = {
+  host: "127.0.0.1",
+  port: 8787,
+  pexelsApiKey: null,
+  providerTimeoutMs: 100,
+  allowedOrigins: new Set(["http://localhost:5173"]),
+};
+
+function searchUrl(provider = "auto", breadth = "50", query = "seated portrait") {
+  const url = new URL("http://localhost/api/references/search");
+  url.searchParams.set("q", query);
+  url.searchParams.set("breadth", breadth);
+  url.searchParams.set("poseLabel", "Seated");
+  url.searchParams.set("provider", provider);
+  return url;
+}
+
+describe("reference API", () => {
+  it("uses Pexels for automatic search when it is configured", async () => {
+    const openverse = adapter("openverse", true);
+    const pexels = adapter("pexels", true);
+    const response = await createApiHandler(config, { openverse, pexels })(
+      new Request(searchUrl()),
+    );
+    const payload = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(payload).toMatchObject({
+      requestedProvider: "auto",
+      servedBy: "pexels",
+      fallback: null,
+    });
+    expect(pexels.search).toHaveBeenCalledOnce();
+    expect(openverse.search).not.toHaveBeenCalled();
+  });
+
+  it("reports the unconfigured fallback without exposing credentials", async () => {
+    const openverse = adapter("openverse", true);
+    const pexels = adapter("pexels", false);
+    const response = await createApiHandler(config, { openverse, pexels })(
+      new Request(searchUrl()),
+    );
+    const payload = await response.json();
+
+    expect(payload).toMatchObject({
+      servedBy: "openverse",
+      fallback: { from: "pexels", to: "openverse", reason: "unconfigured" },
+      providers: { pexels: { status: "unconfigured" } },
+    });
+    expect(JSON.stringify(payload)).not.toContain("API_KEY");
+  });
+
+  it("falls back once when Pexels is rate limited", async () => {
+    const openverse = adapter("openverse", true);
+    const pexelsSearch = vi.fn(async () => {
+      throw new ProviderRequestError("rate-limited", "rate limit");
+    });
+    const response = await createApiHandler(config, {
+      openverse,
+      pexels: adapter("pexels", true, pexelsSearch),
+    })(new Request(searchUrl("pexels")));
+
+    expect(await response.json()).toMatchObject({
+      requestedProvider: "pexels",
+      servedBy: "openverse",
+      fallback: { reason: "rate-limited" },
+    });
+    expect(openverse.search).toHaveBeenCalledOnce();
+    expect(pexelsSearch).toHaveBeenCalledOnce();
+  });
+
+  it("never invokes Pexels for an explicit Openverse request", async () => {
+    const openverse = adapter("openverse", true);
+    const pexels = adapter("pexels", true);
+    await createApiHandler(config, { openverse, pexels })(new Request(searchUrl("openverse")));
+
+    expect(openverse.search).toHaveBeenCalledOnce();
+    expect(pexels.search).not.toHaveBeenCalled();
+  });
+
+  it("rejects invalid inputs before invoking a provider", async () => {
+    const openverse = adapter("openverse", true);
+    const pexels = adapter("pexels", true);
+    const response = await createApiHandler(config, { openverse, pexels })(
+      new Request(searchUrl("unknown", "120")),
+    );
+
+    expect(response.status).toBe(400);
+    expect(openverse.search).not.toHaveBeenCalled();
+    expect(pexels.search).not.toHaveBeenCalled();
+  });
+
+  it("returns a bounded service error when both providers fail", async () => {
+    const fail = () =>
+      vi.fn(async () => {
+        throw new ProviderRequestError("provider-error", "upstream details");
+      });
+    const response = await createApiHandler(config, {
+      openverse: adapter("openverse", true, fail()),
+      pexels: adapter("pexels", true, fail()),
+    })(new Request(searchUrl()));
+
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({
+      error: "Reference providers are temporarily unavailable.",
+    });
+  });
+
+  it("allows configured local origins and rejects unknown origins", async () => {
+    const providers = {
+      openverse: adapter("openverse", true),
+      pexels: adapter("pexels", false),
+    };
+    const allowed = await createApiHandler(
+      config,
+      providers,
+    )(new Request("http://localhost/api/health", { headers: { Origin: "http://localhost:5173" } }));
+    const rejected = await createApiHandler(
+      config,
+      providers,
+    )(new Request("http://localhost/api/health", { headers: { Origin: "https://unknown.test" } }));
+
+    expect(allowed.headers.get("Access-Control-Allow-Origin")).toBe("http://localhost:5173");
+    expect(rejected.status).toBe(403);
+  });
+});
