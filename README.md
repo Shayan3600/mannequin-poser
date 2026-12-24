@@ -114,5 +114,4 @@ The application is organized by product feature. Add code to the nearest feature
 Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. Report vulnerabilities through the private process in [SECURITY.md](SECURITY.md), not a public issue.
 
 ## License
-
-No open-source license has been selected. All rights are reserved until the repository owner chooses and adds a license.
+MIT
