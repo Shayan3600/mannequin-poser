@@ -15,7 +15,15 @@ export async function downloadReferenceForPoseAnalysis(
   const timeout = setTimeout(abort, REMOTE_IMAGE_TIMEOUT_MS);
 
   try {
-    const response = await fetch(reference.thumbnailUrl, {
+    // The Met's first redirect lacks CORS headers. The final image host allows pixel access.
+    const thumbnail =
+      reference.source === "met"
+        ? reference.thumbnailUrl.replace(
+            "https://images.metmuseum.org/",
+            "https://images2.metmuseum.org/",
+          )
+        : reference.thumbnailUrl;
+    const response = await fetch(thumbnail, {
       credentials: "omit",
       mode: "cors",
       referrerPolicy: "no-referrer",

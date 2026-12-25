@@ -27,8 +27,8 @@ function parseSearch(url: URL) {
   if (!Number.isInteger(breadth) || breadth < 0 || breadth > 100) {
     return { error: "Breadth must be an integer from 0 to 100." };
   }
-  if (!(["auto", "openverse", "pexels"] as string[]).includes(provider)) {
-    return { error: "Provider must be auto, openverse, or pexels." };
+  if (!(["auto", "openverse", "pexels", "met"] as string[]).includes(provider)) {
+    return { error: "Provider must be auto, openverse, met, or pexels." };
   }
 
   return { query, poseLabel, breadth, provider: provider as ProviderPreference };

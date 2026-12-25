@@ -1,3 +1,4 @@
+import { searchMet } from "../../../shared/metSearch";
 import { mergeReferenceBatches, REFERENCE_POOL_SIZE } from "../../../shared/referenceQuery";
 import { searchOpenverse } from "./openverseClient";
 import type {
@@ -35,8 +36,8 @@ function isSearchResponse(value: unknown): value is ReferenceSearchResponse {
   const candidate = value as ReferenceSearchResponse;
   return (
     Array.isArray(candidate.references) &&
-    ["openverse", "pexels", "wikimedia"].includes(candidate.servedBy) &&
-    ["auto", "openverse", "pexels"].includes(candidate.requestedProvider)
+    ["openverse", "pexels", "wikimedia", "met"].includes(candidate.servedBy) &&
+    ["auto", "openverse", "pexels", "met"].includes(candidate.requestedProvider)
   );
 }
 
@@ -112,6 +113,27 @@ export async function searchReferences(
       error instanceof ReferenceApiUnavailableError ||
       error instanceof TypeError
     ) {
+      if (provider === "met") {
+        // Static hosts lack a reference API. Never send a Met-only query to other sources.
+        if (error instanceof ReferenceApiError && error.status === 503) throw error;
+        const timeout = AbortSignal.timeout(12_000);
+        const references = await searchMet(
+          query,
+          signal ? AbortSignal.any([signal, timeout]) : timeout,
+        );
+        return {
+          references,
+          requestedProvider: "met",
+          servedBy: "met",
+          rateLimit: null,
+          fallback: { from: "backend", to: "met", reason: "backend-unavailable" },
+          providers: {
+            met: { status: "available" },
+            openverse: { status: "degraded" },
+            pexels: { status: "degraded" },
+          },
+        };
+      }
       let references: ReferenceSearchResponse["references"];
       let servedBy: "openverse" | "wikimedia" = "openverse";
       try {
@@ -129,6 +151,7 @@ export async function searchReferences(
           rateLimit: null,
           fallback: { from: "backend", to: servedBy, reason: "backend-unavailable" },
           providers: {
+            met: { status: "degraded" },
             openverse: { status: "degraded" },
             pexels: { status: "degraded" },
           },
@@ -167,6 +190,8 @@ async function supplementAutomaticSearch(
 }
 
 export function describeSearchResponse(response: ReferenceSearchResponse) {
+  if (response.servedBy === "met")
+    return `The Met · ${response.references.length} open-access works from live search`;
   const remaining = response.rateLimit?.remaining;
   const rateSummary =
     response.servedBy === "pexels" && remaining !== null && remaining !== undefined

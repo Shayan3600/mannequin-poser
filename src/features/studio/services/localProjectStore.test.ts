@@ -94,6 +94,7 @@ describe("localProjectStore", () => {
         reference("pexels"),
         reference("wikimedia"),
         reference("open-images"),
+        reference("met"),
         reference("local"),
       ],
     });
@@ -105,6 +106,7 @@ describe("localProjectStore", () => {
       "pexels",
       "wikimedia",
       "open-images",
+      "met",
     ]);
   });
 

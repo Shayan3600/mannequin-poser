@@ -8,12 +8,14 @@ import { ProviderRequestError, type ReferenceProviderAdapter } from "./providers
 export interface ReferenceProviders {
   openverse: ReferenceProviderAdapter;
   pexels: ReferenceProviderAdapter;
+  met?: ReferenceProviderAdapter;
 }
 
 export function describeProviders(providers: ReferenceProviders): ProviderAvailabilityResponse {
   return {
     providers: {
       openverse: { status: "available" },
+      met: { status: providers.met ? "available" : "unconfigured" },
       pexels: { status: providers.pexels.configured ? "available" : "unconfigured" },
     },
   };
@@ -24,13 +26,15 @@ export async function searchReferences(
   input: { query: string; breadth: number; poseLabel: string; provider: ProviderPreference },
 ): Promise<ReferenceSearchResponse> {
   const availability = describeProviders(providers);
-  if (input.provider === "openverse") {
-    const result = await providers.openverse.search(input);
+  if (input.provider === "openverse" || input.provider === "met") {
+    const provider = providers[input.provider];
+    if (!provider) throw new ProviderRequestError("provider-error", "Provider unavailable.");
+    const result = await provider.search(input);
     return {
       ...availability,
       ...result,
       requestedProvider: input.provider,
-      servedBy: "openverse",
+      servedBy: input.provider,
       fallback: null,
     };
   }

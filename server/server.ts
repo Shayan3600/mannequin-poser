@@ -1,4 +1,5 @@
 import { createServer } from "node:http";
+import { searchMet } from "../shared/metSearch.ts";
 import { createApiHandler } from "./app.ts";
 import { loadServerConfig } from "./config.ts";
 import { createOpenverseProvider } from "./providers/openverseProvider.ts";
@@ -6,6 +7,14 @@ import { createPexelsProvider } from "./providers/pexelsProvider.ts";
 
 const config = loadServerConfig();
 const handleApiRequest = createApiHandler(config, {
+  met: {
+    id: "met",
+    configured: true,
+    search: async ({ query }) => ({
+      references: await searchMet(query, AbortSignal.timeout(config.providerTimeoutMs)),
+      rateLimit: null,
+    }),
+  },
   openverse: createOpenverseProvider(config.providerTimeoutMs),
   pexels: createPexelsProvider(config.pexelsApiKey, config.providerTimeoutMs),
 });

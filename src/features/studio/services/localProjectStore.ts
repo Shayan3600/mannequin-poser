@@ -87,9 +87,14 @@ function isReferenceImage(value: unknown): value is ReferenceImage {
     typeof candidate.imageUrl === "string" &&
     typeof candidate.creator === "string" &&
     typeof candidate.licenseName === "string" &&
+    (candidate.artwork === undefined ||
+      (typeof candidate.artwork?.objectName === "string" &&
+        typeof candidate.artwork.objectDate === "string" &&
+        typeof candidate.artwork.medium === "string")) &&
     (candidate.source === "openverse" ||
       candidate.source === "pexels" ||
       candidate.source === "wikimedia" ||
+      candidate.source === "met" ||
       candidate.source === "open-images")
   );
 }

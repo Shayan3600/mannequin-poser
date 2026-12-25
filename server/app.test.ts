@@ -46,6 +46,27 @@ function searchUrl(provider = "auto", breadth = "50", query = "seated portrait")
 }
 
 describe("reference API", () => {
+  it("routes a Met request only to The Met", async () => {
+    const met = {
+      id: "met",
+      configured: true,
+      search: vi.fn(async () => ({ references: [], rateLimit: null })),
+    } as const;
+    const openverse = adapter("openverse", true);
+    const pexels = adapter("pexels", true);
+    const response = await createApiHandler(config, { openverse, pexels, met })(
+      new Request(searchUrl("met")),
+    );
+    expect(await response.json()).toMatchObject({
+      servedBy: "met",
+      requestedProvider: "met",
+      fallback: null,
+    });
+    expect(met.search).toHaveBeenCalledOnce();
+    expect(openverse.search).not.toHaveBeenCalled();
+    expect(pexels.search).not.toHaveBeenCalled();
+  });
+
   it("uses Pexels for automatic search when it is configured", async () => {
     const openverse = adapter("openverse", true);
     const pexels = adapter("pexels", true);

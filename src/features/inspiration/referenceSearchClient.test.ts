@@ -16,6 +16,18 @@ const backendPayload = {
 };
 
 describe("referenceSearchClient", () => {
+  it("keeps explicit Met searches on The Met on a static host", async () => {
+    const request = vi
+      .fn()
+      .mockResolvedValueOnce(new Response("<html/>", { headers: { "content-type": "text/html" } }))
+      .mockResolvedValueOnce(Response.json({ total: 0, objectIDs: null }));
+    vi.stubGlobal("fetch", request);
+    const results = await searchReferences("Degas", 50, "Custom", "met");
+    expect(results.servedBy).toBe("met");
+    expect(String(request.mock.calls[1]?.[0])).toContain("collectionapi.metmuseum.org");
+    expect(request).toHaveBeenCalledTimes(2);
+  });
+
   it("uses a valid backend response without a direct provider request", async () => {
     const explicitPayload = { ...backendPayload, requestedProvider: "pexels" };
     const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => explicitPayload });
