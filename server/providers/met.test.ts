@@ -13,6 +13,26 @@ const work = {
 };
 
 describe("Met Open Access", () => {
+  it("screens miniature and fragmentary sculptures without dropping prints or recumbent statues", async () => {
+    const bronze = { ...work, objectName: "Statuette", medium: "Bronze" };
+    const records = [
+      { ...bronze, dimensions: "H. 6.5 × W. 2.8 × D. 5.6 cm" },
+      { ...bronze, dimensions: "9 x 8 x 6 in. (22.9 x 20.3 x 15.2 cm)" },
+      { ...bronze, dimensions: "12 × 84.2 cm" },
+      { ...bronze, title: "Fragment of a statue", dimensions: "H. 99 cm" },
+      { ...bronze, classification: "Drawings", dimensions: "H. 18 cm" },
+      bronze,
+    ];
+    const request = async (url: RequestInfo | URL) => {
+      const path = new URL(String(url)).pathname;
+      if (path.endsWith("/search"))
+        return Response.json({ objectIDs: records.map((_, i) => i + 1) });
+      const objectID = Number(path.split("/").pop());
+      return Response.json({ ...records[objectID - 1], objectID });
+    };
+    const results = await searchMet("figure", new AbortController().signal, request);
+    expect(results.map((r) => r.id)).toEqual(["met-3", "met-5"]);
+  });
   it("validates image rights, ids and hosts and preserves the original ranking", async () => {
     const records = [
       work,

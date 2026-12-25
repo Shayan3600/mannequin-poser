@@ -66,9 +66,9 @@ the figure with the [indexed photo library](docs/POSE_CATALOG.md). Move a limb o
 to update the matches. Editing the query switches to web search.
 
 Under **References → Image source**, choose **The Met · pose matches** and select **Match pose with
-The Met** to compare your view with 147 indexed artworks. Choose **The Met · live search** to
+The Met** to compare your view with 297 reviewed artworks. Choose **The Met · live search** to
 look up a subject or artist across the collection and scan the returned previews. Both modes
-support pins and link to the museum record. See the [1,500-work pilot](docs/MET_PILOT.md).
+support pins and link to the museum record. See the [1,500-work comparison](docs/MET_PILOT_V2.md).
 
 Import a JPEG, PNG, or WebP under Inspiration, then select **Analyze local poses**. MediaPipe runs in
 a browser worker, compares up to three detected people with the mannequin's current camera

@@ -87,7 +87,7 @@ describe("InspirationPanel", () => {
       poses: [[pose.coordinates, pose.visibility]],
     };
     const request = vi.fn(async (input: RequestInfo | URL) =>
-      String(input).endsWith("met-v1.json")
+      String(input).endsWith("met-v2.json")
         ? Response.json({
             schema: 1,
             descriptor: "pose-2d-v2",

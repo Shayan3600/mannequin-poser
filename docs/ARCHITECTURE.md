@@ -66,7 +66,7 @@ license, source link, and why it was suggested. The shared browser/server contra
 requested provider, the provider that actually served the result, fallback reason, availability,
 and rate-limit metadata when a provider supplies it.
 
-The [Met pilot](MET_PILOT.md) has two explicit modes. Indexed matching uses the same local
+The [Met pilot](MET_PILOT_V2.md) has two explicit modes. Indexed matching uses the same local
 ranking code as the photo catalog. Live queries use the Met adapter through the API or, on
 static hosts, directly from the browser. Both paths use the Met object ID as the pin key
 and the same metadata mapping. Met queries stay on that provider.

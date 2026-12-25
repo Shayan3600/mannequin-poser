@@ -1,7 +1,7 @@
 # Image sourcing and pose matching
 
 Automatic pose search uses the shipped [indexed photo library](POSE_CATALOG.md).
-[The Met](MET_PILOT.md) is available separately for indexed matching and live collection search.
+[The Met](MET_PILOT_V2.md) is available separately for indexed matching and live collection search.
 The provider
 search described below supplies edited text queries and explicit provider selections.
 
@@ -51,7 +51,7 @@ interface ReferenceImage {
   licenseName: string;
   licenseUrl: string | null;
   attribution: string;
-  source: "wikimedia" | "pexels" | "wikimedia" | "local";
+  source: "wikimedia" | "pexels" | "met" | "open-images" | "local";
   matchReason: string;
 }
 ```

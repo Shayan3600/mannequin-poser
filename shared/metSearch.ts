@@ -1,4 +1,5 @@
 import { metReference } from "./metReference.ts";
+import { excludedMetSculptures } from "./metSculptures.ts";
 import type { ReferenceImage } from "./referenceContract.ts";
 
 const endpoint = "https://collectionapi.metmuseum.org/public/collection/";
@@ -7,6 +8,33 @@ const maxResults = 18;
 
 // Share a start-rate ceiling between concurrent searches in this process.
 let nextRequest = 0;
+
+function unsuitableSculpture(id: number, work: Record<string, unknown>) {
+  if (excludedMetSculptures.has(id)) return true;
+  const kind = [work.classification, work.objectName].join(" ");
+  if (/print|drawing|painting|photograph|sketch|lithograph|etching|engraving/i.test(kind))
+    return false;
+  const material = [kind, work.medium].join(" ");
+  if (
+    !/sculpt|statu|figur(?:e|ine)|bronze|terra.?cotta|ceramic|porcelain|relief|cr.che|carving|doll|amulet|marble|pottery|wood|ivory|stone|faience|alabaster|copper alloy|metalwork/i.test(
+      material,
+    )
+  )
+    return false;
+  if (
+    /\b(amulet|doll|puppet|idol|fragmentary|fragment|mask|pendant|seal|toy|figurine|miniature|bust)\b/i.test(
+      [kind, work.title].join(" "),
+    )
+  )
+    return true;
+  // Use the longest dimension so a horizontal figure can qualify. Unknown
+  // measurements on unreviewed objects cannot establish usable scale.
+  const dimensions = String(work.dimensions ?? "");
+  const extents = Array.from(dimensions.matchAll(/([\d., ×xX/]+)\s*cm/gi))
+    .flatMap((match) => match[1]?.match(/\d+(?:\.\d+)?/g) ?? [])
+    .map(Number);
+  return Math.max(0, ...extents) < 25;
+}
 
 export async function searchMet(query: string, signal: AbortSignal, request = fetch) {
   async function read(path: string) {
@@ -48,7 +76,7 @@ export async function searchMet(query: string, signal: AbortSignal, request = fe
       const work = await read(`v1/objects/${id}`);
       if (work?.objectID !== id) continue;
       received++;
-      if (work.isPublicDomain !== true) continue;
+      if (work.isPublicDomain !== true || unsuitableSculpture(id, work)) continue;
       const reference = metReference({
         id: String(id),
         title: work.title,

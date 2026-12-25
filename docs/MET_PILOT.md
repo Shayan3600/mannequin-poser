@@ -1,4 +1,7 @@
-# The Met reference pilot
+# The Met reference pilot, original baseline
+
+The [current index and comparison](MET_PILOT_V2.md) reuse the same 1,500 museum IDs.
+The original index is archived as `docs/met-v1.json`.
 
 ## Using the two modes
 

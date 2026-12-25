@@ -12,7 +12,7 @@ import type { ReferenceImage } from "./referenceTypes";
 const LICENSE_URL = "https://creativecommons.org/licenses/by/2.0/";
 const OPEN_IMAGES_URL = "https://open-images-dataset.s3.amazonaws.com/test/";
 const CATALOG_PATH = `${import.meta.env.BASE_URL}reference-catalog/open-images-v1.json`;
-const MET_PATH = `${import.meta.env.BASE_URL}reference-catalog/met-v1.json`;
+const MET_PATH = `${import.meta.env.BASE_URL}reference-catalog/met-v2.json`;
 export const CATALOG_BROWSE_LIMIT = 72;
 export const MIN_CATALOG_SIZE = 1_200;
 
@@ -181,12 +181,47 @@ export async function loadPoseCatalog(signal: AbortSignal, source: CatalogSource
   return entries;
 }
 
+// Artworks have no depth estimates. Compare projected support as well as individual
+// joints. A folded shin can put the ankle near knee height even with an upright
+// torso. Paired averages also work for profiles with one occluded leg.
+function projectedStance(pose: PoseDescriptor) {
+  const pair = (id: "leftShoulder" | "leftKnee" | "leftAnkle", axis: 0 | 1) => {
+    const left = canonicalJointIds.indexOf(id);
+    const values = [left, left + 1].flatMap((i) =>
+      (pose.visibility[i] ?? 0) >= 0.4 ? [pose.coordinates[2 * i + axis] ?? 0] : [],
+    );
+    return values.length ? values.reduce((a, b) => a + b) / values.length : undefined;
+  };
+  const shoulder = pair("leftShoulder", 0);
+  const knee = pair("leftKnee", 1);
+  const ankle = pair("leftAnkle", 1);
+  return [
+    shoulder === undefined ? undefined : Math.abs(shoulder),
+    knee,
+    ankle,
+    ankle === undefined || knee === undefined ? undefined : ankle - knee,
+  ];
+}
+
+function stanceDistance(
+  a: ReturnType<typeof projectedStance>,
+  b: ReturnType<typeof projectedStance>,
+) {
+  return (
+    a.reduce<number>((sum, x, i) => {
+      const y = b[i];
+      return x === undefined || y === undefined ? sum : sum + Math.min(1, Math.abs(x - y));
+    }, 0) / a.length
+  );
+}
+
 export function rankCatalogReferences(
   entries: readonly CatalogReference[],
   query: PoseDescriptor,
   breadth = 50,
 ) {
   const angles = query.articulation;
+  const stance = projectedStance(query);
   const seatedQuery =
     angles &&
     [2, 3].every((index) => (angles[index] ?? 1) < 0.7) &&
@@ -196,7 +231,11 @@ export function rankCatalogReferences(
       const match = entry.descriptors.reduce<ReturnType<typeof scorePoseSimilarity> | undefined>(
         (best, pose) => {
           try {
-            const next = scorePoseSimilarity(query, pose);
+            let next = scorePoseSimilarity(query, pose);
+            if (entry.reference.source === "met" && !pose.articulation) {
+              const distance = next.distance + 0.65 * stanceDistance(stance, projectedStance(pose));
+              next = { ...next, distance, similarity: 1 / (1 + distance) };
+            }
             return !best || rankPoseMatch(next) > rankPoseMatch(best) ? next : best;
           } catch {
             return best;
