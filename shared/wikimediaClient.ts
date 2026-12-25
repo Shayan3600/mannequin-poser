@@ -100,8 +100,11 @@ function normalizeWikimediaPage(page: WikimediaPage, poseLabel: string): Referen
 }
 
 class CommonsSearchError extends Error {
-  constructor(readonly status: number) {
+  readonly status: number;
+
+  constructor(status: number) {
     super(`Wikimedia Commons search failed with status ${status}.`);
+    this.status = status;
   }
 }
 
