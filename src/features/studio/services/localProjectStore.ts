@@ -94,9 +94,9 @@ function isReferenceImage(value: unknown): value is ReferenceImage {
   );
 }
 
-export function loadProject(storage: Storage = window.localStorage): SavedProject | null {
+export function loadProject(storage?: Storage): SavedProject | null {
   try {
-    const raw = storage.getItem(STORAGE_KEY);
+    const raw = (storage ?? window.localStorage).getItem(STORAGE_KEY);
     if (!raw) return null;
     const value = JSON.parse(raw) as Partial<Omit<SavedProject, "pose"> & { pose: StoredPose }>;
     if (

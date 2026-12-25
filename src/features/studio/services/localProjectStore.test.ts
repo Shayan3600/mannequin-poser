@@ -1,5 +1,5 @@
 import { Quaternion } from "three";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { ReferenceImage } from "../../inspiration/referenceTypes";
 import { rotationEuler } from "../model/rigGeometry";
 import { leg } from "../model/stance";
@@ -111,5 +111,16 @@ describe("localProjectStore", () => {
   it("falls back safely when stored data is corrupt", () => {
     localStorage.setItem(STORAGE_KEY, "{not-json");
     expect(loadProject()).toBeNull();
+  });
+
+  it("opens an empty project when the browser blocks local storage", () => {
+    const getter = vi.spyOn(window, "localStorage", "get").mockImplementation(() => {
+      throw new DOMException("Storage disabled", "SecurityError");
+    });
+    try {
+      expect(loadProject()).toBeNull();
+    } finally {
+      getter.mockRestore();
+    }
   });
 });
