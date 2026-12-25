@@ -1,9 +1,10 @@
 import type { ReferenceImage } from "./referenceTypes";
 
 const sourceNames = {
+  met: "The Met",
   pexels: "Pexels",
   wikimedia: "Wikimedia Commons",
-  openverse: "Openverse",
+  archived: "original site",
   "open-images": "Flickr",
 };
 
@@ -42,6 +43,13 @@ export function ReferenceCard({ reference, pinned, onTogglePin }: ReferenceCardP
       </div>
       <div className="inspiration-copy">
         <h3>{reference.title}</h3>
+        {reference.artwork && (
+          <p className="artwork-details">
+            {[reference.artwork.objectName, reference.artwork.objectDate, reference.artwork.medium]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
+        )}
         <div className="match-feedback">
           <p className="match-reason">{reference.matchReason}</p>
           {poseScore === null ? null : (

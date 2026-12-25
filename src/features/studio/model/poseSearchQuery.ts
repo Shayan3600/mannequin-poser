@@ -1,4 +1,5 @@
 import type { PoseFrame } from "./poseTypes";
+import { ankleOffset, leg } from "./stance";
 
 export function describePoseForSearch(frame: PoseFrame) {
   const terms = ["full body person"];
@@ -10,7 +11,10 @@ export function describePoseForSearch(frame: PoseFrame) {
     (angle) => Math.abs(angle) > 50,
   ).length;
 
-  if (averageHipPitch < -55 || frame.rootHeight < -0.3) terms.push("seated");
+  // In a squat the hips flex deeply too, but the feet stay closer to the pelvis.
+  const feetAhead = (ankleOffset(frame, "left").z + ankleOffset(frame, "right").z) / 2;
+  if (averageHipPitch < -55 && feetAhead > leg.upper * 0.55) terms.push("seated");
+  else if (frame.rootHeight < -0.3) terms.push("crouching");
   if (raisedArms === 1) terms.push("one arm raised reaching");
   if (raisedArms === 2) terms.push("both arms raised");
   if (bentElbows > 0) terms.push("bent elbow");

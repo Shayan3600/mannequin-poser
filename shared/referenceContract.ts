@@ -1,6 +1,6 @@
-export type ReferenceProvider = "openverse" | "pexels";
-export type ReferenceSearchSource = ReferenceProvider | "wikimedia";
-export type ReferenceSource = ReferenceSearchSource | "open-images" | "local";
+export type ReferenceProvider = "wikimedia" | "pexels" | "met";
+export type ReferenceSearchSource = ReferenceProvider;
+export type ReferenceSource = ReferenceSearchSource | "open-images" | "local" | "archived";
 export type ProviderPreference = "auto" | ReferenceProvider;
 export type ProviderStatus = "available" | "unconfigured" | "degraded";
 export type FallbackReason =
@@ -24,6 +24,7 @@ export interface ReferenceImage {
   attribution: string;
   source: ReferenceSource;
   matchReason: string;
+  artwork?: { objectName: string; objectDate: string; medium: string };
 }
 
 export interface ProviderAvailability {
@@ -48,7 +49,7 @@ export interface ReferenceSearchResponse extends ProviderAvailabilityResponse {
   rateLimit: ProviderRateLimit | null;
   fallback: {
     from: "backend" | ReferenceProvider;
-    to: "openverse" | "wikimedia";
+    to: "wikimedia" | "met";
     reason: FallbackReason;
   } | null;
 }

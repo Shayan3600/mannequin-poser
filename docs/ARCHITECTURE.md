@@ -5,7 +5,7 @@
 The repository is a web-first, local-first MVP with a small stateless reference API. It has no
 router, account system, database, or global state dependency. The browser can pose and export a
 procedural mannequin, persist a versioned project in `localStorage`, import session-private images,
-and search normalized Openverse or Pexels results without receiving provider credentials.
+and search normalized Wikimedia Commons or Pexels results without receiving provider credentials.
 
 ## Frontend layers
 
@@ -23,7 +23,7 @@ App
     │   └── PNG export
     ├── Inspiration feature
     │   ├── Backend-first search client
-    │   ├── Direct Openverse resilience path
+    │   ├── Direct Wikimedia Commons resilience path
     │   └── Provenance-aware cards
     └── Pose-analysis feature
         ├── Live mannequin-to-camera projection
@@ -33,17 +33,31 @@ App
 Reference API
 ├── Input validation and CORS boundary
 ├── Provider selection and explicit fallback policy
-├── Openverse adapter
+├── Wikimedia Commons adapter
+├── Met Open Access search and object lookup
 └── Optional server-key Pexels adapter
 ```
 
-React owns application and history state. React Three Fiber owns scene rendering. The scene receives an immutable pose frame and sends only selection and canvas-ready events back to React. It does not own saved state.
+React owns application and history state. React Three Fiber renders the immutable pose frame and reports joint selection, drag previews, camera changes, projected landmarks and canvas readiness to React.
 
 ## Pose state
 
 `PoseDocument` is schema version 1 and records the mannequin version, project title, current preset, root height, local joint rotations, and update time. Joint limits are enforced in the reducer, not only in sliders. Slider preview changes share one baseline so a complete gesture becomes one undo step.
 
-The current procedural rig is intentionally small: torso, neck, shoulders, elbows, hips, and knees. Nested Three.js pivots make presets and joint controls truthful without introducing inverse kinematics prematurely.
+The torso, neck, shoulders and hips have three rotation controls. Elbows and knees act as hinges.
+Hand and foot drags keep the endpoint at its starting camera depth and solve a two-bone chain
+relative to the shoulder or hip. The solver and renderer share the limb lengths and rotation
+orders. The reducer commits both joint rotations as one undo step.
+
+The procedural-v2 rig stores foot locks alongside joint rotations and hip height. The stance
+solver derives each footprint from the leg transforms, limits hip travel to the reach of
+locked legs and solves the knees again as the hips move. The renderer levels grounded soles.
+The reach constraint limits torso tilt when an arm would pass through the floor. Loading a v1
+draft restores named presets from the current rig or converts custom hip rotations to the new order.
+
+Saved projects can include an optional camera position, target and view. Older drafts use the
+default three-quarter view. Pinned references get fresh scores when comparable pose data is
+available. Stored pins omit time-dependent scores.
 
 ## Inspiration boundary
 
@@ -52,9 +66,16 @@ license, source link, and why it was suggested. The shared browser/server contra
 requested provider, the provider that actually served the result, fallback reason, availability,
 and rate-limit metadata when a provider supplies it.
 
-The UI calls the API first. Automatic mode chooses Pexels when a server key is configured and
-Openverse otherwise. A Pexels timeout, rate limit, or provider failure falls back once to
-Openverse, with the reason shown in the UI. A transport-level API outage uses a direct Openverse
+The [Met pilot](MET_PILOT_V2.md) has two explicit modes. Indexed matching uses the same local
+ranking code as the photo catalog. Live queries use the Met adapter through the API or, on
+static hosts, directly from the browser. Both paths use the Met object ID as the pin key
+and the same metadata mapping. Met queries stay on that provider.
+
+Automatic mode with the suggested query ranks the [static pose catalog](POSE_CATALOG.md) locally.
+Custom queries, explicit providers and catalog load failures use web search through the API.
+For automatic web searches the API chooses Pexels when a server key is configured and
+Wikimedia Commons otherwise. A Pexels timeout, rate limit, or provider failure falls back once to
+Wikimedia Commons, with the reason shown in the UI. A transport-level API outage uses a direct Wikimedia Commons
 browser request so the credential-free workflow stays useful. Validation errors are not hidden by
 that fallback.
 
@@ -78,7 +99,7 @@ inference.
 Importing a private image creates only an in-tab object URL and queued record. An explicit Analyze
 action creates one reusable module worker, verifies and loads the self-hosted MediaPipe 1.0.1 WASM
 runtime and Full float16 model, decodes one image at a time into a transferred `ImageBitmap`, maps
-the first detected person's 33 landmarks into the canonical skeleton, and closes the bitmap in the
+the 33 landmarks of up to three people into canonical skeletons, and closes the bitmap in the
 worker. Direct and mirrored scores are compared and the best orientation is shown. Files, pixels,
 and descriptors are not sent to the reference API or written to browser storage.
 

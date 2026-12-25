@@ -1,0 +1,9 @@
+# Python 3.13. Install RTMLib separately with --no-deps to avoid a second cv2 package.
+numpy==2.5.5
+onnxruntime==1.32.0
+opencv-contrib-python==5.1.0.95
+Pillow==12.1.1
+requests==2.34.2
+tqdm==4.70.2
+PyYAML==6.0.5
+json-tricks==3.20.0

@@ -16,6 +16,42 @@ vi.mock("../features/studio/scene/MannequinViewport", () => ({
 }));
 
 describe("studio shell", () => {
+  it("plants a foot and undoes a crouch in one gesture", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    const lock = screen.getByRole("button", { name: "Lock left foot" });
+    await user.click(lock);
+    await user.click(screen.getByRole("button", { name: "Left knee" }));
+    expect(screen.getByRole("slider", { name: "Bend for Left knee" })).toBeDisabled();
+    const height = screen.getByRole("slider", { name: "Hip height" });
+    fireEvent.pointerDown(height);
+    fireEvent.change(height, { target: { value: "1400" } });
+    fireEvent.change(height, { target: { value: "1100" } });
+    fireEvent.pointerUp(height);
+    expect(height).toHaveValue("1100");
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    expect(height).toHaveValue("1680");
+    expect(lock).toHaveAttribute("aria-pressed", "true");
+    await user.click(lock);
+    expect(screen.getByRole("slider", { name: "Bend for Left knee" })).toBeEnabled();
+  });
+
+  it("saves a secondary axis and undoes a full joint reset", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    const swing = screen.getByRole("slider", { name: "Swing for Right shoulder" });
+    fireEvent.change(swing, { target: { value: "-45" } });
+    fireEvent.blur(swing);
+    await user.click(screen.getByRole("button", { name: "Reset joint" }));
+    expect(swing).toHaveValue("0");
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    expect(swing).toHaveValue("-45");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(
+      JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "{}").pose.frame.joints.rightShoulder,
+    ).toEqual([-45, 0, 0]);
+  });
+
   it("presents the core creative workspace", async () => {
     render(<App />);
 

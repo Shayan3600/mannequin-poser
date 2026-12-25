@@ -1,9 +1,9 @@
+import type { ReferenceImage } from "./referenceContract.ts";
 import {
   buildReferenceQueries,
   mergeReferenceBatches,
   REFERENCE_POOL_SIZE,
-} from "../../../shared/referenceQuery";
-import type { ReferenceImage } from "./referenceTypes";
+} from "./referenceQuery.ts";
 
 const WIKIMEDIA_SEARCH_URL = "https://commons.wikimedia.org/w/api.php";
 const COMMONS_PAGE_SIZE = 40;
@@ -100,8 +100,11 @@ function normalizeWikimediaPage(page: WikimediaPage, poseLabel: string): Referen
 }
 
 class CommonsSearchError extends Error {
-  constructor(readonly status: number) {
+  readonly status: number;
+
+  constructor(status: number) {
     super(`Wikimedia Commons search failed with status ${status}.`);
+    this.status = status;
   }
 }
 
@@ -125,7 +128,10 @@ async function searchCommonsPage(query: string, poseLabel: string, signal?: Abor
 
   const timeout = AbortSignal.timeout(5_000);
   const request: RequestInit = {
-    headers: { Accept: "application/json" },
+    headers: {
+      Accept: "application/json",
+      "Api-User-Agent": "MannequinPoser/1.0 (https://github.com/Shayan3600/mannequin-poser)",
+    },
     signal: signal ? AbortSignal.any([timeout, signal]) : timeout,
     credentials: "omit",
   };

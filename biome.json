@@ -7,6 +7,7 @@
       "!coverage",
       "!node_modules",
       "!.catalog-cache",
+      "!docs/met-v1.json",
       "!public/vendor/mediapipe",
       "!public/reference-catalog"
     ]

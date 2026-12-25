@@ -4,7 +4,7 @@ import { createApiHandler } from "./app.ts";
 import type { ServerConfig } from "./config.ts";
 import { ProviderRequestError, type ReferenceProviderAdapter } from "./providers/providerTypes.ts";
 
-const reference = (source: "openverse" | "pexels"): ReferenceImage => ({
+const reference = (source: "wikimedia" | "pexels"): ReferenceImage => ({
   id: `${source}-1`,
   title: "Reference",
   alt: "Pose reference",
@@ -21,7 +21,7 @@ const reference = (source: "openverse" | "pexels"): ReferenceImage => ({
 });
 
 function adapter(
-  id: "openverse" | "pexels",
+  id: "wikimedia" | "pexels",
   configured: boolean,
   search = vi.fn(async () => ({ references: [reference(id)], rateLimit: null })),
 ): ReferenceProviderAdapter {
@@ -46,10 +46,40 @@ function searchUrl(provider = "auto", breadth = "50", query = "seated portrait")
 }
 
 describe("reference API", () => {
-  it("uses Pexels for automatic search when it is configured", async () => {
-    const openverse = adapter("openverse", true);
+  it("rejects the retired provider without invoking another service", async () => {
+    const wikimedia = adapter("wikimedia", true);
+    const pexels = adapter("pexels", false);
+    const response = await createApiHandler(config, { wikimedia, pexels })(
+      new Request(searchUrl("openverse")),
+    );
+    expect(response.status).toBe(400);
+    expect(wikimedia.search).not.toHaveBeenCalled();
+  });
+  it("routes a Met request only to The Met", async () => {
+    const met = {
+      id: "met",
+      configured: true,
+      search: vi.fn(async () => ({ references: [], rateLimit: null })),
+    } as const;
+    const wikimedia = adapter("wikimedia", true);
     const pexels = adapter("pexels", true);
-    const response = await createApiHandler(config, { openverse, pexels })(
+    const response = await createApiHandler(config, { wikimedia, pexels, met })(
+      new Request(searchUrl("met")),
+    );
+    expect(await response.json()).toMatchObject({
+      servedBy: "met",
+      requestedProvider: "met",
+      fallback: null,
+    });
+    expect(met.search).toHaveBeenCalledOnce();
+    expect(wikimedia.search).not.toHaveBeenCalled();
+    expect(pexels.search).not.toHaveBeenCalled();
+  });
+
+  it("uses Pexels for automatic search when it is configured", async () => {
+    const wikimedia = adapter("wikimedia", true);
+    const pexels = adapter("pexels", true);
+    const response = await createApiHandler(config, { wikimedia, pexels })(
       new Request(searchUrl()),
     );
     const payload = await response.json();
@@ -61,62 +91,62 @@ describe("reference API", () => {
       fallback: null,
     });
     expect(pexels.search).toHaveBeenCalledOnce();
-    expect(openverse.search).not.toHaveBeenCalled();
+    expect(wikimedia.search).not.toHaveBeenCalled();
   });
 
   it("reports the unconfigured fallback without exposing credentials", async () => {
-    const openverse = adapter("openverse", true);
+    const wikimedia = adapter("wikimedia", true);
     const pexels = adapter("pexels", false);
-    const response = await createApiHandler(config, { openverse, pexels })(
+    const response = await createApiHandler(config, { wikimedia, pexels })(
       new Request(searchUrl()),
     );
     const payload = await response.json();
 
     expect(payload).toMatchObject({
-      servedBy: "openverse",
-      fallback: { from: "pexels", to: "openverse", reason: "unconfigured" },
+      servedBy: "wikimedia",
+      fallback: { from: "pexels", to: "wikimedia", reason: "unconfigured" },
       providers: { pexels: { status: "unconfigured" } },
     });
     expect(JSON.stringify(payload)).not.toContain("API_KEY");
   });
 
   it("falls back once when Pexels is rate limited", async () => {
-    const openverse = adapter("openverse", true);
+    const wikimedia = adapter("wikimedia", true);
     const pexelsSearch = vi.fn(async () => {
       throw new ProviderRequestError("rate-limited", "rate limit");
     });
     const response = await createApiHandler(config, {
-      openverse,
+      wikimedia,
       pexels: adapter("pexels", true, pexelsSearch),
     })(new Request(searchUrl("pexels")));
 
     expect(await response.json()).toMatchObject({
       requestedProvider: "pexels",
-      servedBy: "openverse",
+      servedBy: "wikimedia",
       fallback: { reason: "rate-limited" },
     });
-    expect(openverse.search).toHaveBeenCalledOnce();
+    expect(wikimedia.search).toHaveBeenCalledOnce();
     expect(pexelsSearch).toHaveBeenCalledOnce();
   });
 
-  it("never invokes Pexels for an explicit Openverse request", async () => {
-    const openverse = adapter("openverse", true);
+  it("never invokes Pexels for an explicit Wikimedia Commons request", async () => {
+    const wikimedia = adapter("wikimedia", true);
     const pexels = adapter("pexels", true);
-    await createApiHandler(config, { openverse, pexels })(new Request(searchUrl("openverse")));
+    await createApiHandler(config, { wikimedia, pexels })(new Request(searchUrl("wikimedia")));
 
-    expect(openverse.search).toHaveBeenCalledOnce();
+    expect(wikimedia.search).toHaveBeenCalledOnce();
     expect(pexels.search).not.toHaveBeenCalled();
   });
 
   it("rejects invalid inputs before invoking a provider", async () => {
-    const openverse = adapter("openverse", true);
+    const wikimedia = adapter("wikimedia", true);
     const pexels = adapter("pexels", true);
-    const response = await createApiHandler(config, { openverse, pexels })(
+    const response = await createApiHandler(config, { wikimedia, pexels })(
       new Request(searchUrl("unknown", "120")),
     );
 
     expect(response.status).toBe(400);
-    expect(openverse.search).not.toHaveBeenCalled();
+    expect(wikimedia.search).not.toHaveBeenCalled();
     expect(pexels.search).not.toHaveBeenCalled();
   });
 
@@ -126,7 +156,7 @@ describe("reference API", () => {
         throw new ProviderRequestError("provider-error", "upstream details");
       });
     const response = await createApiHandler(config, {
-      openverse: adapter("openverse", true, fail()),
+      wikimedia: adapter("wikimedia", true, fail()),
       pexels: adapter("pexels", true, fail()),
     })(new Request(searchUrl()));
 
@@ -138,7 +168,7 @@ describe("reference API", () => {
 
   it("allows configured local origins and rejects unknown origins", async () => {
     const providers = {
-      openverse: adapter("openverse", true),
+      wikimedia: adapter("wikimedia", true),
       pexels: adapter("pexels", false),
     };
     const allowed = await createApiHandler(

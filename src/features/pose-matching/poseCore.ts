@@ -202,7 +202,8 @@ export function scorePoseDescriptors(
     landmarkDistance * landmarkWeight +
     (limbDirectionDistance ?? 0) * LIMB_DIRECTION_WEIGHT +
     (bendDistance ?? 0) * BEND_DISTANCE_WEIGHT +
-    scoreWorldArticulation(first, second);
+    scoreWorldArticulation(first, second) +
+    overheadDistance(first, second);
   const coverage = unionJointCount === 0 ? 0 : comparedJoints / unionJointCount;
   const confidence = confidenceSum / comparedJoints;
 
@@ -393,8 +394,32 @@ function getPoseFeatures(descriptor: PoseDescriptor) {
   return features;
 }
 
+// Missing joints contribute no coordinate error. For an overhead gesture that
+// can put a missing arm ahead of a visible, slightly different reach.
+function overheadDistance(first: PoseDescriptor, second: PoseDescriptor) {
+  const a = getPoseFeatures(first);
+  const b = getPoseFeatures(second);
+  return (
+    0.32 * Math.max(Math.abs(a.leftReach - b.leftReach), Math.abs(a.rightReach - b.rightReach))
+  );
+}
+
 function computePoseFeatures(descriptor: PoseDescriptor) {
+  function reach(shoulder: CanonicalJointId, wrist: CanonicalJointId) {
+    const start = canonicalJointIds.indexOf(shoulder);
+    const end = canonicalJointIds.indexOf(wrist);
+    const confidence = Math.min(
+      getRequiredValue(descriptor.visibility, start),
+      getRequiredValue(descriptor.visibility, end),
+    );
+    if (confidence < MIN_RELIABLE_VISIBILITY) return 0;
+    const lift = -readBoneVector(descriptor, start, end).y;
+    // Ramp up from shoulder height to a clear overhead reach in torso units.
+    return clamp01((lift - 0.15) / 0.6) * clamp01(confidence / 0.75);
+  }
   return {
+    leftReach: reach("leftShoulder", "leftWrist"),
+    rightReach: reach("rightShoulder", "rightWrist"),
     bones: boneIndices.map(([start, end, weight]) => {
       const visibility = Math.min(
         getRequiredValue(descriptor.visibility, start),

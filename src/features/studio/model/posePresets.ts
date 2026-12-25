@@ -6,6 +6,7 @@ import {
   type PosePresetId,
   type Rotation,
 } from "./poseTypes";
+import { restOnFloor } from "./stance";
 
 export interface PosePreset {
   id: PosePresetId;
@@ -43,7 +44,7 @@ export const posePresets: PosePreset[] = [
         rightShoulder: [0, 0, 10],
         leftHip: [0, 0, -7],
         rightHip: [0, 0, 9],
-        rightKnee: [0, 0, -7],
+        rightKnee: [12, 0, 0],
       }),
     },
   },
@@ -57,8 +58,8 @@ export const posePresets: PosePreset[] = [
       joints: makeJoints({
         torso: [0, 0, 4],
         neck: [0, 0, -4],
-        leftShoulder: [0, 0, -18],
-        rightShoulder: [0, 0, 18],
+        leftShoulder: [-12, 100, -10],
+        rightShoulder: [-12, -100, 10],
         leftElbow: [0, 0, -62],
         rightElbow: [0, 0, 62],
         leftHip: [-78, 0, -7],
@@ -78,7 +79,7 @@ export const posePresets: PosePreset[] = [
       joints: makeJoints({
         torso: [0, 0, -12],
         neck: [0, 0, 8],
-        leftShoulder: [0, 0, -24],
+        leftShoulder: [8, 100, -18],
         leftElbow: [0, 0, -38],
         rightShoulder: [0, 0, 154],
         rightElbow: [0, 0, 18],
@@ -92,5 +93,5 @@ export const posePresets: PosePreset[] = [
 export function getPosePreset(id: PosePresetId) {
   const preset = posePresets.find((candidate) => candidate.id === id);
   if (!preset) throw new Error(`Unknown pose preset: ${id}`);
-  return { ...preset, frame: clonePoseFrame(preset.frame) };
+  return { ...preset, frame: restOnFloor(clonePoseFrame(preset.frame)) };
 }

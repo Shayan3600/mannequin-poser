@@ -39,7 +39,7 @@ function stubAvailability(pexelsStatus: "available" | "unconfigured" = "unconfig
       ok: true,
       json: async () => ({
         providers: {
-          openverse: { status: "available" },
+          wikimedia: { status: "available" },
           pexels: { status: pexelsStatus },
         },
       }),
@@ -65,6 +65,77 @@ function createMannequinPose(): CanonicalPose2D {
 }
 
 describe("InspirationPanel", () => {
+  it("matches the Met index locally and keeps live search separate", async () => {
+    const user = userEvent.setup();
+    const mannequinPose = createMannequinPose();
+    const pose = createPoseDescriptor({
+      ...mannequinPose,
+      joints: {
+        ...mannequinPose.joints,
+        leftWrist: { x: 0.3, y: 0.54, visibility: 1 },
+        leftAnkle: { x: 0.43, y: 0.95, visibility: 1 },
+      },
+    });
+    const row = {
+      id: "23",
+      title: "A seated figure",
+      creator: "Artist",
+      objectDate: "1840",
+      medium: "Ink",
+      thumbnailUrl: "https://images.metmuseum.org/CRDImages/dp/web-large/a.jpg",
+      imageUrl: "https://images.metmuseum.org/CRDImages/dp/original/a.jpg",
+      poses: [[pose.coordinates, pose.visibility]],
+    };
+    const request = vi.fn(async (input: RequestInfo | URL) =>
+      String(input).endsWith("met-v2.json")
+        ? Response.json({
+            schema: 1,
+            descriptor: "pose-2d-v2",
+            source: "met",
+            images: [row, row, { ...row, id: "24", imageUrl: "https://example.com/a.jpg" }],
+          })
+        : Response.json({
+            providers: {
+              wikimedia: { status: "available" },
+              pexels: { status: "unconfigured" },
+              met: { status: "available" },
+            },
+          }),
+    );
+    vi.stubGlobal("fetch", request);
+    const pin = vi.fn();
+    render(
+      <InspirationPanel
+        poseLabel="Seated"
+        searchQuery="seated portrait"
+        breadth={50}
+        breadthLabel="Balanced matches"
+        mannequinPose={mannequinPose}
+        pinnedReferences={[]}
+        onBreadthChange={vi.fn()}
+        onTogglePin={pin}
+      />,
+    );
+    const source = screen.getByLabelText("Image source");
+    await user.selectOptions(source, "met-index");
+    await user.click(screen.getByRole("button", { name: "Match pose with The Met" }));
+    expect(await screen.findByText("A seated figure")).toBeInTheDocument();
+    expect(screen.getAllByRole("article")).toHaveLength(1);
+    expect(screen.getByRole("link", { name: "View on The Met" })).toHaveAttribute(
+      "href",
+      "https://www.metmuseum.org/art/collection/search/23",
+    );
+    expect(screen.getByText(/1840 · Ink/)).toBeInTheDocument();
+    expect(poseAnalysisMocks.analyzeFile).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Pin" }));
+    expect(pin).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "met-23", source: "met", licenseName: "CC0" }),
+    );
+    await user.selectOptions(source, "met");
+    expect(screen.getByRole("searchbox")).toHaveValue("seated figure");
+    expect(screen.queryByRole("article")).toBeNull();
+  });
+
   it("keeps imported private references inside the local workflow", async () => {
     stubAvailability();
     const workerConstructor = vi.fn();
@@ -114,7 +185,7 @@ describe("InspirationPanel", () => {
     );
 
     expect(
-      await screen.findByText("Openverse is ready; add a server-side Pexels key to enable Pexels."),
+      await screen.findByText("The Met and Wikimedia Commons are available."),
     ).toBeInTheDocument();
     expect(screen.getByRole("option", { name: "Pexels — not configured" })).toBeDisabled();
   });
@@ -226,7 +297,7 @@ describe("InspirationPanel", () => {
       licenseName: "CC BY 4.0",
       licenseUrl: "https://creativecommons.org/licenses/by/4.0/",
       attribution: "Test artist, CC BY 4.0",
-      source: "openverse" as const,
+      source: "wikimedia" as const,
       matchReason: "Keyword candidate",
     });
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
@@ -235,7 +306,7 @@ describe("InspirationPanel", () => {
         return new Response(
           JSON.stringify({
             providers: {
-              openverse: { status: "available" },
+              wikimedia: { status: "available" },
               pexels: { status: "unconfigured" },
             },
           }),
@@ -250,11 +321,11 @@ describe("InspirationPanel", () => {
               providerResult("strong", "Pose first"),
             ],
             requestedProvider: "auto",
-            servedBy: "openverse",
+            servedBy: "wikimedia",
             rateLimit: null,
             fallback: null,
             providers: {
-              openverse: { status: "available" },
+              wikimedia: { status: "available" },
               pexels: { status: "unconfigured" },
             },
           }),

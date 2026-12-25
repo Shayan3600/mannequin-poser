@@ -1,12 +1,33 @@
 import { createServer } from "node:http";
+import { searchMet } from "../shared/metSearch.ts";
+import { searchWikimediaCommons } from "../shared/wikimediaClient.ts";
 import { createApiHandler } from "./app.ts";
 import { loadServerConfig } from "./config.ts";
-import { createOpenverseProvider } from "./providers/openverseProvider.ts";
 import { createPexelsProvider } from "./providers/pexelsProvider.ts";
 
 const config = loadServerConfig();
 const handleApiRequest = createApiHandler(config, {
-  openverse: createOpenverseProvider(config.providerTimeoutMs),
+  met: {
+    id: "met",
+    configured: true,
+    search: async ({ query }) => ({
+      references: await searchMet(query, AbortSignal.timeout(config.providerTimeoutMs)),
+      rateLimit: null,
+    }),
+  },
+  wikimedia: {
+    id: "wikimedia",
+    configured: true,
+    search: async ({ query, breadth, poseLabel }) => ({
+      references: await searchWikimediaCommons(
+        query,
+        breadth,
+        poseLabel,
+        AbortSignal.timeout(config.providerTimeoutMs),
+      ),
+      rateLimit: null,
+    }),
+  },
   pexels: createPexelsProvider(config.pexelsApiKey, config.providerTimeoutMs),
 });
 

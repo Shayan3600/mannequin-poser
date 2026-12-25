@@ -4,6 +4,42 @@ import { createInitialDocument, createStudioState, studioReducer } from "./studi
 const timestamp = "2026-09-08T12:00:00.000Z";
 
 describe("studioReducer", () => {
+  it("groups all previewed limb rotations into one undo and supports cancellation", () => {
+    const initial = createStudioState();
+    const preview = studioReducer(initial, {
+      type: "previewJoints",
+      changes: { rightShoulder: [15, -25, 60], rightElbow: [0, 0, 30] },
+      updatedAt: timestamp,
+    });
+    const moved = studioReducer(preview, {
+      type: "previewJoints",
+      changes: { rightShoulder: [30, -45, 100], rightElbow: [0, 0, 190] },
+      updatedAt: timestamp,
+    });
+    expect(studioReducer(moved, { type: "cancelEdit" })).toEqual(initial);
+    const committed = studioReducer(moved, { type: "commitEdit" });
+    expect(committed.past).toHaveLength(1);
+    expect(committed.present.frame.joints.rightElbow[2]).toBe(150);
+    expect(studioReducer(committed, { type: "undo" }).present).toEqual(initial.present);
+    expect(
+      studioReducer(studioReducer(initial, { type: "startEdit" }), { type: "commitEdit" }),
+    ).toEqual(initial);
+  });
+
+  it("mirrors all axes and restores asymmetric poses after two reflections", () => {
+    const initial = studioReducer(createStudioState(), {
+      type: "previewJoints",
+      changes: { leftShoulder: [15, 25, -60], torso: [22, -30, 10] },
+      updatedAt: timestamp,
+    });
+    const mirrored = studioReducer(initial, { type: "mirror", updatedAt: timestamp });
+    expect(mirrored.present.frame.joints.rightShoulder).toEqual([15, -25, 60]);
+    expect(mirrored.present.frame.joints.torso).toEqual([22, 30, -10]);
+    expect(studioReducer(mirrored, { type: "mirror", updatedAt: timestamp }).present.frame).toEqual(
+      initial.present.frame,
+    );
+  });
+
   it("applies visibly different presets and restores them with history", () => {
     const initial = createStudioState(createInitialDocument(timestamp));
     const seated = studioReducer(initial, {
