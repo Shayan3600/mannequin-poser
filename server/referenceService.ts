@@ -6,7 +6,7 @@ import type {
 import { ProviderRequestError, type ReferenceProviderAdapter } from "./providers/providerTypes.ts";
 
 export interface ReferenceProviders {
-  openverse: ReferenceProviderAdapter;
+  wikimedia: ReferenceProviderAdapter;
   pexels: ReferenceProviderAdapter;
   met?: ReferenceProviderAdapter;
 }
@@ -14,7 +14,7 @@ export interface ReferenceProviders {
 export function describeProviders(providers: ReferenceProviders): ProviderAvailabilityResponse {
   return {
     providers: {
-      openverse: { status: "available" },
+      wikimedia: { status: "available" },
       met: { status: providers.met ? "available" : "unconfigured" },
       pexels: { status: providers.pexels.configured ? "available" : "unconfigured" },
     },
@@ -26,7 +26,7 @@ export async function searchReferences(
   input: { query: string; breadth: number; poseLabel: string; provider: ProviderPreference },
 ): Promise<ReferenceSearchResponse> {
   const availability = describeProviders(providers);
-  if (input.provider === "openverse" || input.provider === "met") {
+  if (input.provider === "wikimedia" || input.provider === "met") {
     const provider = providers[input.provider];
     if (!provider) throw new ProviderRequestError("provider-error", "Provider unavailable.");
     const result = await provider.search(input);
@@ -40,13 +40,13 @@ export async function searchReferences(
   }
 
   if (!providers.pexels.configured) {
-    const result = await providers.openverse.search(input);
+    const result = await providers.wikimedia.search(input);
     return {
       ...availability,
       ...result,
       requestedProvider: input.provider,
-      servedBy: "openverse",
-      fallback: { from: "pexels", to: "openverse", reason: "unconfigured" },
+      servedBy: "wikimedia",
+      fallback: { from: "pexels", to: "wikimedia", reason: "unconfigured" },
     };
   }
 
@@ -61,13 +61,13 @@ export async function searchReferences(
     };
   } catch (error) {
     const reason = error instanceof ProviderRequestError ? error.reason : "provider-error";
-    const result = await providers.openverse.search(input);
+    const result = await providers.wikimedia.search(input);
     return {
       ...availability,
       ...result,
       requestedProvider: input.provider,
-      servedBy: "openverse",
-      fallback: { from: "pexels", to: "openverse", reason },
+      servedBy: "wikimedia",
+      fallback: { from: "pexels", to: "wikimedia", reason },
     };
   }
 }

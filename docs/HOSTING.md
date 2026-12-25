@@ -30,7 +30,7 @@ npm install
 npm run dev
 ```
 
-Open the Local URL printed by Vite. The frontend can search Openverse and Wikimedia Commons
+Open the Local URL printed by Vite. The frontend can search The Met and Wikimedia Commons
 directly. To exercise the full reference-provider boundary, start the API in another
 terminal:
 

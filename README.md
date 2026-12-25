@@ -7,7 +7,7 @@ A creative 3D figure studio for shaping poses, composing cameras, and exploring 
 This repository contains a functional local-first MVP with a production-shaped reference-search
 boundary. The UI includes an articulated procedural mannequin, pose presets, accessible joint
 controls, undo/redo, local project saving, PNG export, private in-tab image import, reference
-pinning, Openverse search, and an optional server-only Pexels adapter. A versioned 2D pose matcher
+pinning, Wikimedia Commons search, and an optional server-only Pexels adapter. A versioned 2D pose matcher
 now projects the live mannequin view, extracts landmarks from private images in a reusable browser
 worker, and ranks those images with aspect-correct direct and mirrored pose scores. The refreshed
 quiet-atelier interface adds gesture previews, named camera views, focus mode, match meters, tactile
@@ -41,7 +41,7 @@ npm run dev
 ```
 
 Vite will print the local development URL. The API runs at `http://127.0.0.1:8787`. If the API is
-not running, the browser deliberately falls back to direct Openverse search.
+not running, the browser deliberately falls back to direct Wikimedia Commons search.
 
 `npm run dev` and `npm run build` first verify and prepare the pinned MediaPipe runtime and Full
 Pose Landmarker model from checksum-verified inputs. The first local analysis in a tab lazily
@@ -76,7 +76,7 @@ projection, and returns the closest match. The image stays in the active browser
 moving the mannequin or camera re-scores it without rerunning inference.
 
 For the simplest hosted version, publish `dist` as a static site. It retains local pose analysis and
-uses direct Openverse fallback, but the optional Pexels adapter requires the Node API. See the
+uses direct Wikimedia Commons fallback, but the optional Pexels adapter requires the Node API. See the
 [hosting guide](docs/HOSTING.md) for exact requirements and production options.
 
 ## Commands

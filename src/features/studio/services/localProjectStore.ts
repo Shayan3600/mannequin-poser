@@ -91,7 +91,7 @@ function isReferenceImage(value: unknown): value is ReferenceImage {
       (typeof candidate.artwork?.objectName === "string" &&
         typeof candidate.artwork.objectDate === "string" &&
         typeof candidate.artwork.medium === "string")) &&
-    (candidate.source === "openverse" ||
+    (candidate.source === "archived" ||
       candidate.source === "pexels" ||
       candidate.source === "wikimedia" ||
       candidate.source === "met" ||
@@ -104,6 +104,15 @@ export function loadProject(storage?: Storage): SavedProject | null {
     const raw = (storage ?? window.localStorage).getItem(STORAGE_KEY);
     if (!raw) return null;
     const value = JSON.parse(raw) as Partial<Omit<SavedProject, "pose"> & { pose: StoredPose }>;
+    // Old pins can keep their original image and credit without the retired proxy.
+    if (Array.isArray(value.pinnedReferences)) {
+      for (const pin of value.pinnedReferences) {
+        if (String(pin?.source) === "openverse") {
+          pin.source = "archived";
+          pin.thumbnailUrl = pin.imageUrl;
+        }
+      }
+    }
     if (
       value.schemaVersion !== 1 ||
       !isPoseDocument(value.pose) ||

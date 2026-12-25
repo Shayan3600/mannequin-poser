@@ -10,7 +10,7 @@ const backendPayload = {
   rateLimit: { limit: 200, remaining: 199, resetAt: null },
   fallback: null,
   providers: {
-    openverse: { status: "available" },
+    wikimedia: { status: "available" },
     pexels: { status: "available" },
   },
 };
@@ -40,105 +40,28 @@ describe("referenceSearchClient", () => {
     expect(String(fetchMock.mock.calls[0]?.[0])).toContain("/api/references/search");
   });
 
-  it("falls back to direct Openverse when the backend transport is unavailable", async () => {
-    const fetchMock = vi
-      .fn()
-      .mockRejectedValueOnce(new TypeError("offline"))
-      .mockResolvedValueOnce({ ok: true, json: async () => ({ results: [] }) });
-    vi.stubGlobal("fetch", fetchMock);
-
-    const result = await searchReferences("seated portrait", 50, "Seated", "openverse");
-
-    expect(result).toMatchObject({
-      servedBy: "openverse",
-      fallback: { from: "backend", reason: "backend-unavailable" },
-    });
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(String(fetchMock.mock.calls[1]?.[0])).toContain("api.openverse.org");
-  });
-
-  it("falls back when a development or production gateway reports a backend outage", async () => {
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce({
-        ok: false,
-        status: 502,
-        json: async () => {
-          throw new Error("not json");
-        },
-      })
-      .mockResolvedValueOnce({ ok: true, json: async () => ({ results: [] }) });
-    vi.stubGlobal("fetch", fetchMock);
-
-    const result = await searchReferences("standing portrait", 50, "Standing", "openverse");
-
-    expect(result).toMatchObject({
-      servedBy: "openverse",
-      fallback: { from: "backend", reason: "backend-unavailable" },
-    });
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-  });
-
-  it("falls back when static hosting has no API route", async () => {
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce({
-        ok: false,
-        status: 404,
-        json: async () => ({ error: "Not found" }),
-      })
-      .mockResolvedValueOnce({ ok: true, json: async () => ({ results: [] }) });
-    vi.stubGlobal("fetch", fetchMock);
-
-    const result = await searchReferences("standing portrait", 50, "Standing", "openverse");
-
-    expect(result).toMatchObject({
-      servedBy: "openverse",
-      fallback: { from: "backend", reason: "backend-unavailable" },
-    });
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-  });
-
-  it("falls back when a static host rewrites the API route to HTML", async () => {
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce(
-        new Response("<!doctype html><title>Mannequin Poser</title>", {
-          headers: { "Content-Type": "text/html" },
-        }),
-      )
-      .mockResolvedValueOnce({ ok: true, json: async () => ({ results: [] }) });
-    vi.stubGlobal("fetch", fetchMock);
-
-    const result = await searchReferences("standing portrait", 50, "Standing", "openverse");
-
-    expect(result).toMatchObject({
-      servedBy: "openverse",
-      fallback: { from: "backend", reason: "backend-unavailable" },
-    });
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-  });
-
-  it("uses Wikimedia Commons when the anonymous Openverse endpoint requires authentication", async () => {
-    const fetchMock = vi
-      .fn()
-      .mockRejectedValueOnce(new TypeError("offline"))
-      .mockResolvedValueOnce({ ok: false, status: 401 })
-      .mockResolvedValueOnce(
-        new Response(JSON.stringify({ query: { pages: [] } }), {
-          headers: { "Content-Type": "application/json" },
-        }),
+  it.each([404, 502, "html", "offline"])(
+    "uses Commons directly on a %s backend failure",
+    async (status) => {
+      const request = vi.fn();
+      if (status === "offline") request.mockRejectedValueOnce(new TypeError("offline"));
+      else if (status === "html")
+        request.mockResolvedValueOnce(
+          new Response("<html/>", { headers: { "Content-Type": "text/html" } }),
+        );
+      else request.mockResolvedValueOnce(new Response(null, { status: Number(status) }));
+      request.mockImplementation(async () => Response.json({ query: { pages: [] } }));
+      vi.stubGlobal("fetch", request);
+      const result = await searchReferences("seated portrait", 50, "Standing", "auto");
+      expect(result).toMatchObject({
+        servedBy: "wikimedia",
+        fallback: { from: "backend", to: "wikimedia", reason: "backend-unavailable" },
+      });
+      expect(request.mock.calls.slice(1).map(([url]) => new URL(url).hostname)).toEqual(
+        Array(3).fill("commons.wikimedia.org"),
       );
-    vi.stubGlobal("fetch", fetchMock);
-
-    const result = await searchReferences("standing portrait", 50, "Standing", "auto");
-
-    expect(result).toMatchObject({
-      servedBy: "wikimedia",
-      fallback: { from: "backend", to: "wikimedia", reason: "backend-unavailable" },
-    });
-    expect(String(fetchMock.mock.calls[2]?.[0])).toContain("commons.wikimedia.org/w/api.php");
-  });
+    },
+  );
 
   it("adds Commons photographs to an automatic provider search and identifies both sources", async () => {
     vi.stubGlobal(

@@ -13,10 +13,7 @@ Do not build the product around Pinterest scraping. Private or personal use does
 
 The provider order is:
 
-1. **Openverse through the backend:** licensed search with creator, source, and license metadata.
-   Restrict results to CC0, Public Domain Mark, and CC BY while still telling users to verify each
-   work at its source. The anonymous endpoint returned HTTP 401 during live verification on
-   September 18, 2026, so a static browser must not depend on it as its only source.
+1. **The Met** supplies public-domain artwork records for explicit live queries.
 2. **Wikimedia Commons static fallback:** anonymous CORS search through the official MediaWiki
    Action API, including each file page, thumbnail, author, and machine-readable license fields.
    Commons metadata can be incomplete, so every card links back to the file page for verification.
@@ -54,19 +51,18 @@ interface ReferenceImage {
   licenseName: string;
   licenseUrl: string | null;
   attribution: string;
-  source: "openverse" | "pexels" | "wikimedia" | "local";
+  source: "wikimedia" | "pexels" | "wikimedia" | "local";
   matchReason: string;
 }
 ```
 
 Search starts on Find + rank. Automatic search merges and deduplicates up to 96 candidates.
-Openverse requests up to three 20-result photo pages, filters mature results and dead links, and
-limits licenses to `cc0`, `pdm`, and `by`. Wikimedia Commons adds a full-figure search in Automatic
+Wikimedia Commons adds a full-figure search in Automatic
 mode. As a standalone fallback, Commons combines up to three query variants for full figures, the
 original phrase, and photographs. Pexels requests up to 80 photos and uses a
 server-only `Authorization` header, returns provider attribution and license links, and surfaces
 the quota headers from successful responses. Automatic mode uses Pexels when configured and
-truthfully reports a one-time Openverse fallback when it is not configured, times out, is rate
+truthfully reports a one-time Wikimedia Commons fallback when it is not configured, times out, is rate
 limited, or fails.
 
 Local imports use browser object URLs, are never uploaded, and are deliberately omitted from

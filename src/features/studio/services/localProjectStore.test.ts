@@ -25,6 +25,22 @@ function reference(source: ReferenceImage["source"]): ReferenceImage {
 }
 
 describe("localProjectStore", () => {
+  it("migrates retired provider pins without contacting the old thumbnail proxy", () => {
+    const pin = {
+      ...reference("archived"),
+      source: "openverse",
+      thumbnailUrl: "https://proxy.example.com/retired.jpg",
+    };
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ schemaVersion: 1, pose: createInitialDocument(), pinnedReferences: [pin] }),
+    );
+    expect(loadProject()?.pinnedReferences[0]).toMatchObject({
+      source: "archived",
+      thumbnailUrl: pin.imageUrl,
+      creator: pin.creator,
+    });
+  });
   it("preserves a custom legacy hip orientation and removes backward bends", () => {
     const pose = createInitialDocument();
     pose.frame.joints.leftHip = [-32, 15, -8];
@@ -90,7 +106,7 @@ describe("localProjectStore", () => {
       schemaVersion: 1,
       pose: createInitialDocument("2026-09-08T12:00:00.000Z"),
       pinnedReferences: [
-        reference("openverse"),
+        reference("archived"),
         reference("pexels"),
         reference("wikimedia"),
         reference("open-images"),
@@ -102,7 +118,7 @@ describe("localProjectStore", () => {
     const restored = loadProject();
     expect(restored?.pose.currentPresetId).toBe("neutral");
     expect(restored?.pinnedReferences.map((item) => item.source)).toEqual([
-      "openverse",
+      "archived",
       "pexels",
       "wikimedia",
       "open-images",

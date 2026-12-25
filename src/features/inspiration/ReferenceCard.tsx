@@ -4,7 +4,7 @@ const sourceNames = {
   met: "The Met",
   pexels: "Pexels",
   wikimedia: "Wikimedia Commons",
-  openverse: "Openverse",
+  archived: "original site",
   "open-images": "Flickr",
 };
 

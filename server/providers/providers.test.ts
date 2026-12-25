@@ -1,5 +1,4 @@
 import { describe, expect, it, vi } from "vitest";
-import { createOpenverseProvider } from "./openverseProvider.ts";
 import { createPexelsProvider } from "./pexelsProvider.ts";
 
 const input = { query: "seated portrait", breadth: 20, poseLabel: "Seated" };
@@ -64,41 +63,5 @@ describe("reference provider adapters", () => {
     expect(provider.configured).toBe(false);
     expect(await provider.search(input)).toEqual({ references: [], rateLimit: null });
     expect(fetchImpl).not.toHaveBeenCalled();
-  });
-
-  it("normalizes usable Openverse results and drops unsafe records", async () => {
-    const fetchImpl = vi.fn<typeof fetch>(
-      async () =>
-        new Response(
-          JSON.stringify({
-            results: [
-              {
-                id: "ov-1",
-                title: "<b>Gesture</b> study",
-                thumbnail: "https://images.example.com/thumb.jpg",
-                url: "https://images.example.com/full.jpg",
-                foreign_landing_url: "https://example.com/work",
-                creator: "Open Artist",
-                license: "by",
-                license_version: "4.0",
-              },
-              { id: "bad", url: "javascript:alert(1)" },
-            ],
-          }),
-          { status: 200, headers: { "Content-Type": "application/json" } },
-        ),
-    );
-
-    const result = await createOpenverseProvider(1_000, fetchImpl).search(input);
-
-    expect(result.rateLimit).toBeNull();
-    expect(result.references).toHaveLength(1);
-    expect(result.references[0]).toMatchObject({
-      id: "openverse-ov-1",
-      title: "Gesture study",
-      licenseName: "BY 4.0",
-      source: "openverse",
-    });
-    expect(String(fetchImpl.mock.calls[0]?.[0])).toContain("page_size=20");
   });
 });

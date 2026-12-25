@@ -5,7 +5,7 @@
 The repository is a web-first, local-first MVP with a small stateless reference API. It has no
 router, account system, database, or global state dependency. The browser can pose and export a
 procedural mannequin, persist a versioned project in `localStorage`, import session-private images,
-and search normalized Openverse or Pexels results without receiving provider credentials.
+and search normalized Wikimedia Commons or Pexels results without receiving provider credentials.
 
 ## Frontend layers
 
@@ -23,7 +23,7 @@ App
     │   └── PNG export
     ├── Inspiration feature
     │   ├── Backend-first search client
-    │   ├── Direct Openverse resilience path
+    │   ├── Direct Wikimedia Commons resilience path
     │   └── Provenance-aware cards
     └── Pose-analysis feature
         ├── Live mannequin-to-camera projection
@@ -33,7 +33,7 @@ App
 Reference API
 ├── Input validation and CORS boundary
 ├── Provider selection and explicit fallback policy
-├── Openverse adapter
+├── Wikimedia Commons adapter
 ├── Met Open Access search and object lookup
 └── Optional server-key Pexels adapter
 ```
@@ -74,8 +74,8 @@ and the same metadata mapping. Met queries stay on that provider.
 Automatic mode with the suggested query ranks the [static pose catalog](POSE_CATALOG.md) locally.
 Custom queries, explicit providers and catalog load failures use web search through the API.
 For automatic web searches the API chooses Pexels when a server key is configured and
-Openverse otherwise. A Pexels timeout, rate limit, or provider failure falls back once to
-Openverse, with the reason shown in the UI. A transport-level API outage uses a direct Openverse
+Wikimedia Commons otherwise. A Pexels timeout, rate limit, or provider failure falls back once to
+Wikimedia Commons, with the reason shown in the UI. A transport-level API outage uses a direct Wikimedia Commons
 browser request so the credential-free workflow stays useful. Validation errors are not hidden by
 that fallback.
 

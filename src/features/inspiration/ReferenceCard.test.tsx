@@ -16,7 +16,7 @@ const reference: ReferenceImage = {
   licenseName: "CC BY 4.0",
   licenseUrl: "https://creativecommons.org/licenses/by/4.0/",
   attribution: "A. Artist, CC BY 4.0",
-  source: "openverse",
+  source: "wikimedia",
   matchReason: "Keyword match for Seated",
 };
 
@@ -31,7 +31,7 @@ describe("ReferenceCard", () => {
       reference.creatorUrl,
     );
     expect(screen.getByRole("link", { name: "CC BY 4.0" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "View on Openverse" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "View on Wikimedia Commons" })).toHaveAttribute(
       "href",
       reference.landingUrl,
     );

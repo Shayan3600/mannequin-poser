@@ -1,8 +1,6 @@
 import type { ReferenceImage } from "./referenceContract.ts";
 
 export const REFERENCE_POOL_SIZE = 96;
-export const OPENVERSE_PAGE_SIZE = 20;
-export const OPENVERSE_MAX_PAGES = 3;
 
 export function buildReferenceQuery(query: string, breadth: number) {
   const trimmed = query.trim().slice(0, 160);

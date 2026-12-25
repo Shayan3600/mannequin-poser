@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { searchWikimediaCommons } from "./wikimediaClient";
+import { searchWikimediaCommons } from "../../../shared/wikimediaClient";
 
 afterEach(() => vi.unstubAllGlobals());
 

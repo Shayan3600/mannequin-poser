@@ -118,7 +118,7 @@ export function InspirationPanel({
   const searchText = isMetLive ? metQuery : query;
   const [availability, setAvailability] = useState<ProviderAvailabilityResponse | null>(null);
   const [providerSummary, setProviderSummary] = useState("Checking image providers…");
-  const [servedBy, setServedBy] = useState<ReferenceSearchSource>("openverse");
+  const [servedBy, setServedBy] = useState<ReferenceSearchSource>("wikimedia");
   const [poseAnalysisSummary, setPoseAnalysisSummary] = useState(
     "Import a full- or three-quarter-body image to compare its pose.",
   );
@@ -142,13 +142,13 @@ export function InspirationPanel({
         if (searchController.current) return;
         setProviderSummary(
           nextAvailability.providers.pexels.status === "available"
-            ? "Pexels and Openverse are available."
-            : "Openverse is ready; add a server-side Pexels key to enable Pexels.",
+            ? "Pexels and Wikimedia Commons are available."
+            : "The Met and Wikimedia Commons are available.",
         );
       })
       .catch(() => {
         if (!controller.signal.aborted && !searchController.current) {
-          setProviderSummary("Web search uses Openverse or Wikimedia Commons on this host.");
+          setProviderSummary("The Met and Wikimedia Commons are available directly.");
         }
       });
     return () => controller.abort();
@@ -630,7 +630,7 @@ export function InspirationPanel({
           <option value="auto">Automatic</option>
           <option value="met-index">The Met · pose matches</option>
           <option value="met">The Met · live search</option>
-          <option value="openverse">Openverse</option>
+          <option value="wikimedia">Wikimedia Commons</option>
           <option
             value="pexels"
             disabled={availability?.providers.pexels.status === "unconfigured"}
@@ -741,7 +741,7 @@ export function InspirationPanel({
         <p className="search-message">
           {isMetIndex || isMetLive
             ? "Public-domain artworks from The Metropolitan Museum of Art."
-            : "Search Openverse or import images you already have permission to use."}
+            : "Search Wikimedia Commons or import images you already have permission to use."}
         </p>
       ) : null}
 
@@ -825,9 +825,7 @@ export function InspirationPanel({
             ? "Photo credits are provided by Open Images. Check each photo’s source before reuse."
             : servedBy === "pexels"
               ? "Pexels results remain subject to the Pexels License; follow the source link before use."
-              : servedBy === "wikimedia"
-                ? "Wikimedia Commons license metadata is shown for review and should be verified on each file page."
-                : "Made with Openverse; license metadata is shown for review and should be verified at the source."}
+              : "Verify the license on the Wikimedia Commons file page before reuse."}
       </p>
     </aside>
   );

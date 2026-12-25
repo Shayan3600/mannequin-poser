@@ -39,7 +39,7 @@ function stubAvailability(pexelsStatus: "available" | "unconfigured" = "unconfig
       ok: true,
       json: async () => ({
         providers: {
-          openverse: { status: "available" },
+          wikimedia: { status: "available" },
           pexels: { status: pexelsStatus },
         },
       }),
@@ -96,7 +96,7 @@ describe("InspirationPanel", () => {
           })
         : Response.json({
             providers: {
-              openverse: { status: "available" },
+              wikimedia: { status: "available" },
               pexels: { status: "unconfigured" },
               met: { status: "available" },
             },
@@ -185,7 +185,7 @@ describe("InspirationPanel", () => {
     );
 
     expect(
-      await screen.findByText("Openverse is ready; add a server-side Pexels key to enable Pexels."),
+      await screen.findByText("The Met and Wikimedia Commons are available."),
     ).toBeInTheDocument();
     expect(screen.getByRole("option", { name: "Pexels — not configured" })).toBeDisabled();
   });
@@ -297,7 +297,7 @@ describe("InspirationPanel", () => {
       licenseName: "CC BY 4.0",
       licenseUrl: "https://creativecommons.org/licenses/by/4.0/",
       attribution: "Test artist, CC BY 4.0",
-      source: "openverse" as const,
+      source: "wikimedia" as const,
       matchReason: "Keyword candidate",
     });
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
@@ -306,7 +306,7 @@ describe("InspirationPanel", () => {
         return new Response(
           JSON.stringify({
             providers: {
-              openverse: { status: "available" },
+              wikimedia: { status: "available" },
               pexels: { status: "unconfigured" },
             },
           }),
@@ -321,11 +321,11 @@ describe("InspirationPanel", () => {
               providerResult("strong", "Pose first"),
             ],
             requestedProvider: "auto",
-            servedBy: "openverse",
+            servedBy: "wikimedia",
             rateLimit: null,
             fallback: null,
             providers: {
-              openverse: { status: "available" },
+              wikimedia: { status: "available" },
               pexels: { status: "unconfigured" },
             },
           }),

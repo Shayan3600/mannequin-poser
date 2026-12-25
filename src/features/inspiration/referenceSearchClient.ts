@@ -1,12 +1,11 @@
 import { searchMet } from "../../../shared/metSearch";
 import { mergeReferenceBatches, REFERENCE_POOL_SIZE } from "../../../shared/referenceQuery";
-import { searchOpenverse } from "./openverseClient";
+import { searchCommonsSupplement, searchWikimediaCommons } from "../../../shared/wikimediaClient";
 import type {
   ProviderAvailabilityResponse,
   ProviderPreference,
   ReferenceSearchResponse,
 } from "./referenceTypes";
-import { searchCommonsSupplement, searchWikimediaCommons } from "./wikimediaClient";
 
 class ReferenceApiError extends Error {
   constructor(
@@ -28,7 +27,7 @@ class ReferenceApiUnavailableError extends Error {
 function isProviderAvailability(value: unknown): value is ProviderAvailabilityResponse {
   if (!value || typeof value !== "object") return false;
   const providers = (value as ProviderAvailabilityResponse).providers;
-  return Boolean(providers?.openverse?.status && providers?.pexels?.status);
+  return Boolean(providers?.wikimedia?.status && providers?.pexels?.status);
 }
 
 function isSearchResponse(value: unknown): value is ReferenceSearchResponse {
@@ -36,8 +35,8 @@ function isSearchResponse(value: unknown): value is ReferenceSearchResponse {
   const candidate = value as ReferenceSearchResponse;
   return (
     Array.isArray(candidate.references) &&
-    ["openverse", "pexels", "wikimedia", "met"].includes(candidate.servedBy) &&
-    ["auto", "openverse", "pexels", "met"].includes(candidate.requestedProvider)
+    ["pexels", "wikimedia", "met"].includes(candidate.servedBy) &&
+    ["auto", "wikimedia", "pexels", "met"].includes(candidate.requestedProvider)
   );
 }
 
@@ -129,20 +128,13 @@ export async function searchReferences(
           fallback: { from: "backend", to: "met", reason: "backend-unavailable" },
           providers: {
             met: { status: "available" },
-            openverse: { status: "degraded" },
+            wikimedia: { status: "available" },
             pexels: { status: "degraded" },
           },
         };
       }
-      let references: ReferenceSearchResponse["references"];
-      let servedBy: "openverse" | "wikimedia" = "openverse";
-      try {
-        references = await searchOpenverse(query, breadth, poseLabel, signal);
-      } catch (openverseError) {
-        if (signal?.aborted) throw openverseError;
-        references = await searchWikimediaCommons(query, breadth, poseLabel, signal);
-        servedBy = "wikimedia";
-      }
+      const references = await searchWikimediaCommons(query, breadth, poseLabel, signal);
+      const servedBy = "wikimedia";
       return supplementAutomaticSearch(
         {
           references,
@@ -152,7 +144,7 @@ export async function searchReferences(
           fallback: { from: "backend", to: servedBy, reason: "backend-unavailable" },
           providers: {
             met: { status: "degraded" },
-            openverse: { status: "degraded" },
+            wikimedia: { status: "available" },
             pexels: { status: "degraded" },
           },
         },
@@ -197,12 +189,7 @@ export function describeSearchResponse(response: ReferenceSearchResponse) {
     response.servedBy === "pexels" && remaining !== null && remaining !== undefined
       ? ` ${remaining} provider requests remain in the current window.`
       : "";
-  const primarySource =
-    response.servedBy === "pexels"
-      ? "Pexels"
-      : response.servedBy === "wikimedia"
-        ? "Wikimedia Commons"
-        : "Openverse";
+  const primarySource = response.servedBy === "pexels" ? "Pexels" : "Wikimedia Commons";
   const sourceName = response.includesCommons
     ? `${primarySource} + Wikimedia Commons`
     : primarySource;
