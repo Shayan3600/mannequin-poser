@@ -65,6 +65,77 @@ function createMannequinPose(): CanonicalPose2D {
 }
 
 describe("InspirationPanel", () => {
+  it("matches the Met index locally and keeps live search separate", async () => {
+    const user = userEvent.setup();
+    const mannequinPose = createMannequinPose();
+    const pose = createPoseDescriptor({
+      ...mannequinPose,
+      joints: {
+        ...mannequinPose.joints,
+        leftWrist: { x: 0.3, y: 0.54, visibility: 1 },
+        leftAnkle: { x: 0.43, y: 0.95, visibility: 1 },
+      },
+    });
+    const row = {
+      id: "23",
+      title: "A seated figure",
+      creator: "Artist",
+      objectDate: "1840",
+      medium: "Ink",
+      thumbnailUrl: "https://images.metmuseum.org/CRDImages/dp/web-large/a.jpg",
+      imageUrl: "https://images.metmuseum.org/CRDImages/dp/original/a.jpg",
+      poses: [[pose.coordinates, pose.visibility]],
+    };
+    const request = vi.fn(async (input: RequestInfo | URL) =>
+      String(input).endsWith("met-v1.json")
+        ? Response.json({
+            schema: 1,
+            descriptor: "pose-2d-v2",
+            source: "met",
+            images: [row, row, { ...row, id: "24", imageUrl: "https://example.com/a.jpg" }],
+          })
+        : Response.json({
+            providers: {
+              openverse: { status: "available" },
+              pexels: { status: "unconfigured" },
+              met: { status: "available" },
+            },
+          }),
+    );
+    vi.stubGlobal("fetch", request);
+    const pin = vi.fn();
+    render(
+      <InspirationPanel
+        poseLabel="Seated"
+        searchQuery="seated portrait"
+        breadth={50}
+        breadthLabel="Balanced matches"
+        mannequinPose={mannequinPose}
+        pinnedReferences={[]}
+        onBreadthChange={vi.fn()}
+        onTogglePin={pin}
+      />,
+    );
+    const source = screen.getByLabelText("Image source");
+    await user.selectOptions(source, "met-index");
+    await user.click(screen.getByRole("button", { name: "Match pose with The Met" }));
+    expect(await screen.findByText("A seated figure")).toBeInTheDocument();
+    expect(screen.getAllByRole("article")).toHaveLength(1);
+    expect(screen.getByRole("link", { name: "View on The Met" })).toHaveAttribute(
+      "href",
+      "https://www.metmuseum.org/art/collection/search/23",
+    );
+    expect(screen.getByText(/1840 · Ink/)).toBeInTheDocument();
+    expect(poseAnalysisMocks.analyzeFile).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Pin" }));
+    expect(pin).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "met-23", source: "met", licenseName: "CC0" }),
+    );
+    await user.selectOptions(source, "met");
+    expect(screen.getByRole("searchbox")).toHaveValue("seated figure");
+    expect(screen.queryByRole("article")).toBeNull();
+  });
+
   it("keeps imported private references inside the local workflow", async () => {
     stubAvailability();
     const workerConstructor = vi.fn();

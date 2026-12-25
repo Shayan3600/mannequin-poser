@@ -1,6 +1,8 @@
 # Image sourcing and pose matching
 
-Automatic pose search uses the shipped [indexed photo library](POSE_CATALOG.md). The provider
+Automatic pose search uses the shipped [indexed photo library](POSE_CATALOG.md).
+[The Met](MET_PILOT.md) is available separately for indexed matching and live collection search.
+The provider
 search described below supplies edited text queries and explicit provider selections.
 
 Research verified against first-party sources on September 8, 2026.

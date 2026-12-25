@@ -50,6 +50,7 @@ interface InspirationPanelProps {
 }
 
 type SearchStatus = "idle" | "loading" | "success" | "error";
+type SourceChoice = ProviderPreference | "met-index";
 
 type LocalAnalysis =
   | { status: "queued" | "analyzing" }
@@ -103,7 +104,18 @@ export function InspirationPanel({
   const [localReferences, setLocalReferences] = useState<LocalReferenceItem[]>([]);
   const [status, setStatus] = useState<SearchStatus>("idle");
   const [error, setError] = useState("");
-  const [providerPreference, setProviderPreference] = useState<ProviderPreference>("auto");
+  const [providerPreference, setProviderPreference] = useState<SourceChoice>("auto");
+  const [metQuery, setMetQuery] = useState("");
+  const isMetIndex = providerPreference === "met-index";
+  const isMetLive = providerPreference === "met";
+  const metSuggestion = /seated|sitting/i.test(searchQuery)
+    ? "seated figure"
+    : /crouching/i.test(searchQuery)
+      ? "crouching"
+      : /raised|reaching/i.test(searchQuery)
+        ? "dancer"
+        : "standing figure";
+  const searchText = isMetLive ? metQuery : query;
   const [availability, setAvailability] = useState<ProviderAvailabilityResponse | null>(null);
   const [providerSummary, setProviderSummary] = useState("Checking image providers…");
   const [servedBy, setServedBy] = useState<ReferenceSearchSource>("openverse");
@@ -383,32 +395,49 @@ export function InspirationPanel({
 
   const runSearch = async (event: FormEvent) => {
     event.preventDefault();
-    if (!query.trim()) return;
+    if (!isMetIndex && !searchText.trim()) return;
     searchController.current?.abort();
     const controller = new AbortController();
     searchController.current = controller;
     setStatus("loading");
     setError("");
+    setRemoteReferences([]);
+    setProviderSummary("");
     setRemoteAnalysisSummary("");
-    // An edited text query or an explicit provider continues to use web search.
-    if (providerPreference === "auto" && query.trim() === searchQuery.trim()) {
+    if (
+      providerPreference === "met-index" ||
+      (providerPreference === "auto" && query.trim() === searchQuery.trim())
+    ) {
       try {
-        const entries = catalog ?? (await loadPoseCatalog(controller.signal));
+        const source = isMetIndex ? "met" : "open-images";
+        const entries =
+          catalog?.[0]?.reference.source === source
+            ? catalog
+            : await loadPoseCatalog(controller.signal, source);
         if (controller.signal.aborted) return;
         setCatalog(entries);
         setCatalogVisibleCount(COLLAPSED_RESULT_COUNT);
         setRemoteReferences([]);
-        setProviderSummary(`Matching against ${entries.length.toLocaleString()} indexed photos`);
+        setProviderSummary(
+          isMetIndex
+            ? `Matching against ${entries.length.toLocaleString()} indexed Met artworks`
+            : `Matching against ${entries.length.toLocaleString()} indexed photos`,
+        );
         setStatus("success");
         return;
       } catch {
         if (controller.signal.aborted) return;
+        if (providerPreference === "met-index") {
+          setError("The Met pose library could not load. Retry or choose The Met · live search.");
+          setStatus("error");
+          return;
+        }
       }
     }
     setCatalog(null);
     try {
       const response = await searchReferences(
-        query,
+        searchText,
         breadth,
         poseLabel,
         providerPreference,
@@ -586,11 +615,21 @@ export function InspirationPanel({
         <select
           id="reference-provider"
           value={providerPreference}
-          onChange={(event) =>
-            setProviderPreference(event.currentTarget.value as ProviderPreference)
-          }
+          onChange={(event) => {
+            const next = event.currentTarget.value as SourceChoice;
+            searchController.current?.abort();
+            setCatalog(null);
+            setRemoteReferences([]);
+            setRemoteAnalysisSummary("");
+            setStatus("idle");
+            setProviderSummary("");
+            if (next === "met" && !metQuery) setMetQuery(metSuggestion);
+            setProviderPreference(next);
+          }}
         >
           <option value="auto">Automatic</option>
+          <option value="met-index">The Met · pose matches</option>
+          <option value="met">The Met · live search</option>
           <option value="openverse">Openverse</option>
           <option
             value="pexels"
@@ -600,26 +639,41 @@ export function InspirationPanel({
             {availability?.providers.pexels.status === "unconfigured" ? " — not configured" : ""}
           </option>
         </select>
-        <label htmlFor="reference-query">Describe the image you want</label>
-        <div>
-          <input
-            id="reference-query"
-            type="search"
-            value={query}
-            maxLength={160}
-            onChange={(event) => setQuery(event.currentTarget.value)}
-          />
-          <button type="submit" disabled={status === "loading" || !query.trim()}>
-            {status === "loading" ? "Searching…" : "Find + rank"}
+        {isMetIndex ? (
+          <button type="submit" className="met-match" disabled={status === "loading"}>
+            {status === "loading" ? "Loading artworks…" : "Match pose with The Met"}
           </button>
-        </div>
+        ) : (
+          <>
+            <label htmlFor="reference-query">
+              {isMetLive ? "Artwork, artist or subject" : "Describe the image you want"}
+            </label>
+            <div>
+              <input
+                id="reference-query"
+                type="search"
+                value={searchText}
+                maxLength={160}
+                onChange={(event) =>
+                  (isMetLive ? setMetQuery : setQuery)(event.currentTarget.value)
+                }
+              />
+              <button type="submit" disabled={status === "loading" || !searchText.trim()}>
+                {status === "loading" ? "Searching…" : "Find + rank"}
+              </button>
+            </div>
+          </>
+        )}
       </form>
       <p className="provider-status" aria-live="polite">
         {providerSummary}
       </p>
       <p className="search-disclosure">
-        Automatic uses the pose library. Edit the search text to look on the web and scan up to{" "}
-        {REFERENCE_POOL_SIZE} candidates on this device.
+        {isMetIndex
+          ? "Move the mannequin or orbit the camera to rerank indexed artworks on this device."
+          : isMetLive
+            ? "Search The Met’s Open Access collection by keyword. We scan the previews for comparable poses."
+            : `Automatic uses the photo library. Edit the search text to look on the web and scan up to ${REFERENCE_POOL_SIZE} candidates on this device.`}
       </p>
 
       <label className="breadth-control">
@@ -685,7 +739,9 @@ export function InspirationPanel({
       ) : null}
       {status === "idle" && localReferences.length === 0 && pinnedReferences.length === 0 ? (
         <p className="search-message">
-          Search Openverse or import images you already have permission to use.
+          {isMetIndex || isMetLive
+            ? "Public-domain artworks from The Metropolitan Museum of Art."
+            : "Search Openverse or import images you already have permission to use."}
         </p>
       ) : null}
 
@@ -763,13 +819,15 @@ export function InspirationPanel({
       ) : null}
 
       <p className="provider-note">
-        {catalog
-          ? "Photo credits are provided by Open Images. Check each photo’s source before reuse."
-          : servedBy === "pexels"
-            ? "Pexels results remain subject to the Pexels License; follow the source link before use."
-            : servedBy === "wikimedia"
-              ? "Wikimedia Commons license metadata is shown for review and should be verified on each file page."
-              : "Made with Openverse; license metadata is shown for review and should be verified at the source."}
+        {isMetIndex || isMetLive
+          ? "The Met · Open Access (CC0). Open an artwork for its full record and image."
+          : catalog
+            ? "Photo credits are provided by Open Images. Check each photo’s source before reuse."
+            : servedBy === "pexels"
+              ? "Pexels results remain subject to the Pexels License; follow the source link before use."
+              : servedBy === "wikimedia"
+                ? "Wikimedia Commons license metadata is shown for review and should be verified on each file page."
+                : "Made with Openverse; license metadata is shown for review and should be verified at the source."}
       </p>
     </aside>
   );

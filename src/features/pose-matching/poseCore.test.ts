@@ -162,6 +162,31 @@ describe("scorePoseDescriptors", () => {
 });
 
 describe("rankPoseMatch", () => {
+  it("prefers evidence of an overhead reach to an undetected arm", () => {
+    const query = createPoseDescriptor(
+      createPose({
+        leftElbow: { x: -1.4, y: 1, visibility: 1 },
+        leftWrist: { x: -1.8, y: 0, visibility: 1 },
+      }),
+    );
+    const visible = createPoseDescriptor(
+      createPose({
+        leftElbow: { x: -2, y: 1.25, visibility: 1 },
+        leftWrist: { x: -2.1, y: 0.4, visibility: 1 },
+        rightWrist: { x: 2, y: 3.6, visibility: 1 },
+      }),
+    );
+    const missing = createPoseDescriptor(
+      createPose({
+        leftElbow: { x: 0, y: 0, visibility: 0 },
+        leftWrist: { x: 0, y: 0, visibility: 0 },
+      }),
+    );
+    expect(rankPoseMatch(scorePoseSimilarity(query, visible))).toBeGreaterThan(
+      rankPoseMatch(scorePoseSimilarity(query, missing)),
+    );
+  });
+
   it("keeps partial or uncertain detections below equally shaped complete poses", () => {
     const complete = {
       similarity: 0.8,

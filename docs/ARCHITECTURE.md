@@ -34,6 +34,7 @@ Reference API
 ├── Input validation and CORS boundary
 ├── Provider selection and explicit fallback policy
 ├── Openverse adapter
+├── Met Open Access search and object lookup
 └── Optional server-key Pexels adapter
 ```
 
@@ -64,6 +65,11 @@ available. Stored pins omit time-dependent scores.
 license, source link, and why it was suggested. The shared browser/server contract also reports the
 requested provider, the provider that actually served the result, fallback reason, availability,
 and rate-limit metadata when a provider supplies it.
+
+The [Met pilot](MET_PILOT.md) has two explicit modes. Indexed matching uses the same local
+ranking code as the photo catalog. Live queries use the Met adapter through the API or, on
+static hosts, directly from the browser. Both paths use the Met object ID as the pin key
+and the same metadata mapping. Met queries stay on that provider.
 
 Automatic mode with the suggested query ranks the [static pose catalog](POSE_CATALOG.md) locally.
 Custom queries, explicit providers and catalog load failures use web search through the API.

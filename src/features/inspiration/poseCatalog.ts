@@ -1,3 +1,4 @@
+import { metReference } from "../../../shared/metReference";
 import {
   canonicalJointIds,
   POSE_ARTICULATION_LENGTH,
@@ -11,6 +12,7 @@ import type { ReferenceImage } from "./referenceTypes";
 const LICENSE_URL = "https://creativecommons.org/licenses/by/2.0/";
 const OPEN_IMAGES_URL = "https://open-images-dataset.s3.amazonaws.com/test/";
 const CATALOG_PATH = `${import.meta.env.BASE_URL}reference-catalog/open-images-v1.json`;
+const MET_PATH = `${import.meta.env.BASE_URL}reference-catalog/met-v1.json`;
 export const CATALOG_BROWSE_LIMIT = 72;
 export const MIN_CATALOG_SIZE = 1_200;
 
@@ -79,15 +81,27 @@ function decodePose(value: unknown): PoseDescriptor | null {
   };
 }
 
-export function parsePoseCatalog(payload: unknown): CatalogReference[] {
+export type CatalogSource = "open-images" | "met";
+
+export function parsePoseCatalog(
+  payload: unknown,
+  source: CatalogSource = "open-images",
+): CatalogReference[] {
   if (!payload || typeof payload !== "object") throw new Error("Invalid pose library.");
-  const { schema, descriptor, images } = payload as {
+  const {
+    schema,
+    descriptor,
+    images,
+    source: declaredSource,
+  } = payload as {
+    source?: unknown;
     schema?: unknown;
     descriptor?: unknown;
     images?: unknown;
   };
   if (
     schema !== 1 ||
+    (declaredSource ?? "open-images") !== source ||
     descriptor !== POSE_DESCRIPTOR_VERSION ||
     !Array.isArray(images) ||
     images.length > 10_000
@@ -102,7 +116,6 @@ export function parsePoseCatalog(payload: unknown): CatalogReference[] {
     if (
       !row ||
       typeof row.id !== "string" ||
-      !/^[0-9a-f]{16}$/.test(row.id) ||
       ids.has(row.id) ||
       typeof row.title !== "string" ||
       typeof row.creator !== "string" ||
@@ -111,9 +124,22 @@ export function parsePoseCatalog(payload: unknown): CatalogReference[] {
       row.poses.length > 2
     )
       continue;
-    const landingUrl = sourceUrl(row.landingUrl, "flickr.com");
     const descriptors = row.poses.map(decodePose).filter((pose) => pose !== null);
-    if (!landingUrl || sources.has(landingUrl) || descriptors.length === 0) continue;
+    if (descriptors.length === 0) continue;
+    if (source === "met") {
+      const reference = metReference(row);
+      if (!reference || sources.has(reference.imageUrl)) continue;
+      ids.add(row.id);
+      sources.add(reference.imageUrl);
+      entries.push({
+        reference,
+        descriptors,
+        seatedContext: /\b(?:seated|sitting)\b/i.test(row.title),
+      });
+      continue;
+    }
+    const landingUrl = sourceUrl(row.landingUrl, "flickr.com");
+    if (!/^[0-9a-f]{16}$/.test(row.id) || !landingUrl || sources.has(landingUrl)) continue;
     const imageUrl = `${OPEN_IMAGES_URL}${row.id}.jpg`;
     const thumbnailUrl = sourceUrl(row.thumbnailUrl, "staticflickr.com") ?? imageUrl;
     ids.add(row.id);
@@ -143,14 +169,15 @@ export function parsePoseCatalog(payload: unknown): CatalogReference[] {
   return entries;
 }
 
-export async function loadPoseCatalog(signal: AbortSignal) {
-  const response = await fetch(CATALOG_PATH, {
+export async function loadPoseCatalog(signal: AbortSignal, source: CatalogSource = "open-images") {
+  const response = await fetch(source === "met" ? MET_PATH : CATALOG_PATH, {
     cache: "no-cache",
     signal: AbortSignal.any([signal, AbortSignal.timeout(7_000)]),
   });
   if (!response.ok) throw new Error("The pose library could not be loaded.");
-  const entries = parsePoseCatalog(await response.json());
-  if (entries.length < MIN_CATALOG_SIZE) throw new Error("The pose library is incomplete.");
+  const entries = parsePoseCatalog(await response.json(), source);
+  if (entries.length < (source === "met" ? 1 : MIN_CATALOG_SIZE))
+    throw new Error("The pose library is incomplete.");
   return entries;
 }
 
@@ -193,7 +220,7 @@ export function rankCatalogReferences(
   const photographerLimit = breadth < 33 ? 6 : breadth < 67 ? 3 : 2;
   for (const item of ranked) {
     const { creator, creatorUrl } = item.entry.reference;
-    const key = creatorUrl ?? creator;
+    const key = creator === "Unknown artist" ? item.entry.reference.id : (creatorUrl ?? creator);
     const count = artists.get(key) ?? 0;
     if (count >= photographerLimit) deferred.push(item);
     else {

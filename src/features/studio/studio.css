@@ -788,6 +788,21 @@
   min-height: 2rem;
 }
 
+.reference-search .met-match {
+  width: 100%;
+}
+
+.artwork-details {
+  display: -webkit-box;
+  margin: 0 0 0.4rem;
+  overflow: hidden;
+  color: #505862;
+  font-size: 0.65rem;
+  line-height: 1.4;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
 .provider-status,
 .search-disclosure,
 .source-actions p,
