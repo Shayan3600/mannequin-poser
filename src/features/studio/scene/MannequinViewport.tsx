@@ -8,6 +8,7 @@ import {
   type CanonicalPose2D,
   canonicalJointIds,
 } from "../../pose-matching";
+import { Icon } from "../components/Icon";
 import type { JointId, PoseFrame } from "../model/poseTypes";
 import { shoulderHeight, shoulderWidth, spineBase } from "../model/rigGeometry";
 import { ankleHeight, floorY, hipDepth, legLength } from "../model/stance";
@@ -425,12 +426,23 @@ export function MannequinViewport({
             </button>
           ))}
         </div>
-        <span className="camera-status" aria-live="polite">
+        <span className={cameraView === "free" ? "camera-status" : "sr-only"} aria-live="polite">
           {cameraView === "free" ? "Free orbit" : `${cameraViews[cameraView].label} view`}
         </span>
       </div>
       <p className="viewport-hint">
-        Drag hands or feet to pose · Drag background to orbit · Scroll to zoom
+        <span>
+          <Icon name="drag" />
+          Drag hands or feet
+        </span>
+        <span>
+          <Icon name="orbit" />
+          Drag background to orbit
+        </span>
+        <span className="zoom-hint">
+          <Icon name="mouse" />
+          Scroll to zoom
+        </span>
       </p>
     </section>
   );

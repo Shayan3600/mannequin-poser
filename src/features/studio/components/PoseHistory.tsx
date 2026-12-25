@@ -1,3 +1,5 @@
+import { Icon } from "./Icon";
+
 interface PoseHistoryProps {
   canUndo: boolean;
   canRedo: boolean;
@@ -9,23 +11,18 @@ interface PoseHistoryProps {
 export function PoseHistory({ canUndo, canRedo, historyCount, onUndo, onRedo }: PoseHistoryProps) {
   return (
     <section className="pose-history" aria-label="Pose history">
-      <div className="history-actions">
-        <button type="button" disabled={!canUndo} aria-label="Undo" onClick={onUndo}>
-          ↶
-        </button>
-        <button type="button" disabled={!canRedo} aria-label="Redo" onClick={onRedo}>
-          ↷
-        </button>
-      </div>
-      <div className="history-snapshot" aria-current="step">
-        <span aria-hidden="true" />
-        Current pose
-      </div>
-      <p>
-        {historyCount
-          ? `${historyCount} recoverable change${historyCount === 1 ? "" : "s"}`
-          : "Start posing to build history"}
-      </p>
+      <button
+        type="button"
+        disabled={!canUndo}
+        aria-label="Undo"
+        title={canUndo ? `Undo (${historyCount} change${historyCount === 1 ? "" : "s"})` : "Undo"}
+        onClick={onUndo}
+      >
+        <Icon name="undo" />
+      </button>
+      <button type="button" disabled={!canRedo} aria-label="Redo" title="Redo" onClick={onRedo}>
+        <Icon name="redo" />
+      </button>
     </section>
   );
 }

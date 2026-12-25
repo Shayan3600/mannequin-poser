@@ -65,6 +65,32 @@ function createMannequinPose(): CanonicalPose2D {
 }
 
 describe("InspirationPanel", () => {
+  it("explains the change from indexed matching to web search before submission", async () => {
+    stubAvailability();
+    const user = userEvent.setup();
+    render(
+      <InspirationPanel
+        poseLabel="Seated"
+        searchQuery="seated portrait"
+        breadth={50}
+        breadthLabel="Balanced matches"
+        mannequinPose={createMannequinPose()}
+        pinnedReferences={[]}
+        onBreadthChange={vi.fn()}
+        onTogglePin={vi.fn()}
+      />,
+    );
+    const find = screen.getByRole("button", { name: "Find matches" });
+    expect(find).toHaveAccessibleDescription(/2,000 photos/);
+    await user.type(screen.getByRole("searchbox"), " in profile");
+    expect(find).toHaveAccessibleDescription(/Search the web/);
+    await user.selectOptions(screen.getByLabelText("Image source"), "met-index");
+    expect(screen.queryByRole("searchbox")).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Match pose with The Met" }),
+    ).toHaveAccessibleDescription(/297 artworks/);
+  });
+
   it("matches the Met index locally and keeps live search separate", async () => {
     const user = userEvent.setup();
     const mannequinPose = createMannequinPose();
@@ -159,6 +185,9 @@ describe("InspirationPanel", () => {
 
     await userEvent.upload(screen.getByLabelText("Import private images"), file);
 
+    expect(screen.getByRole("button", { name: "Analyze local pose" })).toHaveAccessibleDescription(
+      /operational metrics to Google/,
+    );
     expect(createObjectURL).toHaveBeenCalledWith(file);
     expect(screen.getByRole("heading", { name: "gesture-study" })).toBeInTheDocument();
     expect(screen.getByText("Ready for on-device pose analysis")).toBeInTheDocument();
@@ -366,7 +395,7 @@ describe("InspirationPanel", () => {
         onTogglePin={vi.fn()}
       />,
     );
-    await userEvent.click(screen.getByRole("button", { name: "Find + rank" }));
+    await userEvent.click(screen.getByRole("button", { name: "Find matches" }));
 
     expect(await screen.findByText("2 poses detected from 2 candidates")).toBeInTheDocument();
     expect(screen.queryByText("100% pose similarity")).not.toBeInTheDocument();

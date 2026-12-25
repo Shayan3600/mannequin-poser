@@ -40,6 +40,19 @@ describe("StudioPage pose projection wiring", () => {
     expect(screen.getByLabelText("Projected mannequin pose")).toHaveTextContent("0.5");
   });
 
+  it("keeps the chosen mobile panel and pose through focus mode", async () => {
+    const user = userEvent.setup();
+    render(<StudioPage />);
+    await user.click(screen.getByRole("button", { name: /seated/i }));
+    // jsdom applies desktop styles and does not resolve the mobile media query.
+    const joints = screen.getByRole("button", { name: "Joints", hidden: true });
+    await user.click(joints);
+    await user.click(screen.getByRole("button", { name: "Focus view" }));
+    await user.click(screen.getByRole("button", { name: "Panels" }));
+    expect(joints).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: /seated/i })).toHaveAttribute("aria-pressed", "true");
+  });
+
   it("toggles a distraction-free workspace without losing the panels", async () => {
     const user = userEvent.setup();
     const { container } = render(<StudioPage />);

@@ -361,3 +361,28 @@ benchmark across more poses remains open.
 
 The production build and all 94 tests passed. Its catalog bytes match the source catalog,
 including 1,911 photos with at least three usable depth-aware angle measurements on a figure.
+
+## Artist workspace refresh
+
+- [x] Read the portfolio design notes and artwork, the BottleBrain ZIP, and the studio lessons.
+- [x] Compare the checkout with GitHub. Target main at b257f45, including direct posing, foot locks and Met references. Preserve the existing local storage edits and notes.
+- [x] Verify the current studio in an isolated working tree and capture a baseline.
+- [x] Make the figure the largest usable surface. Group project, history and export actions together. Keep pose silhouettes, joint controls, camera views, references and focus mode accessible.
+- [x] Use a white workspace, cobalt for selection and action, and one recognizable mannequin detail. Keep text specific, avoid generated images and keep motion tied to controls.
+- [x] Check visible hints, search and save descriptions against the code. Update the studio documentation.
+- [x] Check the UI on desktop, tablet and phone. Exercise dragging, locks, sliders, undo, camera, saving, PNG export, references and keyboard use. Run the project checks and review the diff against main.
+
+### Review
+
+At 1440 × 900 the canvas grew from 900 × 543 to 792 × 765 CSS pixels. History and export
+stay in the header. Narrow layouts keep the figure visible while the active tool panel scrolls.
+The small reference diagram reads the existing projected joints. The rig, camera math, scoring,
+storage, providers, catalogs and PNG exporter are unchanged.
+
+The baseline passed 128 tests. The refreshed UI passed Biome, TypeScript, all 130 tests across
+24 files, MediaPipe asset checks and the production build. Headless Edge checks covered 15 sizes
+from 320 to 1920 pixels wide, simulated touch, reduced motion, blocked storage, hand and foot
+drags, joint edits, locks, mirror, undo and redo, focus, camera restore, PNG export and private
+analysis of the exported pose. The browser loaded all 36 photos checked using the existing
+full-image fallback where needed. It also confirmed the Met index, camera reranking and pin restore.
+Physical phone browsers and live searches using a Pexels key were outside the local test run.

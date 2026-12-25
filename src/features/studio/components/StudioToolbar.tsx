@@ -1,46 +1,26 @@
+import { Icon } from "./Icon";
+
 interface StudioToolbarProps {
-  currentPose: string;
-  saveStatus: string;
   canExport: boolean;
-  focusMode: boolean;
   onSave: () => void;
   onExport: () => void;
-  onToggleFocus: () => void;
 }
 
-export function StudioToolbar({
-  currentPose,
-  saveStatus,
-  canExport,
-  focusMode,
-  onSave,
-  onExport,
-  onToggleFocus,
-}: StudioToolbarProps) {
+export function StudioToolbar({ canExport, onSave, onExport }: StudioToolbarProps) {
   return (
-    <div className="studio-toolbar" role="toolbar" aria-label="Studio tools">
-      <div>
-        <p className="current-pose">Pose / {currentPose}</p>
-        <p className="save-status" aria-live="polite">
-          {saveStatus}
-        </p>
-      </div>
-      <div className="toolbar-actions">
-        <button
-          className="focus-button"
-          type="button"
-          aria-pressed={focusMode}
-          onClick={onToggleFocus}
-        >
-          {focusMode ? "Panels" : "Focus view"}
-        </button>
-        <button type="button" onClick={onSave}>
-          Save
-        </button>
-        <button className="primary-action" type="button" onClick={onExport} disabled={!canExport}>
-          Export PNG
-        </button>
-      </div>
-    </div>
+    <fieldset className="studio-toolbar" aria-label="Studio tools">
+      <button
+        type="button"
+        title="Save this pose, camera and public pins in this browser"
+        onClick={onSave}
+      >
+        <Icon name="save" />
+        Save
+      </button>
+      <button type="button" className="primary-action" onClick={onExport} disabled={!canExport}>
+        <Icon name="download" />
+        Export PNG
+      </button>
+    </fieldset>
   );
 }

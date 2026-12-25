@@ -1,21 +1,25 @@
-# Studio art direction and motion
+# Studio interface and motion
 
-Research checked against primary sources on September 18, 2026.
+Artists need to see the pose while they change it. Keep the figure and the screen-space drag
+targets in the same rectangle. Let each panel scroll on its own so long searches and fine
+adjustments leave the camera in place.
 
-## Product direction: a plain creative tool
+## Workspace
 
-The interface should feel like a focused desktop art utility from the early 2010s: compact system
-type, one-pixel separators, square controls, a neutral gray shell, and a dark uninterrupted stage.
-It should not resemble a generated product landing page. Warm atmospheric gradients, oversized
-rounded cards, decorative copy, floating pills, ornamental badges, and color on every surface are
-outside this direction.
+- Keep project naming, save feedback, undo, redo and PNG export together in the header.
+- Use a white workspace, thin rules and cobalt selections. The dark stage keeps the wood figure
+  easy to read. Cyan rings are draggable. Amber squares mark planted feet.
+- Pair left and right joints. Keep the active joint name, angle values and reset control together.
+- On small screens, switch panels below the stage or alongside it in landscape. Keep all three
+  panels mounted so switching tools preserves the search, private imports and pins.
+- Use the projected joints to preview the query. Show the whole reference image in its original
+  colors. Keep pins, source, creator and license outside the image.
+- Describe the selected source before search and the actual source after search. Reserve similarity
+  percentages for comparisons that use a detected pose.
 
-The visual hierarchy is intentionally simple:
-
-1. The mannequin stage is the largest and darkest surface.
-2. Poses and references are dense side panels separated by hard rules.
-3. Cobalt communicates selection and primary actions.
-4. Imagery supplies almost all remaining color.
+The header and tab icon use the running figure from the owner's portfolio. The local
+[Anybody](../public/fonts/anybody-OFL.txt) and [Spline Sans](../public/fonts/splinesans-OFL.txt)
+fonts retain their SIL Open Font License notices.
 
 ## Optical glass
 
@@ -36,34 +40,22 @@ control must remain legible as a bordered transparent selector without the disto
 
 ## Motion language
 
-Motion follows influential 2014-2016 web interaction patterns without recreating their excesses.
-Paul Lewis's 2015 FLIP technique measures the old and new layouts, inverts the displacement, then
-animates transforms. The reference grid uses that technique when newly analyzed poses reorder.
-Material's original motion guidance supplies short desktop durations and focused choreography.
-
-- 140 ms for hover, press, color, and border feedback.
-- 180 ms for interface and result entry.
-- 240 ms for FLIP result reordering.
-- 260 ms overshoot only for the shared glass lens.
-- No looping decoration, continuously animated filter noise, floating cards, or crossed motion.
-- Repeated motion cancels before replay so input never builds an animation queue.
-
-The 2015 Codrops gooey-effect article is useful historical context, but its blurred alpha-merging
-technique is not optical glass and is too expensive for a large editor surface. It is not used.
+Use short color transitions, one small scale change to acknowledge a preset, and a moving lens
+for the three named camera views. Results use FLIP to move existing thumbnails when a new match
+changes their order. Only active loading and scanning indicators repeat.
 
 - [Paul Lewis: FLIP Your Animations (2015)](https://aerotwist.com/blog/flip-your-animations/)
 - [Material Design 1: duration and easing](https://m1.material.io/motion/duration-easing.html)
 - [Material Design 1: choreography](https://m1.material.io/motion/choreography.html)
-- [Codrops: Creative Gooey Effects (2015)](https://tympanus.net/codrops/2015/03/10/creative-gooey-effects/)
 - [W3C: Web Animations Working Draft (2015)](https://www.w3.org/TR/2015/WD-web-animations-1-20150707/)
 
-`prefers-reduced-motion` removes entrance, pulse, FLIP, scale, and glass-lens motion while preserving
+`prefers-reduced-motion` removes pulse, FLIP, scale, and glass-lens motion while preserving
 all state changes, labels, borders, and progress values. WebGL camera damping is disabled through the
 existing live media-query hook because CSS cannot control OrbitControls.
 
 ## Acceptance targets
 
-- The interface reads as a compact tool, not a marketing page or dashboard.
+- At laptop height, the camera, history and joint controls fit around the visible figure.
 - Glass appears on one meaningful selection surface and never depends on blur.
 - Camera selection remains legible when SVG backdrop filtering is unsupported.
 - Reordered references move through transform-only FLIP animation.

@@ -32,14 +32,6 @@ export function ReferenceCard({ reference, pinned, onTogglePin }: ReferenceCardP
             }
           }}
         />
-        <button
-          className="pin-button"
-          type="button"
-          aria-pressed={pinned}
-          onClick={() => onTogglePin(reference)}
-        >
-          {pinned ? "Pinned" : "Pin"}
-        </button>
       </div>
       <div className="inspiration-copy">
         <h3>{reference.title}</h3>
@@ -85,6 +77,14 @@ export function ReferenceCard({ reference, pinned, onTogglePin }: ReferenceCardP
         ) : (
           <span className="source-link">Private to this browser tab</span>
         )}
+        <button
+          className="pin-button"
+          type="button"
+          aria-pressed={pinned}
+          onClick={() => onTogglePin(reference)}
+        >
+          {pinned ? "Pinned" : "Pin"}
+        </button>
       </div>
     </article>
   );

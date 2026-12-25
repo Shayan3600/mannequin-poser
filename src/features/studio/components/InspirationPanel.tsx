@@ -1,5 +1,6 @@
 import {
   type ChangeEvent,
+  type CSSProperties,
   type FormEvent,
   useDeferredValue,
   useEffect,
@@ -37,6 +38,9 @@ import {
   rankPoseMatch,
   scorePoseSimilarity,
 } from "../../pose-matching";
+
+import { Icon } from "./Icon";
+import { PosePreview } from "./PosePreview";
 
 interface InspirationPanelProps {
   poseLabel: string;
@@ -119,9 +123,7 @@ export function InspirationPanel({
   const [availability, setAvailability] = useState<ProviderAvailabilityResponse | null>(null);
   const [providerSummary, setProviderSummary] = useState("Checking image providers…");
   const [servedBy, setServedBy] = useState<ReferenceSearchSource>("wikimedia");
-  const [poseAnalysisSummary, setPoseAnalysisSummary] = useState(
-    "Import a full- or three-quarter-body image to compare its pose.",
-  );
+  const [poseAnalysisSummary, setPoseAnalysisSummary] = useState("");
   const [checkingPoseAnalysis, setCheckingPoseAnalysis] = useState(false);
   const [remoteAnalysisSummary, setRemoteAnalysisSummary] = useState("");
   const objectUrls = useRef<string[]>([]);
@@ -393,6 +395,7 @@ export function InspirationPanel({
     );
   };
 
+  const photoLibrary = providerPreference === "auto" && query.trim() === searchQuery.trim();
   const runSearch = async (event: FormEvent) => {
     event.preventDefault();
     if (!isMetIndex && !searchText.trim()) return;
@@ -404,10 +407,7 @@ export function InspirationPanel({
     setRemoteReferences([]);
     setProviderSummary("");
     setRemoteAnalysisSummary("");
-    if (
-      providerPreference === "met-index" ||
-      (providerPreference === "auto" && query.trim() === searchQuery.trim())
-    ) {
+    if (providerPreference === "met-index" || photoLibrary) {
       try {
         const source = isMetIndex ? "met" : "open-images";
         const entries =
@@ -608,8 +608,22 @@ export function InspirationPanel({
         <div>
           <h2 id="inspiration-title">References</h2>
         </div>
-        <span className="pinned-count">{pinnedReferences.length} pinned</span>
+        <span className="pinned-count">
+          <Icon name="pin" />
+          {pinnedReferences.length} pinned
+        </span>
       </div>
+      {status === "idle" && !visibleReferences.length && !pinnedReferences.length && (
+        <div className="match-preview">
+          <div className="match-figure">
+            {mannequinPose && <PosePreview pose={mannequinPose} />}
+          </div>
+          <div>
+            <strong>Match this view</strong>
+            <p>Find similar poses in photos or art from The Met. Matches follow your camera.</p>
+          </div>
+        </div>
+      )}
       <form className="reference-search" onSubmit={runSearch}>
         <label htmlFor="reference-provider">Image source</label>
         <select
@@ -639,92 +653,113 @@ export function InspirationPanel({
             {availability?.providers.pexels.status === "unconfigured" ? " — not configured" : ""}
           </option>
         </select>
-        {isMetIndex ? (
-          <button type="submit" className="met-match" disabled={status === "loading"}>
-            {status === "loading" ? "Loading artworks…" : "Match pose with The Met"}
-          </button>
-        ) : (
+        {!isMetIndex && (
           <>
             <label htmlFor="reference-query">
-              {isMetLive ? "Artwork, artist or subject" : "Describe the image you want"}
+              {isMetLive ? "Artwork, artist or subject" : "Search terms"}
             </label>
-            <div>
-              <input
-                id="reference-query"
-                type="search"
-                value={searchText}
-                maxLength={160}
-                onChange={(event) =>
-                  (isMetLive ? setMetQuery : setQuery)(event.currentTarget.value)
-                }
-              />
-              <button type="submit" disabled={status === "loading" || !searchText.trim()}>
-                {status === "loading" ? "Searching…" : "Find + rank"}
-              </button>
-            </div>
+            <input
+              id="reference-query"
+              type="search"
+              value={searchText}
+              maxLength={160}
+              onChange={(event) => (isMetLive ? setMetQuery : setQuery)(event.currentTarget.value)}
+            />
           </>
         )}
+        <p className="search-disclosure" id="search-disclosure">
+          {isMetIndex
+            ? "Compare this pose with 297 artworks from The Met on this device."
+            : isMetLive
+              ? "Search The Met’s Open Access collection and compare poses in the previews."
+              : photoLibrary
+                ? "Search 2,000 photos by pose. Edit the terms to search the web instead."
+                : `Search the web and compare up to ${REFERENCE_POOL_SIZE} previews on this device.`}
+        </p>
+        <label className="breadth-control">
+          <span>Match range</span>
+          <output>{breadthLabel}</output>
+          <input
+            type="range"
+            min="0"
+            max="100"
+            value={breadth}
+            style={{ "--fill": `${breadth}%` } as CSSProperties}
+            aria-label="Inspiration match breadth"
+            aria-valuetext={breadthLabel}
+            onChange={(event) => onBreadthChange(event.currentTarget.valueAsNumber)}
+          />
+          <small>
+            <span>Closer poses</span>
+            <span>More variety</span>
+          </small>
+        </label>
+        <button
+          type="submit"
+          aria-describedby="search-disclosure"
+          className="primary-action"
+          disabled={status === "loading" || (!isMetIndex && !searchText.trim())}
+        >
+          <Icon name="search" />
+          {status === "loading"
+            ? "Searching…"
+            : isMetIndex
+              ? "Match pose with The Met"
+              : isMetLive
+                ? "Search The Met"
+                : "Find matches"}
+        </button>
       </form>
-      <p className="provider-status" aria-live="polite">
+      <p className={status === "idle" ? "sr-only" : "provider-status"} aria-live="polite">
         {providerSummary}
       </p>
-      <p className="search-disclosure">
-        {isMetIndex
-          ? "Move the mannequin or orbit the camera to rerank indexed artworks on this device."
-          : isMetLive
-            ? "Search The Met’s Open Access collection by keyword. We scan the previews for comparable poses."
-            : `Automatic uses the photo library. Edit the search text to look on the web and scan up to ${REFERENCE_POOL_SIZE} candidates on this device.`}
-      </p>
 
-      <label className="breadth-control">
-        <span>Inspiration match breadth</span>
-        <output>{breadthLabel}</output>
-        <input
-          type="range"
-          min="0"
-          max="100"
-          value={breadth}
-          aria-label="Inspiration match breadth"
-          aria-valuetext={breadthLabel}
-          onChange={(event) => onBreadthChange(event.currentTarget.valueAsNumber)}
-        />
-        <small>
-          <span>Pose-focused</span>
-          <span>Exploratory</span>
-        </small>
-      </label>
-
-      <div className="source-actions">
-        <div className="source-buttons">
-          <label className="upload-button">
-            Import private images
-            <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              multiple
-              onChange={importLocalReferences}
-            />
-          </label>
-          <button
-            type="button"
-            onClick={analyzeLocalReferences}
-            disabled={checkingPoseAnalysis || pendingAnalysisCount === 0 || !mannequinDescriptor}
-          >
-            {checkingPoseAnalysis
-              ? "Analyzing…"
-              : `Analyze local pose${pendingAnalysisCount === 1 ? "" : "s"}`}
-          </button>
-        </div>
-        <p>
-          Image pixels stay in this browser and are not uploaded. Analysis uses MediaPipe on this
-          device; Google says the library sends operational metrics. By selecting Analyze, you
-          consent to those metrics.{" "}
-          <a href="https://policies.google.com/privacy" target="_blank" rel="noreferrer">
-            Privacy details
-          </a>
+      <section
+        className={
+          status === "success" && !localReferences.length
+            ? "source-actions is-compact"
+            : "source-actions"
+        }
+        aria-labelledby="private-title"
+      >
+        <h3 id="private-title">Your images</h3>
+        <p id="file-hint">
+          Private to this tab. Import up to {MAX_LOCAL_REFERENCES} JPEG, PNG or WebP files,{" "}
+          {MAX_LOCAL_FILE_BYTES / (1024 * 1024)} MB each.
         </p>
+        <label className="upload-button">
+          <Icon name="upload" /> Import private images
+          <input
+            type="file"
+            aria-describedby="file-hint"
+            accept="image/jpeg,image/png,image/webp"
+            multiple
+            onChange={importLocalReferences}
+          />
+        </label>
         <p aria-live="polite">{poseAnalysisSummary}</p>
-      </div>
+        {localReferences.length > 0 && (
+          <>
+            <p id="analysis-privacy">
+              Images stay on this device. By selecting Analyze, you agree to MediaPipe sending
+              operational metrics to Google.{" "}
+              <a href="https://policies.google.com/privacy" target="_blank" rel="noreferrer">
+                Privacy details
+              </a>
+            </p>
+            <button
+              type="button"
+              onClick={analyzeLocalReferences}
+              aria-describedby="analysis-privacy"
+              disabled={checkingPoseAnalysis || pendingAnalysisCount === 0 || !mannequinDescriptor}
+            >
+              {checkingPoseAnalysis
+                ? "Analyzing…"
+                : `Analyze local pose${pendingAnalysisCount === 1 ? "" : "s"}`}
+            </button>
+          </>
+        )}
+      </section>
 
       {status === "error" ? <p className="search-message error-message">{error}</p> : null}
       {status === "success" && catalog && catalogResults.length === 0 ? (
@@ -737,14 +772,6 @@ export function InspirationPanel({
       {status === "success" && !catalog && remoteReferences.length === 0 ? (
         <p className="search-message">No usable references found. Try a broader description.</p>
       ) : null}
-      {status === "idle" && localReferences.length === 0 && pinnedReferences.length === 0 ? (
-        <p className="search-message">
-          {isMetIndex || isMetLive
-            ? "Public-domain artworks from The Metropolitan Museum of Art."
-            : "Search Wikimedia Commons or import images you already have permission to use."}
-        </p>
-      ) : null}
-
       {remoteAnalysisSummary ? (
         <p className="ranking-status" aria-live="polite">
           <span
@@ -818,15 +845,17 @@ export function InspirationPanel({
         </section>
       ) : null}
 
-      <p className="provider-note">
-        {isMetIndex || isMetLive
-          ? "The Met · Open Access (CC0). Open an artwork for its full record and image."
-          : catalog
-            ? "Photo credits are provided by Open Images. Check each photo’s source before reuse."
-            : servedBy === "pexels"
-              ? "Pexels results remain subject to the Pexels License; follow the source link before use."
-              : "Verify the license on the Wikimedia Commons file page before reuse."}
-      </p>
+      {status === "success" && (
+        <p className="provider-note">
+          {isMetIndex || isMetLive
+            ? "The Met · Open Access (CC0). Open an artwork for its full record and image."
+            : catalog
+              ? "Photo credits are provided by Open Images. Check each photo’s source before reuse."
+              : servedBy === "pexels"
+                ? "Check the license on each photo’s source page before use."
+                : "Verify the license on the Wikimedia Commons file page before reuse."}
+        </p>
+      )}
     </aside>
   );
 }

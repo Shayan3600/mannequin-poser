@@ -1,8 +1,9 @@
 import { lazy, Suspense, useCallback, useReducer, useRef, useState } from "react";
 import type { ReferenceImage } from "../inspiration/referenceTypes";
 import type { CanonicalPose2D } from "../pose-matching";
+import { Icon } from "./components/Icon";
 import { InspirationPanel } from "./components/InspirationPanel";
-import { JointControls } from "./components/JointControls";
+import { JointControls, StanceControls } from "./components/JointControls";
 import { PoseHistory } from "./components/PoseHistory";
 import { PoseLibrary } from "./components/PoseLibrary";
 import { StudioToolbar } from "./components/StudioToolbar";
@@ -36,6 +37,7 @@ export function StudioPage() {
     restoredProject ? "Restored local draft" : "Unsaved changes",
   );
   const [canExport, setCanExport] = useState(false);
+  const [mobileTool, setMobileTool] = useState("Poses");
   const [focusMode, setFocusMode] = useState(false);
   const [mannequinPose, setMannequinPose] = useState<CanonicalPose2D | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -130,80 +132,104 @@ export function StudioPage() {
       </svg>
       <header className="app-header">
         <a className="brand" href="/" aria-label="Mannequin Poser home">
-          <span aria-hidden="true">MP</span>
-          <strong>Mannequin Poser</strong>
+          <img src="/mannequin.svg" width="44" height="40" alt="" />
+          <strong>
+            Mannequin <span>Poser</span>
+          </strong>
         </a>
-        <label className="project-title">
-          <span>Project</span>
-          <input
-            aria-label="Project title"
-            value={studio.present.title}
-            maxLength={80}
-            onChange={(event) => {
-              dispatch({
-                type: "renameProject",
-                title: event.currentTarget.value,
-                updatedAt: now(),
-              });
-              markUnsaved();
-            }}
-          />
-        </label>
-        <span className="status-badge">
-          <span aria-hidden="true" />
-          Local / private
-        </span>
+        <div className="project">
+          <label className="project-title">
+            <Icon name="edit" />
+            <input
+              aria-label="Project title"
+              value={studio.present.title}
+              placeholder="Untitled pose"
+              maxLength={80}
+              onChange={(event) => {
+                dispatch({
+                  type: "renameProject",
+                  title: event.currentTarget.value,
+                  updatedAt: now(),
+                });
+                markUnsaved();
+              }}
+            />
+          </label>
+          <span className="save-status" aria-live="polite">
+            {saveStatus}
+          </span>
+        </div>
+        <PoseHistory
+          canUndo={studio.past.length > 0}
+          canRedo={studio.future.length > 0}
+          historyCount={studio.past.length}
+          onUndo={() => {
+            dispatch({ type: "undo" });
+            markUnsaved();
+          }}
+          onRedo={() => {
+            dispatch({ type: "redo" });
+            markUnsaved();
+          }}
+        />
+        <StudioToolbar canExport={canExport} onSave={handleSave} onExport={handleExport} />
       </header>
 
       <h1 className="sr-only">{studio.present.title} mannequin posing studio</h1>
-      <main className={`studio-layout${focusMode ? " is-focus-mode" : ""}`}>
+      <main className={`studio-layout${focusMode ? " is-focus-mode" : ""}`} data-tool={mobileTool}>
         <section className="studio-center" aria-label="3D posing studio">
-          <StudioToolbar
-            currentPose={poseLabel}
-            saveStatus={saveStatus}
-            canExport={canExport}
-            focusMode={focusMode}
-            onSave={handleSave}
-            onExport={handleExport}
-            onToggleFocus={() => setFocusMode((current) => !current)}
-          />
-          <Suspense
-            fallback={
-              <section
-                className="viewport viewport-loading"
-                aria-labelledby="viewport-loading-title"
-              >
-                <div role="status">
-                  <span aria-hidden="true" />
-                  <strong id="viewport-loading-title">Preparing the 3D studio</strong>
-                  <small>The pose tools will be ready in a moment.</small>
-                </div>
-              </section>
-            }
-          >
-            <MannequinViewport
-              frame={studio.present.frame}
-              selectedJoint={studio.selectedJoint}
-              onSelectJoint={(jointId) => dispatch({ type: "selectJoint", jointId })}
-              onCanvasReady={handleCanvasReady}
-              initialCamera={restoredProject?.camera}
-              onCameraChange={(camera) => {
-                cameraRef.current = camera;
-                markUnsaved();
-              }}
-              onPoseProjected={setMannequinPose}
-              dragActions={{
-                onPreview: (changes) =>
-                  dispatch({ type: "previewJoints", changes, updatedAt: now() }),
-                onCommit: () => {
-                  dispatch({ type: "commitEdit" });
+          <div className="stage">
+            <Suspense
+              fallback={
+                <section
+                  className="viewport viewport-loading"
+                  aria-labelledby="viewport-loading-title"
+                >
+                  <div role="status">
+                    <span aria-hidden="true" />
+                    <strong id="viewport-loading-title">Preparing the 3D studio</strong>
+                    <small>The pose tools will be ready in a moment.</small>
+                  </div>
+                </section>
+              }
+            >
+              <MannequinViewport
+                frame={studio.present.frame}
+                selectedJoint={studio.selectedJoint}
+                onSelectJoint={(jointId) => dispatch({ type: "selectJoint", jointId })}
+                onCanvasReady={handleCanvasReady}
+                initialCamera={restoredProject?.camera}
+                onCameraChange={(camera) => {
+                  cameraRef.current = camera;
                   markUnsaved();
-                },
-                onCancel: () => dispatch({ type: "cancelEdit" }),
-              }}
-            />
-          </Suspense>
-          <JointControls
+                }}
+                onPoseProjected={setMannequinPose}
+                dragActions={{
+                  onPreview: (changes) =>
+                    dispatch({ type: "previewJoints", changes, updatedAt: now() }),
+                  onCommit: () => {
+                    dispatch({ type: "commitEdit" });
+                    markUnsaved();
+                  },
+                  onCancel: () => dispatch({ type: "cancelEdit" }),
+                }}
+              />
+            </Suspense>
+            <p className="current-pose">Pose / {poseLabel}</p>
+            <button
+              className="focus-button"
+              type="button"
+              aria-pressed={focusMode}
+              title={focusMode ? "Show panels" : "Focus view"}
+              aria-label={focusMode ? "Panels" : "Focus view"}
+              onClick={() => setFocusMode((current) => !current)}
+            >
+              <Icon name={focusMode ? "panels" : "focus"} />
+              <span>{focusMode ? "Panels" : "Focus view"}</span>
+            </button>
+          </div>
+          <StanceControls
+            frame={studio.present.frame}
             onToggleFoot={(side) => {
               dispatch({ type: "toggleFoot", side, updatedAt: now() });
               markUnsaved();
@@ -212,6 +238,25 @@ export function StudioPage() {
               dispatch({ type: "height", height, updatedAt: now() });
               markUnsaved();
             }}
+            onStartEdit={() => dispatch({ type: "startEdit" })}
+            onCommitEdit={() => dispatch({ type: "commitEdit" })}
+          />
+        </section>
+        <fieldset className="mobile-tools" aria-label="Studio panels">
+          {["Poses", "Joints", "References"].map((tool) => (
+            <button
+              key={tool}
+              type="button"
+              aria-pressed={mobileTool === tool}
+              onClick={() => setMobileTool(tool)}
+            >
+              {tool}
+            </button>
+          ))}
+        </fieldset>
+        <div className="pose-tools">
+          <PoseLibrary selectedPose={studio.present.currentPresetId} onSelectPose={selectPreset} />
+          <JointControls
             frame={studio.present.frame}
             selectedJoint={studio.selectedJoint}
             onSelectJoint={(jointId) => dispatch({ type: "selectJoint", jointId })}
@@ -232,23 +277,7 @@ export function StudioPage() {
               markUnsaved();
             }}
           />
-          <PoseHistory
-            canUndo={studio.past.length > 0}
-            canRedo={studio.future.length > 0}
-            historyCount={studio.past.length}
-            onUndo={() => {
-              dispatch({ type: "undo" });
-              markUnsaved();
-            }}
-            onRedo={() => {
-              dispatch({ type: "redo" });
-              markUnsaved();
-            }}
-          />
-        </section>
-
-        <PoseLibrary selectedPose={studio.present.currentPresetId} onSelectPose={selectPreset} />
-
+        </div>
         <InspirationPanel
           mannequinPose={mannequinPose}
           poseLabel={poseLabel}

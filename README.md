@@ -1,17 +1,19 @@
 # Mannequin Poser
 
-A creative 3D figure studio for shaping poses, composing cameras, and exploring related visual references.
+Pose a 3D figure, line up your drawing angle, and find photos or artwork with a similar pose.
 
-## Status
+## Using the studio
 
-This repository contains a functional local-first MVP with a production-shaped reference-search
-boundary. The UI includes an articulated procedural mannequin, pose presets, accessible joint
-controls, undo/redo, local project saving, PNG export, private in-tab image import, reference
-pinning, Wikimedia Commons search, and an optional server-only Pexels adapter. A versioned 2D pose matcher
-now projects the live mannequin view, extracts landmarks from private images in a reusable browser
-worker, and ranks those images with aspect-correct direct and mirrored pose scores. The refreshed
-quiet-atelier interface adds gesture previews, named camera views, focus mode, match meters, tactile
-surfaces, and reduced-motion-aware interaction feedback while keeping the 3D stage dominant.
+Pick a starting pose in **Pose Library**, then drag the rings on the hands and feet. Select a joint
+for finer adjustments. Drag the background to orbit the figure or use **Front**, **3/4** and **Side**.
+The small figure in **References** shows the joint positions the matcher sees.
+
+On a phone, switch between **Poses**, **Joints** and **References** while the figure stays in view.
+**Focus view** expands the stage. Choose **Panels** to return.
+
+**Save** keeps one draft in this browser, including the pose, foot locks, camera and pinned public
+references. **Export PNG** downloads the current canvas without the surrounding controls. Private
+imports stay in the current tab, even when pinned.
 
 See [PRODUCT_CONCEPT.md](PRODUCT_CONCEPT.md) for the product vision,
 [docs/IMAGE_SOURCING.md](docs/IMAGE_SOURCING.md) for the researched image-provider strategy, and
@@ -41,7 +43,8 @@ npm run dev
 ```
 
 Vite will print the local development URL. The API runs at `http://127.0.0.1:8787`. If the API is
-not running, the browser deliberately falls back to direct Wikimedia Commons search.
+not running, the photo and Met indexes still work. The browser can also search Wikimedia Commons
+and The Met directly.
 
 `npm run dev` and `npm run build` first verify and prepare the pinned MediaPipe runtime and Full
 Pose Landmarker model from checksum-verified inputs. The first local analysis in a tab lazily
@@ -61,8 +64,8 @@ Select **Left foot** or **Right foot** to plant that foot on the floor. Lock bot
 **Hip height** to squat. The knees bend and the hips shift back while the soles stay in place.
 Unlock a foot to drag it or edit that leg again. Saving preserves locks. Choosing a preset clears them.
 
-With Automatic selected, leave the suggested text in place and choose **Find + rank** to compare
-the figure with the [indexed photo library](docs/POSE_CATALOG.md). Move a limb or orbit the camera
+With **Automatic** selected, leave the suggested text in place and choose **Find matches** to compare
+the figure with [2,000 indexed photos](docs/POSE_CATALOG.md). Move a limb or orbit the camera
 to update the matches. Editing the query switches to web search.
 
 Under **References → Image source**, choose **The Met · pose matches** and select **Match pose with
@@ -70,10 +73,10 @@ The Met** to compare your view with 297 reviewed artworks. Choose **The Met · l
 look up a subject or artist across the collection and scan the returned previews. Both modes
 support pins and link to the museum record. See the [1,500-work comparison](docs/MET_PILOT_V2.md).
 
-Import a JPEG, PNG, or WebP under Inspiration, then select **Analyze local poses**. MediaPipe runs in
+Under **References**, import up to 12 JPEG, PNG or WebP files, each up to 25 MB. Read the metrics
+notice and select **Analyze local pose** or **Analyze local poses**. MediaPipe runs in
 a browser worker, compares up to three detected people with the mannequin's current camera
-projection, and returns the closest match. The image stays in the active browser tab;
-moving the mannequin or camera re-scores it without rerunning inference.
+projection, and returns the closest match. Moving the mannequin or camera re-scores the image without rerunning inference.
 
 For the simplest hosted version, publish `dist` as a static site. It retains local pose analysis and
 uses direct Wikimedia Commons fallback, but the optional Pexels adapter requires the Node API. See the
@@ -112,7 +115,7 @@ docs/                        Architecture and GitHub setup guidance
 tasks/                       Local planning and review notes
 ```
 
-The application is organized by product feature. Add code to the nearest feature first; move it into a shared area only after more than one feature genuinely uses it.
+The application is organized by product feature. Keep code in the nearest feature until multiple features use it.
 
 ## Product invariants
 
