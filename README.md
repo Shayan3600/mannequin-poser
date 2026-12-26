@@ -1,13 +1,12 @@
 # Mannequin Poser
 
-Pose a 3D figure, line up your drawing angle, and find photos or artwork with a similar pose.
+Pose a 3D figure and find photos or artwork with a similar pose.
 
-<!-- Introduction -->
+## Why we created it
 
-<!--
-## Why I built it
+When artists look for reference material, they often choose from a broad selection of resources that might include poses that they are not interested in. We wanted to give control to the artist and make it easier to find useful resources through a posable mannequin. 
 
--->
+
 
 ## Try it in one minute
 
@@ -21,9 +20,9 @@ Pose a 3D figure, line up your drawing angle, and find photos or artwork with a 
 
 ### Pose the mannequin
 
-- **Four illustrated presets** give you a starting point for a gesture. Choose Neutral, Contrapposto, Seated, or Reaching.
-- **Direct manipulation** lets you drag a hand or foot in the plane of the camera. Inverse kinematics adjusts the connected joints within their rotation limits. Orbit and drag again to change depth.
-- **Ten body controls** cover the torso, head, and both shoulders, elbows, hips, and knees. Select a joint and use the keyboard-accessible sliders to fine-tune its angles in degrees.
+- **Four illustrated presets** give you a starting point for a gesture. Neutral, Contrapposto, Seated, or Reaching are the default options.
+- **Direct manipulation** lets you drag a hand or foot to change the orientation of limbs.
+- **Ten body controls** cover the torso, head, and both shoulders, elbows, hips, and knees. Select a joint and use the keyboard-accessible sliders to fine-tune its angles.
 - **Reset joint** clears the selected rotation. **Mirror pose** reflects the whole figure. **Undo** and **Redo** treat a continuous drag as one edit.
 
 ### Plant the feet
@@ -64,10 +63,7 @@ date, and medium when available.
 
 ## How pose matching works
 
-The camera is part of the query. A bent arm can look straight when viewed end-on, so rotating
-the camera can change the best match even if no joint moves.
-
-1. **Project the mannequin.** The studio maps 13 landmarks into the current view, from the head to the ankles. It accounts for the viewport aspect ratio, centers the pose at the hips, and scales it using torso length and shoulder width.
+1. **Project the mannequin.**  13 landmarks from the current view of the mannequin are marked. It accounts for the viewport aspect ratio, centers the pose at the hips, and scales it using torso length and shoulder width.
 2. **Read or detect reference poses.** Indexed entries already contain joint coordinates and visibility scores. For private files and supported web previews, a browser worker runs MediaPipe Pose Landmarker and compares up to three detected people. The closest pose represents that image.
 3. **Compare the geometry.** The matcher checks both direct and mirrored poses. It weighs shared landmarks, limb directions, joint bends, and depth angles when both poses supply them. The 2D Met index also uses torso inclination, knee and ankle heights, and how far the ankles sit below the knees.
 4. **Rank the results.** The percentage combines geometric similarity with the number and reliability of comparable joints. A mirrored match is labeled. Moving the mannequin or camera reuses the extracted poses without running detection again.
@@ -89,31 +85,6 @@ looks wrong, zoom out to include the whole figure or try a second angle.
 Importing a file does not start analysis. Selecting **Analyze** accepts the in-app notice about
 MediaPipe sending operational metrics to Google. See the [privacy details](https://policies.google.com/privacy).
 Live searches send search terms to the selected service, directly or through the reference API.
-
-## The Met pilot
-
-The second pass used the same 1,500 museum object IDs as the first. The offline builder uses
-YOLOX to locate figures and RTMPose to estimate joints. It checks mirrored predictions and tries
-quarter turns for wide crops and reclining works. Eight of the 21 retained reclining works used
-a rotated prediction.
-
-| Works retained after review | First pass | Second pass |
-| --- | ---: | ---: |
-| Kneeling, crouching, or squatting | 6 | 33 |
-| Reclining | 4 | 21 |
-| All sampling groups | 147 | 297 |
-
-Sculptures face stricter joint and proportion checks. The longest reported dimension must be at
-least 25 cm, so a low reclining sculpture can qualify. Visual review reduced the final sculpture
-selection to 16. Live search screens size and type and skips rejected pilot sculptures. Works
-outside the pilot may still be stylized.
-
-**Retrieval quality** was checked separately. For the same 44 original queries, the first result
-shared the query’s title category in 31 cases, up from 29. Standing fell from 24/25 to 19/25.
-Kneeling rose from 0/4 to 2/4 and reclining from 0/4 to 3/4. The small samples and approximate
-title labels limit what these numbers say about joint accuracy.
-
-See the [comparison and rebuild instructions](docs/MET_PILOT_V2.md) and [per-object audit](docs/met-pilot-v2.csv).
 
 ## Run locally
 
@@ -185,10 +156,10 @@ and route `/api/` requests to the Node service. See the [hosting guide](docs/HOS
 Further reading includes the [architecture](docs/ARCHITECTURE.md), [image sourcing](docs/IMAGE_SOURCING.md),
 [art direction](docs/ART_DIRECTION.md), and [product concept](PRODUCT_CONCEPT.md).
 
-<!--
-## Roadmap
 
--->
+## Roadmap
+- Improve mannequin anatomy and manipulation
+- Increase catalog size
 
 ## Contributing and security
 
