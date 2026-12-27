@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   type CanonicalPose2D,
+  createMannequinDescriptor,
   createMirroredPoseDescriptor,
   createPoseDescriptor,
   POSE_DESCRIPTOR_VERSION,
@@ -9,6 +10,7 @@ import {
   scorePoseDescriptors,
   scorePoseSimilarity,
 } from ".";
+import { pairedTuck } from "./poseCore";
 
 function createPose(overrides: CanonicalPose2D["joints"] = {}): CanonicalPose2D {
   return {
@@ -55,6 +57,19 @@ function withVisibility(pose: CanonicalPose2D, visibility: number): CanonicalPos
 }
 
 describe("createPoseDescriptor", () => {
+  it("converts editor sides into anatomical sides, preserving screen direction and depth", () => {
+    const pose = {
+      ...createPose({ leftWrist: { x: -1.8, y: -1, visibility: 1 } }),
+      articulation: [0.4, 1, 0.6, 1, 0.3, 0],
+    };
+    const saved = structuredClone(pose);
+    const descriptor = createMannequinDescriptor(pose);
+    expect(coordinateFor(descriptor, 1)[0]).toBeGreaterThan(0);
+    expect(coordinateFor(descriptor, 6)[0]).toBeLessThan(0);
+    expect(coordinateFor(descriptor, 6)[1]).toBeLessThan(-1);
+    expect(descriptor.articulation).toEqual([1, 0.4, 1, 0.6, 0, 0.3]);
+    expect(pose).toEqual(saved);
+  });
   it("normalizes around the hip midpoint using torso length", () => {
     const descriptor = createPoseDescriptor(createPose());
 
@@ -100,6 +115,46 @@ describe("createMirroredPoseDescriptor", () => {
 });
 
 describe("scorePoseDescriptors", () => {
+  it("does not reward a missing depth estimate over the correct bend", () => {
+    const pose = createPoseDescriptor(createPose());
+    const query = { ...pose, articulation: [0.65, 0.65, 0.47, 0.47, 0.43, 0.43] };
+    const exact = { ...pose, articulation: [0.79, 0.81, 0.47, 0.47, 0.43, 0.43] };
+    const unobserved = { ...pose, articulation: [0.79, 0.81, null, null, null, null] };
+    const walking = { ...pose, articulation: [0.79, 0.81, 0.89, 0.87, 0.14, 0.1] };
+    const rank = (x: typeof unobserved) => rankPoseMatch(scorePoseSimilarity(query, x));
+    expect(rank(exact)).toBeGreaterThan(rank(unobserved));
+    expect(rank(unobserved)).toBeGreaterThan(rank(walking));
+  });
+
+  it("never rewards two identical crops as a complete match", () => {
+    const full = createPoseDescriptor(createPose());
+    const crop = {
+      ...full,
+      visibility: full.visibility.map((v, i) => (i < 9 && i !== 5 && i !== 6 ? v : 0)),
+    };
+    const shared = scorePoseDescriptors(crop, crop);
+    expect(shared.coverage).toBeCloseTo(7 / 13);
+    expect(rankPoseMatch(shared)).toBeLessThan(0.7);
+    expect(rankPoseMatch(shared)).toBeLessThanOrEqual(
+      rankPoseMatch(scorePoseDescriptors(crop, full)),
+    );
+  });
+
+  it("prefers a profile even when the shoulders almost coincide", () => {
+    const profile = (span: number) =>
+      createPoseDescriptor(
+        createPose({
+          leftShoulder: { x: -span, y: 2, visibility: 1 },
+          rightShoulder: { x: span, y: 2, visibility: 1 },
+          leftHip: { x: -span, y: 4, visibility: 1 },
+          rightHip: { x: span, y: 4, visibility: 1 },
+        }),
+      );
+    const query = profile(0.001);
+    expect(scorePoseSimilarity(query, profile(-0.01)).distance).toBeLessThan(
+      scorePoseSimilarity(query, profile(0.7)).distance,
+    );
+  });
   it("returns a perfect score for identical poses", () => {
     const descriptor = createPoseDescriptor(createPose());
 
@@ -271,6 +326,26 @@ describe("scorePoseSimilarity", () => {
     expect(score).toMatchObject({ similarity: 1, distance: 0, mirrored: true });
   });
 
+  it("requires evidence from both hips and knees to infer a tuck", () => {
+    expect(pairedTuck([1, 1, 0.32, 0.3, 0.6, 0.54])).toBeCloseTo(0.22);
+    expect(pairedTuck([1, 1, 0.32, 0.82, 0.6, 0.54])).toBe(0);
+    expect(pairedTuck([1, 1, 0.32, 0.3, null, 0.54])).toBe(0);
+    expect(pairedTuck([1, 1, 0.32, null, 0.6, 0.54])).toBe(0);
+  });
+
+  it("distinguishes a deep crouch from a chair at identical screen coordinates", () => {
+    const pose = createMannequinDescriptor(createPose());
+    const depth = (knee: number, hip: number) => ({
+      ...pose,
+      articulation: [0.7, 0.7, knee, knee, hip, hip],
+    });
+    const low = depth(0.34, 0.58);
+    const sitting = depth(0.46, 0.46);
+    const crouching = depth(0.21, 0.71);
+    const distance = (p: typeof low) => scorePoseSimilarity(low, p).distance;
+    expect(distance(low)).toBe(0);
+    expect(distance(crouching)).toBeLessThan(distance(sitting));
+  });
   it("prefers the direct orientation when both scores are tied", () => {
     const descriptor = createPoseDescriptor(createPose());
 

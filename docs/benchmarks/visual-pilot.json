@@ -1,0 +1,248 @@
+{
+  "stage": "Development pilot",
+  "protocol": "See docs/REFERENCE_STUDIO_AUDIT.md. Raw Open Images IDs and one-based ordering, no photos. Grades 0 wrong, 1 partial, 2 close. One blinded model reviewer.",
+  "key": {
+    "seed": 1801,
+    "limit": 5,
+    "cases": {
+      "neutral-oblique": {
+        "pool": [
+          "c65a373e90e319e5",
+          "8d5c8ac9fdcd9f15",
+          "1ee8dbeb388cfc80",
+          "70e2b47a915df5e6",
+          "3d561a780c105306",
+          "bd32807b77d35bc6",
+          "af6a05db31b90516",
+          "5da1007fb1ded1b2",
+          "eef6f57e6613d96c",
+          "1392ea3ce2d52509",
+          "3febcd2285256a59",
+          "00f6cf01d42b45cd",
+          "f5ac390e2a89467c"
+        ],
+        "orders": {
+          "original2000": [4, 8, 3, 10, 7],
+          "balanced2000": [5, 9, 12, 2, 6],
+          "balanced6000": [5, 9, 11, 1, 13]
+        }
+      },
+      "contrapposto-side": {
+        "pool": [
+          "edb73d877f4b4a1d",
+          "abf642ca1f25dab0",
+          "70e2b47a915df5e6",
+          "1fc8691285c6d6e1",
+          "fa87da861732e885",
+          "dea1c5a5f97511e8",
+          "d26f8ac3099cc847",
+          "5d40a97da758b6f7",
+          "a77df92958ff6092",
+          "3376c3438ffe5b2f",
+          "3f8a6a2347cf72c9",
+          "9afa489be4d7691e",
+          "7a2d0239e3ee3e58",
+          "d116e4e9d297d9ec",
+          "25cc4c4c34452eb6"
+        ],
+        "orders": {
+          "original2000": [1, 14, 13, 3, 2],
+          "balanced2000": [11, 10, 4, 7, 6],
+          "balanced6000": [8, 12, 5, 9, 15]
+        }
+      },
+      "seated-front": {
+        "pool": [
+          "39690dc1b4397f88",
+          "6f270e11bd5ae9c9",
+          "37a808702c9a4b45",
+          "2044e02f11761162",
+          "2725f7fd0b3aeba1",
+          "9c8127a45af3d800",
+          "0b0324e155882cc8",
+          "e80b707c013167b5",
+          "7c1a4eb736b3fc4d",
+          "5536f92f4309d7e3",
+          "e904d368af2acde6",
+          "acf8ee3bf139676f",
+          "1f41c866f60b8714"
+        ],
+        "orders": {
+          "original2000": [3, 12, 7, 8, 13],
+          "balanced2000": [12, 9, 6, 5, 1],
+          "balanced6000": [10, 11, 9, 4, 2]
+        }
+      },
+      "seated-side": {
+        "pool": [
+          "1d507080489d381d",
+          "096e7a4de28f134b",
+          "def77577b64af950",
+          "6eda4e485ef5cce3",
+          "8099ec70c14ad49d",
+          "b63f98c352415b29",
+          "0b0324e155882cc8",
+          "1f41c866f60b8714",
+          "acf8ee3bf139676f",
+          "7fa33ae17df4be28",
+          "aa0004b95b1bca58",
+          "80181c9b14c0c8d7"
+        ],
+        "orders": {
+          "original2000": [12, 7, 9, 8, 11],
+          "balanced2000": [3, 12, 2, 1, 5],
+          "balanced6000": [3, 6, 10, 4, 12]
+        }
+      },
+      "reaching-oblique": {
+        "pool": [
+          "9669fbd0c8a56ebe",
+          "5890990c429add9c",
+          "f85e4bf18235bd0f",
+          "ff403790c93a9a11",
+          "6c7f63b9decf780d",
+          "42f6decb34b04c85",
+          "7c0d18e88288326c",
+          "0bcabce358e78f5f",
+          "12e1fbcf48f4e35a",
+          "0f6ee89031a9d566",
+          "a1b57e46daf64e4b",
+          "d21d912103e51714",
+          "e36dc59ac7897381"
+        ],
+        "orders": {
+          "original2000": [7, 9, 13, 3, 6],
+          "balanced2000": [4, 12, 11, 5, 3],
+          "balanced6000": [2, 10, 8, 12, 1]
+        }
+      },
+      "high-side": {
+        "pool": [
+          "6a073a2c64d884ee",
+          "4a8a7f7977eba4e9",
+          "8e497ddf030e70d5",
+          "cbf9d0f4c9738888",
+          "8035bd2eb597ea68",
+          "aeef25fd85f595b7",
+          "10e5b1b9d7ac9443",
+          "c122f42aa87f7da5",
+          "4d2ee21bd1a76b75",
+          "fa90a5b6151b51e6",
+          "08edba1047a16626"
+        ],
+        "orders": {
+          "original2000": [11, 4, 9, 10, 5],
+          "balanced2000": [11, 7, 5, 9, 3],
+          "balanced6000": [6, 1, 2, 8, 7]
+        }
+      },
+      "spread-front": {
+        "pool": [
+          "7237406c562f2e2f",
+          "12d63b7cfb633408",
+          "2ce71afb36f46048",
+          "e45e307160280e71",
+          "c6f483dc6e7b6b75",
+          "1d8807f34b587464",
+          "fd5845868c51fe92",
+          "79c6d945b20fa40f",
+          "35b1f01964d271c7",
+          "23ac916f2c4ef2e6",
+          "ba3b1bb533e5000e",
+          "421b19e047d27e9f",
+          "97d3839da0ed0d9a"
+        ],
+        "orders": {
+          "original2000": [5, 6, 3, 9, 1],
+          "balanced2000": [4, 13, 2, 7, 10],
+          "balanced6000": [12, 4, 8, 11, 2]
+        }
+      },
+      "stride-side": {
+        "pool": [
+          "70e2b47a915df5e6",
+          "5a470b0e4a02100b",
+          "c30e8c99a43fe761",
+          "80a505dbf4956c78",
+          "8fa3d428bfc292b2",
+          "17b8ad9b50b4a902",
+          "04f97f3db69a9aa4",
+          "82b8be53eec3ef87",
+          "d30a1eeb933e68a0",
+          "b393f7f0c7871916",
+          "3eca30da9f5df47e",
+          "d6c19cb487819d28",
+          "25cc4c4c34452eb6",
+          "db87ea910d4807ec"
+        ],
+        "orders": {
+          "original2000": [5, 7, 14, 10, 1],
+          "balanced2000": [4, 6, 9, 8, 12],
+          "balanced6000": [4, 2, 11, 13, 3]
+        }
+      },
+      "run-oblique": {
+        "pool": [
+          "121db32659b3a325",
+          "53fc4dd6eaac2d47",
+          "16091945fda9d6a8",
+          "64e243fe6ac3f62c",
+          "5c84f2ba74ccc0b9",
+          "d8d3d567201ce626",
+          "bfed92b5ef9007f1",
+          "b393f7f0c7871916",
+          "5bd17a5acf46daf7",
+          "db2d0e23be0b9581",
+          "b48f4e08cd5883b8",
+          "438a06167df517dd",
+          "75ba981cb7dc916f",
+          "bae1c98082c848a5",
+          "20733cdc191c7a53"
+        ],
+        "orders": {
+          "original2000": [15, 8, 9, 10, 4],
+          "balanced2000": [7, 6, 12, 14, 3],
+          "balanced6000": [2, 5, 1, 11, 13]
+        }
+      },
+      "run-front": {
+        "pool": [
+          "d8d3d567201ce626",
+          "53fc4dd6eaac2d47",
+          "6f5ff291e66b5066",
+          "c8d6a400e10d4296",
+          "bfed92b5ef9007f1",
+          "4817257ccfeb1536",
+          "1a70014e04f0422b",
+          "c87842e69b9d88df",
+          "16091945fda9d6a8",
+          "037b91b316e2b5e1",
+          "f8e57bad02cdd834",
+          "268a3df339dfc79f",
+          "e80b707c013167b5",
+          "e66084e323268da4",
+          "1852bdba945d120b"
+        ],
+        "orders": {
+          "original2000": [13, 6, 3, 8, 7],
+          "balanced2000": [9, 4, 5, 12, 1],
+          "balanced6000": [2, 15, 14, 10, 11]
+        }
+      }
+    }
+  },
+  "ratings": [
+    {
+      "neutral-oblique": [1, 2, 1, 1, 2, 1, 1, 1, 2, 0, 2, 1, 2],
+      "contrapposto-side": [1, 1, 1, 2, 0, 1, 1, 1, 1, 0, 1, 2, 1, 1, 0],
+      "seated-front": [1, 2, 0, 2, 1, 2, 1, 0, 1, 2, 2, 1, 1],
+      "seated-side": [1, 1, 1, 2, 2, 1, 1, 1, 1, 2, 1, 1],
+      "reaching-oblique": [1, 2, 1, 2, 1, 1, 1, 1, 0, 1, 2, 1, 1],
+      "high-side": [1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1],
+      "spread-front": [0, 2, 0, 2, 1, 0, 1, 1, 1, 1, 1, 2, 1],
+      "stride-side": [0, 2, 1, 2, 0, 2, 1, 1, 0, 1, 1, 1, 1, 0],
+      "run-oblique": [0, 1, 2, 0, 2, 1, 2, 1, 1, 1, 1, 1, 2, 0, 1],
+      "run-front": [1, 0, 0, 0, 2, 0, 1, 0, 1, 2, 1, 1, 0, 2, 2]
+    }
+  ]
+}

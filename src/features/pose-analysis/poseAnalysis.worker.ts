@@ -132,7 +132,7 @@ function analyzeImage(requestId: string, image: ImageBitmap): void {
         return;
       }
 
-      const descriptors = result.landmarks.flatMap((poseLandmarks) => {
+      const descriptors = result.landmarks.flatMap((poseLandmarks, person) => {
         try {
           return [
             createPoseDescriptorFromMediaPipeLandmarks(
@@ -142,6 +142,7 @@ function analyzeImage(requestId: string, image: ImageBitmap): void {
                 visibility: landmark.visibility ?? 0,
               })),
               image.width / image.height,
+              result.worldLandmarks[person],
             ),
           ];
         } catch (error) {

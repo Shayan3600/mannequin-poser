@@ -23,6 +23,9 @@ describe("studio shell", () => {
     await user.click(lock);
     await user.click(screen.getByRole("button", { name: "Left knee" }));
     expect(screen.getByRole("slider", { name: "Bend for Left knee" })).toBeDisabled();
+    expect(
+      screen.getByRole("spinbutton", { name: "Bend for Left knee in degrees" }),
+    ).toBeDisabled();
     const height = screen.getByRole("slider", { name: "Hip height" });
     fireEvent.pointerDown(height);
     fireEvent.change(height, { target: { value: "1400" } });
@@ -70,7 +73,7 @@ describe("studio shell", () => {
     expect(screen.getByRole("button", { name: /seated/i })).toHaveAttribute("aria-pressed", "true");
     expect(await screen.findByLabelText("3D mannequin viewport test double")).toHaveAttribute(
       "data-left-hip",
-      "-78",
+      "-80",
     );
   });
 
@@ -80,7 +83,7 @@ describe("studio shell", () => {
     const range = screen.getByRole("slider", { name: /Inspiration match breadth/ });
     fireEvent.change(range, { target: { value: "100" } });
 
-    expect(screen.getByText("Broad inspiration")).toBeInTheDocument();
+    expect(screen.getByText("Up to 2 per creator")).toBeInTheDocument();
   });
 
   it("edits a joint and restores the previous pose with undo", async () => {
@@ -95,6 +98,32 @@ describe("studio shell", () => {
     expect(screen.getByText("Pose / Custom")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Undo" }));
     expect(screen.getByText("Pose / Neutral")).toBeInTheDocument();
+  });
+
+  it("accepts signed angles as one undoable edit and discards cancelled or empty values", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    const angle = screen.getByRole("spinbutton", { name: "Swing for Right shoulder in degrees" });
+    const slider = screen.getByRole("slider", { name: "Swing for Right shoulder" });
+    await user.click(angle);
+    fireEvent.change(angle, { target: { value: "-23" } });
+    expect(slider).toHaveValue("0");
+    await user.keyboard("{Enter}");
+    expect(slider).toHaveValue("-23");
+    await user.click(angle);
+    fireEvent.change(angle, { target: { value: "84" } });
+    await user.keyboard("{Escape}");
+    expect(angle).toHaveValue(-23);
+    await user.clear(angle);
+    await user.tab();
+    expect(angle).toHaveValue(-23);
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    expect(angle).toHaveValue(0);
+    await user.click(angle);
+    fireEvent.change(angle, { target: { value: "-230" } });
+    await user.tab();
+    expect(angle).toHaveValue(-90);
+    expect(slider).toHaveValue("-90");
   });
 
   it("saves the current pose locally", async () => {

@@ -8,6 +8,7 @@
       "!node_modules",
       "!.catalog-cache",
       "!docs/met-v1.json",
+      "!docs/benchmarks/open-images-v1.json",
       "!public/vendor/mediapipe",
       "!public/reference-catalog"
     ]

@@ -4,25 +4,24 @@ Pose a 3D figure and find photos or artwork with a similar pose.
 
 ## Why we created it
 
-When artists look for reference material, they often choose from a broad selection of resources that might include poses that they are not interested in. We wanted to give control to the artist and make it easier to find useful resources through a posable mannequin. 
-
-
+When artists look for reference material, they often choose from a broad selection of resources that might include poses that they are not interested in. We wanted to give control to the artist and make it easier to find useful resources through a posable mannequin.
 
 ## Try it in one minute
 
-1. Choose **Reaching** in the **Pose Library**. Drag a hand ring to change the gesture.
-2. Switch from **Front** to **3/4**. Watch the small figure under **References → Match this view** to see which joints the matcher can see.
-3. Under **Image source**, select **The Met · pose matches**, then **Match pose with The Met**.
-4. Drag the background to orbit the figure. The results update as the silhouette changes. Pin a reference and open its museum record.
-5. Name the project and choose **Save** to keep editing later. **Export PNG** downloads the current canvas without the surrounding panels.
+1. Choose **Sprint** and switch from **3/4** to **Side**. Drag a hand or foot ring.
+2. Open **References** and choose **Find matches**. Move the mannequin or change views to refresh the ranking.
+3. Select a photo to compare it with the mannequin. Try **Frame person**, **Joint guide** and **Flip**. Use the arrow keys to browse and Escape to return.
+4. Pin a reference. Name the project and choose **Save**. **Export PNG** downloads the canvas without selection markers or controls.
+
+See the [studio audit](docs/REFERENCE_STUDIO_AUDIT.md) for the experiments, blind grades and limitations.
 
 ## Features
 
 ### Pose the mannequin
 
-- **Four illustrated presets** give you a starting point for a gesture. Neutral, Contrapposto, Seated, or Reaching are the default options.
+- **Nine starting poses** cover standing, weight shift, sitting, reaching, walking, sprinting, balancing, squatting and both arms up.
 - **Direct manipulation** lets you drag a hand or foot to change the orientation of limbs.
-- **Ten body controls** cover the torso, head, and both shoulders, elbows, hips, and knees. Select a joint and use the keyboard-accessible sliders to fine-tune its angles.
+- **Ten body controls** cover the torso, head, and both shoulders, elbows, hips, and knees. Select a joint and drag a slider or type an angle in degrees. Press Enter to apply it or Escape to cancel. The joint limits still apply.
 - **Reset joint** clears the selected rotation. **Mirror pose** reflects the whole figure. **Undo** and **Redo** treat a continuous drag as one edit.
 
 ### Plant the feet
@@ -38,6 +37,7 @@ new preset clears them.
 ### Frame the view
 
 - Choose **Front**, **3/4**, or **Side** for a repeatable angle. Drag the background for free orbit and scroll to zoom.
+- **Frame pose** fits the full figure at the current angle. Stage settings switch the grid, background and edit markers.
 - Choose **Focus view** to expand the stage and **Panels** to return. On phones, switch between **Poses**, **Joints**, and **References** while the figure stays in view.
 - The studio respects reduced-motion preferences and announces save and analysis status to screen readers.
 
@@ -45,27 +45,25 @@ new preset clears them.
 
 | Source | How to use it |
 | --- | --- |
-| **Automatic** | Keep the suggested terms and select **Find matches** to rank [2,000 Open Images photos](docs/POSE_CATALOG.md) by pose. Edit the terms to search the web. |
+| **Photo library** | Choose **Find matches** to rank [18,000 Open Images photos](docs/POSE_CATALOG.md) on this device. The first 1,500 are searchable while the rest load. |
+| **Web search · automatic** | Edit the suggested terms to look up a subject, setting or mood through the available providers. |
 | **The Met · pose matches** | Compare your camera view with 297 reviewed Open Access artworks. Moving the figure or camera reranks them locally. |
 | **The Met · live search** | Enter an artwork, artist, or subject. **Search The Met** fetches collection records and scans their previews for poses. |
 | **Wikimedia Commons** | Search by keyword and follow each result to its original file page and licensing details. |
 | **Pexels** | Search photographs through the optional Node API. This source requires a server-side key. |
 | **Your images** | Import up to 12 JPEG, PNG, or WebP files per tab, up to 25 MB each. Read the metrics notice and select **Analyze local poses**. |
 
-Use **Match range** to move from **Closer poses** through **Balanced matches** to **Broad inspiration**.
-For indexed searches, a broader range brings more creators into the first results.
-Use **Show more matches** to browse further. Live searches can also show keyword results when a preview cannot be scored.
-The panel reports which provider supplied the results and when a fallback was used.
+**Balanced** weighs the gesture and camera together. Choose **Gesture** if getting the action right matters more than the view. Choose **Angle** if you need the same perspective. **Creator variety** limits the number from one photographer in the first results. The web sources have a separate **Match range** control.
 
-**Pin** keeps a reference in view across searches. Select **Pinned** to remove it. Cards show the
-match score when available, creator, license, and source link. Museum cards also include object type,
-date, and medium when available.
+Choose **Larger images** for a single column or **Show more matches** for more results. Open the source control above the results to change settings. Pin public images to keep their links and credits in your saved project. Private pins last only until you close or reload the tab.
+
+Small previews frame the best-matching person when the head, wrists and ankles are visible. Compare starts with the full photo beside a still of the mannequin. **Frame person** fits the matched figure. **Joint guide** shows estimated landmarks. **Flip** is on when the displayed image is reflected. Changed proportions can disable the guide. Use the creator and original source links to check rights.
 
 ## How pose matching works
 
 1. **Project the mannequin.**  13 landmarks from the current view of the mannequin are marked. It accounts for the viewport aspect ratio, centers the pose at the hips, and scales it using torso length and shoulder width.
 2. **Read or detect reference poses.** Indexed entries already contain joint coordinates and visibility scores. For private files and supported web previews, a browser worker runs MediaPipe Pose Landmarker and compares up to three detected people. The closest pose represents that image.
-3. **Compare the geometry.** The matcher checks both direct and mirrored poses. It weighs shared landmarks, limb directions, joint bends, and depth angles when both poses supply them. The 2D Met index also uses torso inclination, knee and ankle heights, and how far the ankles sit below the knees.
+3. **Compare the geometry.** The matcher checks both direct and mirrored poses. It weighs shared landmarks, limb directions, joint bends, step width, body orientation and depth angles when both poses supply them. The 2D Met index also uses torso inclination, knee and ankle heights, and how far the ankles sit below the knees.
 4. **Rank the results.** The percentage combines geometric similarity with the number and reliability of comparable joints. A mirrored match is labeled. Moving the mannequin or camera reuses the extracted poses without running detection again.
 
 A percentage measures visual similarity in this view. It cannot establish the subject’s exact 3D
@@ -88,12 +86,9 @@ Live searches send search terms to the selected service, directly or through the
 
 ## Run locally
 
-Use **Node.js 24**, **npm 11**, and a browser with WebGL support. Version managers can use
-`.nvmrc` or `.node-version`.
+Use **Node.js 24**, **npm 11**, and a browser with WebGL support. From this checkout run the following commands.
 
 ```sh
-git clone https://github.com/Shayan3600/mannequin-poser.git
-cd mannequin-poser
 npm ci
 npm run dev
 ```
@@ -143,6 +138,7 @@ uses Python and ONNX Runtime offline.
 | `npm run check` | Run Biome, TypeScript checks, Vitest, and the production build |
 | `npm run format`, `npm run lint`, `npm run typecheck` | Check formatting, lint rules, or types individually |
 | `npm test`, `npm run test:watch` | Run the test suite once or watch for changes |
+| `npm run test:studio` | Check the production build in local Edge using Playwright, provided separately. See the [audit](docs/REFERENCE_STUDIO_AUDIT.md). |
 | `npm run prepare:mediapipe` | Verify and stage the browser model and WebAssembly assets |
 | `npm run build`, `npm run preview` | Build the production frontend and preview it locally |
 | `python -m unittest discover -s scripts` | Run the separate Python tests after installing the [Met builder dependencies](docs/MET_PILOT_V2.md#reproduce) |
@@ -159,7 +155,7 @@ Further reading includes the [architecture](docs/ARCHITECTURE.md), [image sourci
 
 ## Roadmap
 - Improve mannequin anatomy and manipulation
-- Increase catalog size
+- Improve coverage of uncommon gestures, starting with measured gaps in the [audit](docs/REFERENCE_STUDIO_AUDIT.md)
 
 ## Contributing and security
 

@@ -5,6 +5,41 @@ import { Icon } from "./Icon";
 
 // Draw the presets at the same scale, using a profile view for the bent legs.
 const gestures = {
+  stride: {
+    head: [32, 10],
+    trunk: "M24 19Q32 15 40 19L34 33H24Z M23 35H35L36 42L29 45L22 41Z",
+    arms: "M25 20 18 33 10 40 M39 20 44 32 52 37",
+    legs: "M26 44 20 56 10 68 M33 44 42 55 47 68",
+    feet: "M10 68l5 3 M47 69l5 1",
+  },
+  sprint: {
+    head: [39, 13],
+    trunk: "M28 19Q34 18 42 24L32 37L22 32Z M21 34L31 39L29 45L19 44L16 40Z",
+    arms: "M29 21 16 25 6 36 M38 24 46 34 55 24",
+    legs: "M20 43 16 55 5 48 M27 44 43 43 46 60",
+    feet: "M5 48l-2 4 M46 61l6 2",
+  },
+  balance: {
+    head: [31, 9],
+    trunk: "M22 18Q31 15 40 18L36 33H25Z M25 35H36L38 42L31 44L23 41Z",
+    arms: "M22 20 12 22 3 24 M40 20 49 21 57 22",
+    legs: "M26 44 16 39 14 54 M34 44 32 57 30 69",
+    feet: "M13 54l-4 1 M30 70l5 1",
+  },
+  squat: {
+    head: [39, 23],
+    trunk: "M26 28Q34 28 41 35L28 46L18 40Z M17 42L27 47L26 53L16 54L12 49Z",
+    arms: "M29 30 42 31 54 31 M37 35 47 36 56 36",
+    legs: "M16 53 31 51 26 67 M23 53 43 51 36 68",
+    feet: "M26 68l5 1 M36 69l6 1",
+  },
+  overhead: {
+    head: [30, 18],
+    trunk: "M22 26Q30 22 38 26L35 38H25Z M25 40H35L37 46L30 49L23 46Z",
+    arms: "M21 26 16 15 11 4 M39 26 44 15 49 4",
+    legs: "M26 48 21 58 17 69 M34 48 39 58 43 69",
+    feet: "M17 70l-4 1 M43 70l4 1",
+  },
   neutral: {
     head: [30, 9],
     trunk: "M21 18 Q30 14 39 18 L35 32 H25Z M25 34H35L37 41L30 44L23 41Z",

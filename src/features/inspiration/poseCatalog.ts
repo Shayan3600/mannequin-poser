@@ -1,20 +1,18 @@
 import { metReference } from "../../../shared/metReference";
 import {
   canonicalJointIds,
+  type MatchPriority,
   POSE_ARTICULATION_LENGTH,
   POSE_DESCRIPTOR_VERSION,
   type PoseDescriptor,
   rankPoseMatch,
-  scorePoseSimilarity,
 } from "../pose-matching";
+import { pairedTuck, preparePoseQuery } from "../pose-matching/poseCore";
 import type { ReferenceImage } from "./referenceTypes";
 
 const LICENSE_URL = "https://creativecommons.org/licenses/by/2.0/";
-const OPEN_IMAGES_URL = "https://open-images-dataset.s3.amazonaws.com/test/";
-const CATALOG_PATH = `${import.meta.env.BASE_URL}reference-catalog/open-images-v1.json`;
-const MET_PATH = `${import.meta.env.BASE_URL}reference-catalog/met-v2.json`;
+const OPEN_IMAGES_URL = "https://open-images-dataset.s3.amazonaws.com/";
 export const CATALOG_BROWSE_LIMIT = 72;
-export const MIN_CATALOG_SIZE = 1_200;
 
 export interface CatalogReference {
   reference: ReferenceImage;
@@ -24,6 +22,7 @@ export interface CatalogReference {
 
 interface CatalogRow {
   id: string;
+  split?: "train" | "validation" | "test";
   title: string;
   creator: string;
   creatorUrl: string | null;
@@ -38,6 +37,9 @@ function sourceUrl(value: unknown, domain: string) {
   try {
     const url = new URL(value);
     return url.protocol === "https:" &&
+      !url.username &&
+      !url.password &&
+      !url.port &&
       (url.hostname === domain || url.hostname.endsWith(`.${domain}`))
       ? url.href
       : null;
@@ -46,9 +48,13 @@ function sourceUrl(value: unknown, domain: string) {
   }
 }
 
-function decodePose(value: unknown): PoseDescriptor | null {
-  if (!Array.isArray(value) || (value.length !== 2 && value.length !== 3)) return null;
-  const [coordinates, visibility, articulation] = value;
+function decodePose(value: unknown, framed: boolean): PoseDescriptor | null {
+  if (
+    !Array.isArray(value) ||
+    (framed ? value.length !== 4 : value.length !== 2 && value.length !== 3)
+  )
+    return null;
+  const [coordinates, visibility, articulation, frame] = value;
   if (
     !Array.isArray(coordinates) ||
     coordinates.length !== canonicalJointIds.length * 2 ||
@@ -73,12 +79,30 @@ function decodePose(value: unknown): PoseDescriptor | null {
       ))
   )
     return null;
+  const imageFrame = framed ? readImageFrame(frame) : null;
+  if (
+    framed &&
+    (!imageFrame ||
+      !Array.isArray(angles) ||
+      ![1, 2, 7, 8].every((i) => visibility[i] >= 0.4) ||
+      ![5, 6].some((i) => visibility[i] >= 0.4) ||
+      ![11, 12].some((i) => visibility[i] >= 0.4))
+  )
+    return null;
   return {
     version: POSE_DESCRIPTOR_VERSION,
     coordinates,
     visibility,
+    ...(imageFrame ? { imageFrame } : {}),
     ...(Array.isArray(angles) ? { articulation: angles } : {}),
   };
+}
+
+function readImageFrame(frame: unknown): PoseDescriptor["imageFrame"] | null {
+  if (!Array.isArray(frame) || frame.length !== 4 || !frame.every(Number.isFinite)) return null;
+  const [x, y, sx, sy] = frame;
+  if (x < 0 || x > 1 || y < 0 || y > 1 || sx <= 0 || sx > 2 || sy <= 0 || sy > 2) return null;
+  return [x, y, sx, sy];
 }
 
 export type CatalogSource = "open-images" | "met";
@@ -100,11 +124,11 @@ export function parsePoseCatalog(
     images?: unknown;
   };
   if (
-    schema !== 1 ||
+    (schema !== 1 && (schema !== 2 || source !== "open-images")) ||
     (declaredSource ?? "open-images") !== source ||
     descriptor !== POSE_DESCRIPTOR_VERSION ||
     !Array.isArray(images) ||
-    images.length > 10_000
+    images.length > (schema === 2 ? 25_000 : 10_000)
   ) {
     throw new Error("Unsupported pose library.");
   }
@@ -124,7 +148,9 @@ export function parsePoseCatalog(
       row.poses.length > 2
     )
       continue;
-    const descriptors = row.poses.map(decodePose).filter((pose) => pose !== null);
+    const descriptors = row.poses
+      .map((pose) => decodePose(pose, schema === 2))
+      .filter((pose) => pose !== null);
     if (descriptors.length === 0) continue;
     if (source === "met") {
       const reference = metReference(row);
@@ -140,7 +166,9 @@ export function parsePoseCatalog(
     }
     const landingUrl = sourceUrl(row.landingUrl, "flickr.com");
     if (!/^[0-9a-f]{16}$/.test(row.id) || !landingUrl || sources.has(landingUrl)) continue;
-    const imageUrl = `${OPEN_IMAGES_URL}${row.id}.jpg`;
+    const split = schema === 1 ? "test" : row.split;
+    if (split !== "test" && split !== "validation" && split !== "train") continue;
+    const imageUrl = `${OPEN_IMAGES_URL}${split}/${row.id}.jpg`;
     const thumbnailUrl = sourceUrl(row.thumbnailUrl, "staticflickr.com") ?? imageUrl;
     ids.add(row.id);
     sources.add(landingUrl);
@@ -166,18 +194,6 @@ export function parsePoseCatalog(
         /\b(?:sitting|seated|sits)\b/i.test(row.title),
     });
   }
-  return entries;
-}
-
-export async function loadPoseCatalog(signal: AbortSignal, source: CatalogSource = "open-images") {
-  const response = await fetch(source === "met" ? MET_PATH : CATALOG_PATH, {
-    cache: "no-cache",
-    signal: AbortSignal.any([signal, AbortSignal.timeout(7_000)]),
-  });
-  if (!response.ok) throw new Error("The pose library could not be loaded.");
-  const entries = parsePoseCatalog(await response.json(), source);
-  if (entries.length < (source === "met" ? 1 : MIN_CATALOG_SIZE))
-    throw new Error("The pose library is incomplete.");
   return entries;
 }
 
@@ -219,24 +235,35 @@ export function rankCatalogReferences(
   entries: readonly CatalogReference[],
   query: PoseDescriptor,
   breadth = 50,
+  priority: MatchPriority = "balanced",
 ) {
   const angles = query.articulation;
   const stance = projectedStance(query);
   const seatedQuery =
     angles &&
+    pairedTuck(angles) === 0 &&
     [2, 3].every((index) => (angles[index] ?? 1) < 0.7) &&
     [4, 5].every((index) => (angles[index] ?? 0) > 0.28);
+  let scoreCandidate: ReturnType<typeof preparePoseQuery>;
+  try {
+    scoreCandidate = preparePoseQuery(query, priority);
+  } catch {
+    return [];
+  }
   const ranked = entries
     .flatMap((entry) => {
-      const match = entry.descriptors.reduce<ReturnType<typeof scorePoseSimilarity> | undefined>(
-        (best, pose) => {
+      let personIndex = 0;
+      const match = entry.descriptors.reduce<ReturnType<typeof scoreCandidate> | undefined>(
+        (best, pose, index) => {
           try {
-            let next = scorePoseSimilarity(query, pose);
+            let next = scoreCandidate(pose);
             if (entry.reference.source === "met" && !pose.articulation) {
               const distance = next.distance + 0.65 * stanceDistance(stance, projectedStance(pose));
               next = { ...next, distance, similarity: 1 / (1 + distance) };
             }
-            return !best || rankPoseMatch(next) > rankPoseMatch(best) ? next : best;
+            if (best && rankPoseMatch(next) <= rankPoseMatch(best)) return best;
+            personIndex = index;
+            return next;
           } catch {
             return best;
           }
@@ -247,8 +274,13 @@ export function rankCatalogReferences(
       const score = rankPoseMatch(match);
       // Similar-looking crouches and jumps can score well against a seated silhouette.
       // Use furniture context to break near matches, after the geometry has passed.
-      const preference = seatedQuery && entry.seatedContext && score >= 0.48 ? 0.12 : 0;
-      return [{ entry, match, score, order: score + preference }];
+      const depth = entry.descriptors[personIndex]?.articulation;
+      const plausibleSeat =
+        !depth ||
+        ([2, 3].some((i) => (depth[i] ?? 1) < 0.74) && [4, 5].some((i) => (depth[i] ?? 0) > 0.22));
+      const preference =
+        seatedQuery && plausibleSeat && entry.seatedContext && score >= 0.48 ? 0.025 : 0;
+      return [{ entry, personIndex, match, score, order: score + preference }];
     })
     .sort((a, b) => b.order - a.order);
 

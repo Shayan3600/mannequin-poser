@@ -149,8 +149,19 @@ describe("PoseProjectionGate", () => {
 
     expect(gate.shouldEmit(first, 0)).toBe(true);
     expect(gate.shouldEmit(changed, 50)).toBe(false);
+    expect(gate.pendingMs).toBe(50);
     expect(gate.shouldEmit(changed, 100)).toBe(true);
+    expect(gate.pendingMs).toBe(0);
     expect(gate.shouldEmit(changed, 1_000)).toBe(false);
+  });
+
+  it("cancels the deferred frame if a hand moves back to the last projection", () => {
+    const gate = new PoseProjectionGate(100);
+    gate.shouldEmit(poseAt(0.2), 0);
+    gate.shouldEmit(poseAt(0.4), 80);
+    expect(gate.pendingMs).toBe(20);
+    expect(gate.shouldEmit(poseAt(0.2), 95)).toBe(false);
+    expect(gate.pendingMs).toBe(0);
   });
 
   it("deduplicates sub-pixel projection noise at four decimal places", () => {

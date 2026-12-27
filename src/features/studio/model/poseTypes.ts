@@ -12,7 +12,16 @@ export const jointIds = [
 ] as const;
 
 export type JointId = (typeof jointIds)[number];
-export type PosePresetId = "neutral" | "contrapposto" | "seated" | "reaching";
+export type PosePresetId =
+  | "neutral"
+  | "contrapposto"
+  | "seated"
+  | "reaching"
+  | "stride"
+  | "sprint"
+  | "balance"
+  | "squat"
+  | "overhead";
 export type Rotation = [number, number, number];
 export type RotationAxis = "x" | "y" | "z";
 export type Side = "left" | "right";

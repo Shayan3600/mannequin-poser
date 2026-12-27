@@ -22,6 +22,7 @@
     "format": "biome format .",
     "format:fix": "biome format --write .",
     "test": "vitest run",
+    "test:studio": "node scripts/studio-browser.cjs",
     "test:watch": "vitest",
     "check": "biome ci . && npm run typecheck && npm run test && npm run build"
   },

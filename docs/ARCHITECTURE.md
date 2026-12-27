@@ -71,8 +71,11 @@ ranking code as the photo catalog. Live queries use the Met adapter through the 
 static hosts, directly from the browser. Both paths use the Met object ID as the pin key
 and the same metadata mapping. Met queries stay on that provider.
 
-Automatic mode with the suggested query ranks the [static pose catalog](POSE_CATALOG.md) locally.
-Custom queries, explicit providers and catalog load failures use web search through the API.
+Photo library ranks the [static pose catalog](POSE_CATALOG.md) locally. A dedicated module worker
+loads versioned chunks after the first explicit search. It announces a starter group and then the
+complete bank. A late transfer error preserves previously checked chunks and offers a retry. If
+workers are blocked, the browser searches only the first chunk. An index failure never starts a
+web search. Changing source cancels the current search. Selecting a web source enables keyword search.
 For automatic web searches the API chooses Pexels when a server key is configured and
 Wikimedia Commons otherwise. A Pexels timeout, rate limit, or provider failure falls back once to
 Wikimedia Commons, with the reason shown in the UI. A transport-level API outage uses a direct Wikimedia Commons
@@ -95,6 +98,19 @@ The scene records the world positions of the 13 actual procedural-rig joints and
 through the active Three.js camera. It emits a deduplicated 2D pose at most ten times per second, so
 orbiting the camera or editing a joint updates local-reference ranking without re-running image
 inference.
+
+The mannequin uses viewer-side rig names. The matching adapter maps its pairs to anatomical
+landmark names and accounts for the proportions of the wooden limbs. Ranking compares a prepared
+query and its reflection with every eligible person. Gesture, Balanced and Angle adjust how much
+the projected shoulder and hip spans matter. The worker takes one active request and keeps the
+latest pending request. Changed inputs invalidate stale scores and comparison guides while the
+photos remain visible. The displayed score includes evidence coverage. A small seated-context
+tie breaker and a creator diversity pass can change order without changing that score.
+
+Compare freezes the current canvas alongside the selected reference. Framing and the measured
+guide share a transform based on the selected person's original hip center, landmark scale and
+mirror status. Private matches and pose descriptors never enter the saved draft. The 3D viewport
+renders on demand, with one delayed invalidation if a throttled projection is still pending.
 
 Importing a private image creates only an in-tab object URL and queued record. An explicit Analyze
 action creates one reusable module worker, verifies and loads the self-hosted MediaPipe 1.0.1 WASM

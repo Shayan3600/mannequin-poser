@@ -14,6 +14,8 @@ export interface MediaPipePoseLandmark {
   visibility: number;
 }
 
+type WorldLandmark = { x: number; y: number; z: number };
+
 export const mediaPipeLandmarkIndices = {
   nose: 0,
   leftEye: 2,
@@ -76,8 +78,56 @@ export function mapMediaPipeLandmarksToCanonicalPose(
 export function createPoseDescriptorFromMediaPipeLandmarks(
   landmarks: readonly MediaPipePoseLandmark[],
   imageAspectRatio = 1,
+  world?: readonly WorldLandmark[],
 ): PoseDescriptor {
-  return createPoseDescriptor(mapMediaPipeLandmarksToCanonicalPose(landmarks, imageAspectRatio));
+  const pose = mapMediaPipeLandmarksToCanonicalPose(landmarks, imageAspectRatio);
+  if (world) pose.articulation = measureArticulation(landmarks, world);
+  return createPoseDescriptor(pose, imageAspectRatio);
+}
+
+// Same order, visibility threshold and angle units as the offline indexer.
+// Do not infer depth from 2D or transfer measurements between people.
+export function measureArticulation(
+  landmarks: readonly MediaPipePoseLandmark[],
+  world: readonly WorldLandmark[],
+) {
+  function vector(start: number, end: number) {
+    const a = world[start];
+    const b = world[end];
+    if (
+      !a ||
+      !b ||
+      (readLandmark(landmarks, start, 1)?.visibility ?? 0) < 0.6 ||
+      (readLandmark(landmarks, end, 1)?.visibility ?? 0) < 0.6
+    )
+      return null;
+    return { x: b.x - a.x, y: b.y - a.y, z: b.z - a.z };
+  }
+  function angle(a: WorldLandmark | null, b: WorldLandmark | null) {
+    if (!a || !b) return null;
+    const scale = Math.hypot(a.x, a.y, a.z) * Math.hypot(b.x, b.y, b.z);
+    if (!Number.isFinite(scale) || scale < 0.0001) return null;
+    const dot = (a.x * b.x + a.y * b.y + a.z * b.z) / scale;
+    return Math.acos(Math.max(-1, Math.min(1, dot))) / Math.PI;
+  }
+  const left = vector(11, 23);
+  const right = vector(12, 24);
+  const torso =
+    left && right
+      ? {
+          x: (left.x + right.x) / 2,
+          y: (left.y + right.y) / 2,
+          z: (left.z + right.z) / 2,
+        }
+      : null;
+  return [
+    angle(vector(13, 11), vector(13, 15)),
+    angle(vector(14, 12), vector(14, 16)),
+    angle(vector(25, 23), vector(25, 27)),
+    angle(vector(26, 24), vector(26, 28)),
+    angle(torso, vector(23, 25)),
+    angle(torso, vector(24, 26)),
+  ];
 }
 
 function getHeadLandmark(

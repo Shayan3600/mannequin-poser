@@ -82,7 +82,7 @@ interface PoseNormalization {
   scale: number;
 }
 
-export function createPoseDescriptor(pose: CanonicalPose2D): PoseDescriptor {
+export function createPoseDescriptor(pose: CanonicalPose2D, sourceAspect?: number): PoseDescriptor {
   const normalization = getNormalization(pose);
   const coordinates: number[] = [];
   const visibility: number[] = [];
@@ -103,16 +103,66 @@ export function createPoseDescriptor(pose: CanonicalPose2D): PoseDescriptor {
     visibility.push(landmark.visibility);
   }
 
+  const { centerX, centerY, scale } = normalization;
+  const imageFrame =
+    sourceAspect && Number.isFinite(sourceAspect) && sourceAspect > 0
+      ? ([centerX / sourceAspect, centerY, scale / sourceAspect, scale] as const)
+      : undefined;
   return {
     version: POSE_DESCRIPTOR_VERSION,
     coordinates,
     visibility,
+    ...(imageFrame ? { imageFrame } : {}),
     ...(pose.articulation ? { articulation: pose.articulation } : {}),
   };
 }
 
 export function createMirroredPoseDescriptor(pose: CanonicalPose2D): PoseDescriptor {
   return mirrorPoseDescriptor(createPoseDescriptor(pose));
+}
+
+// The editor names sides as seen from the front. The detectors name them
+// anatomically. Relabel the query once, without reflecting the pixels. The
+// original rig, screen-space handles and stored documents stay untouched.
+export function createMannequinDescriptor(pose: CanonicalPose2D): PoseDescriptor {
+  const joints: CanonicalPose2D["joints"] = {};
+  for (const id of canonicalJointIds) {
+    const point = pose.joints[mirroredJoint[id]];
+    if (point) joints[id] = point;
+  }
+  const descriptor = createPoseDescriptor({
+    ...pose,
+    joints,
+    ...(pose.articulation
+      ? { articulation: pose.articulation.map((_, i, angles) => angles[i ^ 1] ?? null) }
+      : {}),
+  });
+  return fitMannequinProportions(descriptor);
+}
+
+// In torso units the rig has wider shoulders and longer limbs than the
+// landmark model (e.g. 1.91 vs 1.40 standing ankle drop on the action slice).
+// Adjust chain lengths about their own pivots, preserving angles and gesture.
+function fitMannequinProportions(descriptor: PoseDescriptor): PoseDescriptor {
+  const original = descriptor.coordinates;
+  const coordinates = [...original];
+  for (const axis of [0, 1]) {
+    const midpoint = ((original[2 + axis] ?? 0) + (original[4 + axis] ?? 0)) / 2;
+    for (const side of [0, 1]) {
+      const shoulder = 2 + 2 * side + axis;
+      const hip = 14 + 2 * side + axis;
+      const start = original[shoulder] ?? 0;
+      const origin = original[hip] ?? 0;
+      const target = midpoint + 0.73 * (start - midpoint);
+      coordinates[shoulder] = target;
+      for (const offset of [4, 8]) {
+        coordinates[shoulder + offset] =
+          target + 0.84 * ((original[shoulder + offset] ?? 0) - start);
+        coordinates[hip + offset] = origin + 0.78 * ((original[hip + offset] ?? 0) - origin);
+      }
+    }
+  }
+  return { ...descriptor, coordinates, source: "mannequin" };
 }
 
 export function mirrorPoseDescriptor(descriptor: PoseDescriptor): PoseDescriptor {
@@ -134,6 +184,7 @@ export function mirrorPoseDescriptor(descriptor: PoseDescriptor): PoseDescriptor
 
   const mirrored = {
     version: POSE_DESCRIPTOR_VERSION,
+    ...(descriptor.source ? { source: descriptor.source } : {}),
     coordinates,
     visibility,
     ...(descriptor.articulation
@@ -149,16 +200,25 @@ export function mirrorPoseDescriptor(descriptor: PoseDescriptor): PoseDescriptor
   return mirrored;
 }
 
+export type MatchPriority = "gesture" | "balanced" | "view";
+
 export function scorePoseDescriptors(
   first: PoseDescriptor,
   second: PoseDescriptor,
+  priority: MatchPriority = "balanced",
 ): PoseMatchScore {
   validateDescriptor(first);
   validateDescriptor(second);
+  return compareDescriptors(first, second, priority);
+}
 
+function compareDescriptors(
+  first: PoseDescriptor,
+  second: PoseDescriptor,
+  priority: MatchPriority,
+): PoseMatchScore {
   let weightedSquaredDistance = 0;
   let confidenceSum = 0;
-  let unionJointCount = 0;
   let comparedJoints = 0;
 
   for (let jointIndex = 0; jointIndex < canonicalJointIds.length; jointIndex += 1) {
@@ -166,7 +226,6 @@ export function scorePoseDescriptors(
     const secondVisibility = getRequiredValue(second.visibility, jointIndex);
     const firstReliable = firstVisibility >= MIN_RELIABLE_VISIBILITY;
     const secondReliable = secondVisibility >= MIN_RELIABLE_VISIBILITY;
-    if (firstReliable || secondReliable) unionJointCount += 1;
 
     if (!firstReliable || !secondReliable) continue;
     const commonWeight = Math.min(firstVisibility, secondVisibility);
@@ -203,8 +262,11 @@ export function scorePoseDescriptors(
     (limbDirectionDistance ?? 0) * LIMB_DIRECTION_WEIGHT +
     (bendDistance ?? 0) * BEND_DISTANCE_WEIGHT +
     scoreWorldArticulation(first, second) +
-    overheadDistance(first, second);
-  const coverage = unionJointCount === 0 ? 0 : comparedJoints / unionJointCount;
+    stepDistance(first, second) +
+    overheadDistance(first, second) +
+    viewDistance(first, second, priority);
+  // A joint hidden in both projections is still missing evidence.
+  const coverage = comparedJoints / canonicalJointIds.length;
   const confidence = confidenceSum / comparedJoints;
 
   return {
@@ -226,14 +288,33 @@ export function rankPoseMatch(score: PoseMatchScore): number {
 export function scorePoseSimilarity(
   query: PoseDescriptor,
   candidate: PoseDescriptor,
+  priority: MatchPriority = "balanced",
+): PoseSimilarityScore {
+  return preparePoseQuery(query, priority)(candidate);
+}
+
+// A synchronous catalog scan compares the same two query orientations with
+// thousands of people. Validate each input at the edge of that scan.
+export function preparePoseQuery(query: PoseDescriptor, priority: MatchPriority) {
+  validateDescriptor(query);
+  const reflection = mirrorPoseDescriptor(query);
+  validateDescriptor(reflection);
+  return (candidate: PoseDescriptor) => {
+    validateDescriptor(candidate);
+    return compareOrientations(query, reflection, candidate, priority);
+  };
+}
+
+function compareOrientations(
+  query: PoseDescriptor,
+  reflection: PoseDescriptor,
+  candidate: PoseDescriptor,
+  priority: MatchPriority,
 ): PoseSimilarityScore {
   let best: PoseSimilarityScore | undefined;
   for (const mirrored of [false, true]) {
     try {
-      const score = scorePoseDescriptors(
-        query,
-        mirrored ? mirrorPoseDescriptor(candidate) : candidate,
-      );
+      const score = compareDescriptors(mirrored ? reflection : query, candidate, priority);
       if (!best || rankPoseMatch(score) - rankPoseMatch(best) > MIRROR_IMPROVEMENT_EPSILON) {
         best = { ...score, mirrored };
       }
@@ -332,21 +413,131 @@ function validateDescriptor(descriptor: PoseDescriptor): void {
   }
 }
 
+// Signed spans distinguish profiles, fronts and backs even for a straight
+// stance. Do not rely on a unit direction for a foreshortened shoulder line.
+const viewWeights = {
+  gesture: { shoulders: 0.08, hips: 0.06, profileShoulders: 0.12, profileHips: 0.14 },
+  balanced: { shoulders: 0.19, hips: 0.15, profileShoulders: 0.36, profileHips: 0.38 },
+  view: { shoulders: 0.56, hips: 0.42, profileShoulders: 0.7, profileHips: 0.79 },
+};
+
+function viewDistance(first: PoseDescriptor, second: PoseDescriptor, priority: MatchPriority) {
+  const span = (index: number) => {
+    const a = index * 2;
+    const b = a + 2;
+    return Math.abs(
+      (first.coordinates[a] ?? 0) -
+        (first.coordinates[b] ?? 0) -
+        ((second.coordinates[a] ?? 0) - (second.coordinates[b] ?? 0)),
+    );
+  };
+  if (first.source !== "mannequin") return 0.23 * span(1) + 0.18 * span(7);
+  const weights = viewWeights[priority];
+  const shoulders = span(1);
+  const hips = span(7);
+  const profile = Math.abs((first.coordinates[2] ?? 0) - (first.coordinates[4] ?? 0)) < 0.25;
+  // A profile needs a narrow base, but the shoulders may turn independently.
+  return (
+    weights.shoulders * shoulders +
+    weights.hips * hips +
+    (profile
+      ? weights.profileShoulders * Math.max(0, shoulders - 0.14) +
+        weights.profileHips * Math.max(0, hips - 0.09)
+      : 0)
+  );
+}
+
+const depthWeights = [0.8, 0.8, 1.2, 1.2, 1.5, 1.5];
+
 function scoreWorldArticulation(first: PoseDescriptor, second: PoseDescriptor) {
   if (!first.articulation || !second.articulation) return 0;
-  const weights = [0.8, 0.8, 1.2, 1.2, 1.5, 1.5];
   let sum = 0;
   let evidence = 0;
-  for (const [index, weight] of weights.entries()) {
+  for (let index = 0; index < depthWeights.length; index += 1) {
+    const weight = depthWeights[index] ?? 0;
     const a = first.articulation[index];
     const b = second.articulation[index];
-    if (a == null || b == null) continue;
-    sum += weight * (a - b) ** 2;
+    if (a == null) continue;
+    // A missing estimate must not be treated as perfect flexion. Retain
+    // the query's denominator and charge a moderate angular uncertainty.
+    sum += weight * (b == null ? 0.23 : a - b) ** 2;
     evidence += weight;
   }
   // Keep the image-plane match dominant. Depth estimates supply extra evidence when the
   // same projection can hide very different limb bends, such as a seated front view.
-  return evidence >= 2 ? 0.75 * Math.sqrt(sum / evidence) : 0;
+  if (evidence === 0) return 0;
+  const rms = Math.sqrt(sum / evidence);
+  // Exact gesture constraints apply to authored joint rotations. An estimated
+  // query, e.g. one artwork compared to another, has uncertain depth itself.
+  if (first.source !== "mannequin") return 0.92 * rms;
+  return 0.8 * rms + gestureDistance(first, second);
+}
+
+// The angles use fractions of a half-turn. Two right angles (hips and
+// knees) give zero. Both legs must fold beyond that to suggest a crouch.
+export function pairedTuck(angles: PoseDescriptor["articulation"]) {
+  if (!angles) return 0;
+  const knees = Math.max(angles[2] ?? 1, angles[3] ?? 1);
+  const hips = Math.min(angles[4] ?? 0, angles[5] ?? 0);
+  return Math.max(0, hips - knees);
+}
+
+// Near a front view depth can disappear from the silhouette. Compare the
+// amount of the gesture as well as the precise joint angles. For example,
+// sitting folds BOTH legs. A running stride usually only lifts one thigh.
+function gestureDistance(first: PoseDescriptor, second: PoseDescriptor) {
+  const a = getPoseFeatures(first).gesture;
+  const b = getPoseFeatures(second).gesture;
+  if (!a || !b) return 0;
+  const error = (target: number | null, observed: number | null) =>
+    target === null ? 0 : observed === null ? 0.55 : Math.abs(target - observed);
+  const leftLift = error(a.leftLift, b.leftLift);
+  const rightLift = error(a.rightLift, b.rightLift);
+  const knees = error(a.leftKnee, b.leftKnee) + error(a.rightKnee, b.rightKnee);
+  const arms = error(a.leftElbow, b.leftElbow) + error(a.rightElbow, b.rightElbow);
+  // Allow 30° of combined variation around a seat. Only an authored deep
+  // bend asks for extra compression. Limit the cost of noisy depth estimates.
+  const missingTuck = Math.min(0.2, Math.max(0, a.tuck - Math.max(1 / 6, b.tuck)));
+  return (
+    0.16 * (leftLift + rightLift) +
+    0.12 * knees +
+    0.1 * arms +
+    0.5 * error(a.fold, b.fold) +
+    missingTuck
+  );
+}
+
+function describeGesture(angles: PoseDescriptor["articulation"]) {
+  if (!angles) return null;
+  const bend = (i: number) => {
+    const angle = angles[i];
+    return angle == null ? null : clamp01((0.84 - angle) / 0.32);
+  };
+  const lift = (i: number) => {
+    const angle = angles[i];
+    return angle == null ? null : clamp01((angle - 0.17) / 0.23);
+  };
+  const leftKnee = bend(2);
+  const rightKnee = bend(3);
+  const leftLift = lift(4);
+  const rightLift = lift(5);
+  // Both thighs must lift for a paired fold. One trailing knee on a runner
+  // can be strongly bent despite a near-straight hip. Ignore neither signal.
+  const fold = Math.min(
+    ((leftKnee ?? 0.5) + (rightKnee ?? 0.5)) / 2,
+    leftLift ?? 0.5,
+    rightLift ?? 0.5,
+  );
+  return {
+    tuck: pairedTuck(angles),
+    leftKnee,
+    rightKnee,
+    leftLift,
+    rightLift,
+    leftElbow: bend(0),
+    rightElbow: bend(1),
+    fold,
+  };
 }
 
 function getRequiredValue(values: readonly number[], index: number): number {
@@ -366,7 +557,8 @@ function scoreLimbDirectionDistance(first: PoseDescriptor, second: PoseDescripto
   const a = getPoseFeatures(first);
   const b = getPoseFeatures(second);
 
-  for (const [index, firstBone] of a.bones.entries()) {
+  for (let index = 0; index < a.bones.length; index += 1) {
+    const firstBone = a.bones[index];
     const secondBone = b.bones[index];
     if (!firstBone || !secondBone) continue;
     const commonVisibility = Math.min(firstBone.visibility, secondBone.visibility);
@@ -400,8 +592,37 @@ function overheadDistance(first: PoseDescriptor, second: PoseDescriptor) {
   const a = getPoseFeatures(first);
   const b = getPoseFeatures(second);
   return (
-    0.32 * Math.max(Math.abs(a.leftReach - b.leftReach), Math.abs(a.rightReach - b.rightReach))
+    (first.source === "mannequin" ? 0.78 : 0.32) *
+    Math.max(Math.abs(a.leftReach - b.leftReach), Math.abs(a.rightReach - b.rightReach))
   );
+}
+
+// Separate limbs taking different roles from a symmetric bend. Comparing
+// ankle width relative to the hips also works when the figure turns sideways.
+function describeStep(descriptor: PoseDescriptor) {
+  const { coordinates: c, visibility: v, articulation: a } = descriptor;
+  if ((v[11] ?? 0) < 0.4 || (v[12] ?? 0) < 0.4) return null;
+  const dy = Math.abs((c[23] ?? 0) - (c[25] ?? 0));
+  const dx = Math.abs((c[22] ?? 0) - (c[24] ?? 0) - (c[14] ?? 0) + (c[16] ?? 0));
+  const separation = clamp01((Math.hypot(0.58 * dx, dy) - 0.12) / 0.55);
+  const gap = (i: number) => {
+    const left = a?.[i],
+      right = a?.[i + 1];
+    return left == null || right == null ? 0 : Math.abs(left - right);
+  };
+  const asymmetry = clamp01(
+    Math.max((dy - 0.11) / 0.45, (gap(2) - 0.06) / 0.22, (gap(4) - 0.05) / 0.22),
+  );
+  return { separation, asymmetry };
+}
+
+function stepDistance(first: PoseDescriptor, second: PoseDescriptor) {
+  if (first.source !== "mannequin") return 0;
+  const a = getPoseFeatures(first).step;
+  const b = getPoseFeatures(second).step;
+  if (!a) return 0;
+  if (!b) return 0.12;
+  return 0.18 * Math.abs(a.separation - b.separation) + 0.18 * Math.abs(a.asymmetry - b.asymmetry);
 }
 
 function computePoseFeatures(descriptor: PoseDescriptor) {
@@ -418,6 +639,8 @@ function computePoseFeatures(descriptor: PoseDescriptor) {
     return clamp01((lift - 0.15) / 0.6) * clamp01(confidence / 0.75);
   }
   return {
+    gesture: describeGesture(descriptor.articulation),
+    step: describeStep(descriptor),
     leftReach: reach("leftShoulder", "leftWrist"),
     rightReach: reach("rightShoulder", "rightWrist"),
     bones: boneIndices.map(([start, end, weight]) => {
@@ -428,7 +651,9 @@ function computePoseFeatures(descriptor: PoseDescriptor) {
       if (visibility < MIN_RELIABLE_VISIBILITY) return null;
       const { x, y } = readBoneVector(descriptor, start, end);
       const length = Math.hypot(x, y);
-      return length > MIN_SCALE ? { x: x / length, y: y / length, visibility, weight } : null;
+      return length > MIN_SCALE
+        ? { x: x / length, y: y / length, visibility: visibility * clamp01(length / 0.24), weight }
+        : null;
     }),
     bends: bendIndices.map(([start, joint, end]) => {
       const visibility = Math.min(
@@ -459,7 +684,8 @@ function scoreBendDistance(first: PoseDescriptor, second: PoseDescriptor): numbe
   let weightSum = 0;
   const a = getPoseFeatures(first);
   const b = getPoseFeatures(second);
-  for (const [index, firstBend] of a.bends.entries()) {
+  for (let index = 0; index < a.bends.length; index += 1) {
+    const firstBend = a.bends[index];
     const secondBend = b.bends[index];
     if (!firstBend || !secondBend) continue;
     const visibility = Math.min(firstBend.visibility, secondBend.visibility);

@@ -67,7 +67,7 @@ export function StudioPage() {
         ? current.filter((item) => item.id !== reference.id)
         : [...current, reference],
     );
-    markUnsaved();
+    if (reference.source !== "local") markUnsaved();
   };
 
   const handleSave = () => {
@@ -103,6 +103,17 @@ export function StudioPage() {
 
   return (
     <div className="app-shell">
+      <button
+        className="skip-references"
+        type="button"
+        onClick={() => {
+          setMobileTool("References");
+          setFocusMode(false);
+          requestAnimationFrame(() => document.getElementById("references")?.focus());
+        }}
+      >
+        Skip to references
+      </button>
       <svg className="glass-filter-defs" aria-hidden="true" width="0" height="0">
         <defs>
           <filter
@@ -175,8 +186,8 @@ export function StudioPage() {
         <StudioToolbar canExport={canExport} onSave={handleSave} onExport={handleExport} />
       </header>
 
-      <h1 className="sr-only">{studio.present.title} mannequin posing studio</h1>
       <main className={`studio-layout${focusMode ? " is-focus-mode" : ""}`} data-tool={mobileTool}>
+        <h1 className="sr-only">{studio.present.title} mannequin posing studio</h1>
         <section className="studio-center" aria-label="3D posing studio">
           <div className="stage">
             <Suspense
@@ -194,14 +205,18 @@ export function StudioPage() {
               }
             >
               <MannequinViewport
+                presetId={studio.present.currentPresetId}
                 frame={studio.present.frame}
                 selectedJoint={studio.selectedJoint}
-                onSelectJoint={(jointId) => dispatch({ type: "selectJoint", jointId })}
+                onSelectJoint={(jointId) => {
+                  dispatch({ type: "selectJoint", jointId });
+                  if (mobileTool === "Poses") setMobileTool("Joints");
+                }}
                 onCanvasReady={handleCanvasReady}
                 initialCamera={restoredProject?.camera}
-                onCameraChange={(camera) => {
+                onCameraChange={(camera, automatic) => {
                   cameraRef.current = camera;
-                  markUnsaved();
+                  if (!automatic) markUnsaved();
                 }}
                 onPoseProjected={setMannequinPose}
                 dragActions={{
@@ -279,6 +294,13 @@ export function StudioPage() {
           />
         </div>
         <InspirationPanel
+          capture={() => {
+            try {
+              return canvasRef.current?.toDataURL("image/png");
+            } catch {
+              return undefined;
+            }
+          }}
           mannequinPose={mannequinPose}
           poseLabel={poseLabel}
           searchQuery={searchQuery}

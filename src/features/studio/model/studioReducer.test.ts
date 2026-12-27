@@ -49,7 +49,7 @@ describe("studioReducer", () => {
     });
 
     expect(seated.present.currentPresetId).toBe("seated");
-    expect(seated.present.frame.joints.leftHip[0]).toBe(-78);
+    expect(seated.present.frame.joints.leftHip[0]).toBe(-80);
 
     const undone = studioReducer(seated, { type: "undo" });
     expect(undone.present.currentPresetId).toBe("neutral");

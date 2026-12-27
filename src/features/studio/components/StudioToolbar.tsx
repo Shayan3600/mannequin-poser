@@ -11,15 +11,23 @@ export function StudioToolbar({ canExport, onSave, onExport }: StudioToolbarProp
     <fieldset className="studio-toolbar" aria-label="Studio tools">
       <button
         type="button"
+        aria-label="Save"
         title="Save this pose, camera and public pins in this browser"
         onClick={onSave}
       >
         <Icon name="save" />
-        Save
+        <span>Save</span>
       </button>
-      <button type="button" className="primary-action" onClick={onExport} disabled={!canExport}>
+      <button
+        type="button"
+        className="primary-action"
+        title="Export PNG"
+        aria-label="Export PNG"
+        onClick={onExport}
+        disabled={!canExport}
+      >
         <Icon name="download" />
-        Export PNG
+        <span>Export PNG</span>
       </button>
     </fieldset>
   );

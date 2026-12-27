@@ -5,6 +5,7 @@ node_modules/
 dist/
 coverage/
 .catalog-cache/
+.impeccable/review/
 __pycache__/
 public/vendor/mediapipe/
 third_party/mediapipe/models/*.task

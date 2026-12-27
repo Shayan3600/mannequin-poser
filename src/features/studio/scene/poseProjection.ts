@@ -149,12 +149,16 @@ export function createPoseProjectionSignature(pose: CanonicalPose2D) {
 export class PoseProjectionGate {
   private lastEmissionTime = Number.NEGATIVE_INFINITY;
   private lastSignature = "";
+  pendingMs = 0;
 
   constructor(private readonly intervalMs = POSE_PROJECTION_INTERVAL_MS) {}
 
   shouldEmit(pose: CanonicalPose2D, timestampMs: number) {
     const signature = createPoseProjectionSignature(pose);
-    if (signature === this.lastSignature || timestampMs - this.lastEmissionTime < this.intervalMs) {
+    this.pendingMs = 0;
+    if (signature === this.lastSignature) return false;
+    if (timestampMs - this.lastEmissionTime < this.intervalMs) {
+      this.pendingMs = this.intervalMs - (timestampMs - this.lastEmissionTime);
       return false;
     }
 

@@ -1,108 +1,39 @@
-"""Build the static reference index from the official Open Images test split.
+"""Build the on-demand photo index. Requires select_pose_photos.py output.
 
-Place the image, box, and class CSVs in the work directory as described in
-docs/POSE_CATALOG.md. Images are read from the official CVDF mirror and never
-written to the checkout. Output includes the original photo's attribution.
+Pixels never leave memory. Descriptors include the source frame of the hips and
+torso to make the exact person usable in the studio. No face crops are stored.
 """
 
 import argparse
-from collections import Counter, defaultdict, deque
-import csv
+from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
+from http.client import HTTPException
 from io import BytesIO
+from itertools import islice
 import json
 import math
 from pathlib import Path
-import random
-import re
 import statistics
 import threading
-from urllib.parse import urlsplit
+import time
+from urllib.error import HTTPError
 from urllib.request import Request, urlopen
-from concurrent.futures import ThreadPoolExecutor
 
 from PIL import Image, ImageOps
 import mediapipe as mp
 import numpy as np
 
+from select_pose_photos import SPLITS, credit_text, exclude_title
 
-LICENSE = "https://creativecommons.org/licenses/by/2.0/"
 MODEL = Path("public/vendor/mediapipe/models/pose_landmarker_full.task")
-DESTINATION = Path("public/reference-catalog/open-images-v1.json")
+DESTINATION = Path(".catalog-cache/photos.json")
+MIRROR = "https://open-images-dataset.s3.amazonaws.com/"
+MAX_IMAGE_BYTES = 4 * 1024 * 1024
+WORKER = threading.local()
 JOINTS = (None, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28)
 ANCHORS = (1, 2, 7, 8)
 WORLD_BENDS = ((11, 13, 15), (12, 14, 16), (23, 25, 27), (24, 26, 28))
-PERSON_CLASSES = {"Person", "Woman", "Man"}
-ACTIVITY_CLASSES = {
-    "Bicycle", "Skateboard", "Surfboard", "Tennis racket", "Sports equipment",
-    "Swimming pool", "Football", "Basketball", "Baseball bat", "Musical instrument",
-    "Ski", "Snowboard", "Camera", "Chair", "Bench", "Horse", "Motorcycle",
-}
-SKIP_TITLE = re.compile(
-    r"\b(nud[ei]|naked|porn|erotic|fetish|topless|dead body|statue|sculpture|mannequin|waxwork)\b", re.I,
-)
-MIRROR = "https://open-images-dataset.s3.amazonaws.com/test/"
-WORKER = threading.local()
-
-
-def https_on(url, domain):
-    parsed = urlsplit(url)
-    return parsed.scheme == "https" and (
-        parsed.hostname == domain or (parsed.hostname or "").endswith("." + domain)
-    )
-
-
-def select_candidates(work):
-    with (work / "classes.csv").open(encoding="utf-8") as file:
-        labels = dict(csv.reader(file))
-
-    people = {}
-    activities = defaultdict(set)
-    with (work / "test-boxes.csv").open(encoding="utf-8", newline="") as file:
-        for row in csv.DictReader(file):
-            label = labels.get(row["LabelName"])
-            image_id = row["ImageID"]
-            if label in ACTIVITY_CLASSES:
-                activities[image_id].add(label.casefold())
-            if label not in PERSON_CLASSES or any(
-                row[flag] == "1" for flag in ("IsTruncated", "IsGroupOf", "IsDepiction", "IsOccluded")
-            ):
-                continue
-            left, right, top, bottom = (float(row[key]) for key in ("XMin", "XMax", "YMin", "YMax"))
-            height = bottom - top
-            if 0.43 <= height and right - left >= 0.08 and re.fullmatch("[0-9a-f]{16}", image_id):
-                size = height * (right - left)
-                previous = people.get(image_id)
-                if previous is None or size > previous[0]:
-                    people[image_id] = (size, (left, right, top, bottom))
-
-    groups = defaultdict(list)
-    with (work / "test-images.csv").open(encoding="utf-8", newline="") as file:
-        for row in csv.DictReader(file):
-            image_id = row["ImageID"]
-            if image_id not in people:
-                continue
-            if (
-                row["License"].rstrip("/").replace("http:", "https:", 1) != LICENSE.rstrip("/")
-                or not row["Author"].strip()
-                or SKIP_TITLE.search(row["Title"])
-                or not https_on(row["OriginalLandingURL"].replace("http:", "https:", 1), "flickr.com")
-            ):
-                continue
-            tags = sorted(activities.get(image_id, ()))
-            # Include everyday gestures while keeping sport and prop poses represented.
-            group = tags[0] if tags else "everyday"
-            groups[group].append((row, tags, people[image_id][1]))
-
-    rng = random.Random(401)
-    pending = []
-    for group, rows in sorted(groups.items()):
-        rng.shuffle(rows)
-        pending.append((deque(rows), 4 if group == "everyday" else 1))
-    while any(queue for queue, _ in pending):
-        for queue, weight in pending:
-            for _ in range(min(len(queue), weight)):
-                yield queue.popleft()
 
 
 def configure_worker():
@@ -152,7 +83,10 @@ def normalized_pose(landmarks, aspect):
     area = (max(p[0] for p in inside) - min(p[0] for p in inside)) * (
         max(p[1] for p in inside) - min(p[1] for p in inside)
     )
-    return coords, vis, statistics.mean(vis) * area
+    # Unit image coordinates for an optional matched-person overlay. Keep
+    # independent x and y scales so the overlay survives letterboxing.
+    frame = [round(value, 5) for value in (center_x / aspect, center_y, scale / aspect, scale)]
+    return coords, vis, statistics.mean(vis) * area, frame
 
 
 def world_articulation(world, image_points):
@@ -178,120 +112,211 @@ def world_articulation(world, image_points):
     return bends + thighs
 
 
-def index_image(candidate):
-    photo, tags, _ = candidate
-    image_id = photo["ImageID"]
-    url = f"{MIRROR}{image_id}.jpg"
+def detect(pixels):
+    with Image.open(BytesIO(pixels)) as opened:
+        if opened.format != "JPEG" or opened.width * opened.height > 16_000_000:
+            return None, "invalid"
+        image = ImageOps.exif_transpose(opened).convert("RGB")
+    image.thumbnail((896, 896), Image.Resampling.LANCZOS)
+    width, height = image.size
+    if min(width, height) < 220:
+        return None, "small"
+    result = WORKER.detector.detect(mp.Image(image_format=mp.ImageFormat.SRGB, data=np.asarray(image)))
+    poses = []
+    for landmarks, world in zip(result.pose_landmarks, result.pose_world_landmarks):
+        pose = normalized_pose(landmarks, width / height)
+        if pose:
+            coords, vis, area, frame = pose
+            poses.append((area, [coords, vis, world_articulation(world, landmarks), frame]))
+    if not poses:
+        return None, "incomplete"
+    poses.sort(key=lambda pair: -pair[0])
+    grayscale = list(image.convert("L").resize((9, 8)).get_flattened_data())
+    fingerprint = sum(
+        1 << (row * 8 + col) for row in range(8) for col in range(8)
+        if grayscale[row * 9 + col] > grayscale[row * 9 + col + 1]
+    )
+    return {
+        "poses": [pose for _, pose in poses],
+        "fingerprint": fingerprint,
+        "digest": hashlib.sha256(pixels).hexdigest(),
+    }, "ok"
+
+
+class Pace:
+    def __init__(self, rate):
+        self.delay = 1 / rate
+        self.lock = threading.Lock()
+        self.next_time = 0
+
+    def wait(self):
+        with self.lock:
+            now = time.monotonic()
+            slot = max(now, self.next_time)
+            self.next_time = slot + self.delay
+        if slot > now:
+            time.sleep(slot - now)
+
+
+def index_image(photo, pace):
+    image_id, split = photo["id"], photo["split"]
+    if split not in SPLITS or len(image_id) != 16 or any(c not in "0123456789abcdef" for c in image_id):
+        raise ValueError("Invalid mirror key")
+    url = f"{MIRROR}{split}/{image_id}.jpg"
+    size = 0
     try:
-        request = Request(url, headers={"User-Agent": "Mannequin-Poser/1.0 (creative reference catalog)"})
-        with urlopen(request, timeout=9) as response:
-            pixels = response.read(12 * 1024 * 1024 + 1)
-        if len(pixels) > 12 * 1024 * 1024:
-            return image_id, None, "large"
-        with Image.open(BytesIO(pixels)) as opened:
-            image = ImageOps.exif_transpose(opened).convert("RGB")
-        image.thumbnail((896, 896), Image.Resampling.LANCZOS)
-        width, height = image.size
-        if min(width, height) < 220:
-            return image_id, None, "small"
-        result = WORKER.detector.detect(mp.Image(image_format=mp.ImageFormat.SRGB, data=np.asarray(image)))
-        poses = []
-        for landmarks, world in zip(result.pose_landmarks, result.pose_world_landmarks):
-            pose = normalized_pose(landmarks, width / height)
-            if pose:
-                poses.append((*pose, world_articulation(world, landmarks)))
+        pace.wait()
+        request = Request(url, headers={"User-Agent": "Mannequin-Poser/2.0 (creative reference catalog)"})
+        with urlopen(request, timeout=15) as response:
+            if int(response.headers.get("Content-Length", 0)) > MAX_IMAGE_BYTES:
+                return image_id, None, "large", 0
+            pixels = response.read(MAX_IMAGE_BYTES + 1)
+        size = len(pixels)
+        if size > MAX_IMAGE_BYTES:
+            return image_id, None, "large", size
+        record, status = detect(pixels)
+        return image_id, record, status, size
+    except HTTPError as error:
+        return image_id, None, f"http-{error.code}", size
+    except (HTTPException, OSError, ValueError, Image.DecompressionBombError) as error:
+        return image_id, None, type(error).__name__, size
+
+
+def read_cache(file):
+    """Only completed rows count. A truncated last row is kept for diagnosis."""
+    if not file.exists():
+        return
+    with file.open(encoding="utf-8") as stream:
+        for line in stream:
+            if line.endswith("\n"):
+                if line.strip():
+                    yield json.loads(line)
+            else:
+                raise ValueError(f"Incomplete last checkpoint. Save a copy and repair the final line of {file}.")
+
+
+def useful_span(pose):
+    """Reject tiny bystanders. Use original image fractions, before any UI zoom."""
+    coords, visibility, _, (_, _, sx, sy) = pose
+    reliable = [i for i, value in enumerate(visibility) if value >= 0.4]
+    if len(reliable) < 11:
+        return False
+    xs = [coords[2*i] for i in reliable]
+    ys = [coords[2*i + 1] for i in reliable]
+    return max((max(xs) - min(xs)) * sx, (max(ys) - min(ys)) * sy) >= 0.25
+
+
+class PhotoBank:
+    def __init__(self, candidates):
+        self.candidates = candidates
+        self.images = []
+        self.authors = Counter()
+        self.status = Counter()
+        self.excluded = Counter()
+        self.splits = Counter()
+        self.seen = set()
+        self.sources = set()
+        self.originals = set()
+        self.digests = set()
+        self.fingerprints = set()
+        self.size = 0
+
+    def add(self, result):
+        image_id, detected, reason, size = result
+        self.size += size
+        if image_id in self.seen or image_id not in self.candidates:
+            return
+        self.seen.add(image_id)
+        self.status[reason] += 1
+        photo = self.candidates[image_id]
+        author = photo["creatorUrl"] or photo["creator"]
+        if not detected:
+            return
+        if self.authors[author] >= 24:
+            self.excluded["creator_limit"] += 1
+            return
+        if exclude_title(credit_text(photo["title"])):
+            self.excluded["title"] += 1
+            return
+        poses = [pose for pose in detected["poses"] if useful_span(pose)]
         if not poses:
-            return image_id, None, "incomplete"
-        poses.sort(key=lambda pose: -pose[2])
-        grayscale = list(image.convert("L").resize((9, 8)).get_flattened_data())
-        fingerprint = sum(
-            1 << (row * 8 + col) for row in range(8) for col in range(8)
-            if grayscale[row * 9 + col] > grayscale[row * 9 + col + 1]
-        )
-        landing = photo["OriginalLandingURL"].replace("http:", "https:", 1)
-        profile = photo["AuthorProfileURL"].replace("http:", "https:", 1)
-        thumbnail = photo["Thumbnail300KURL"].replace("http:", "https:", 1)
-        return image_id, {
-            "id": image_id,
-            "title": photo["Title"].strip()[:140] or "Figure reference",
-            "creator": photo["Author"].strip()[:140],
-            "creatorUrl": profile if https_on(profile, "flickr.com") else None,
-            "landingUrl": landing,
-            "thumbnailUrl": thumbnail if https_on(thumbnail, "staticflickr.com") else url,
-            "tags": tags,
-            "poses": [[points, vis, articulation] for points, vis, _, articulation in poses],
-            "fingerprint": fingerprint,
-            "digest": hashlib.sha256(pixels).hexdigest(),
-        }, "ok"
-    except (OSError, ValueError) as error:
-        return image_id, None, type(error).__name__
+            self.excluded["small_figure"] += 1
+            return
+        if (detected["digest"] in self.digests or detected["fingerprint"] in self.fingerprints
+                or photo["landingUrl"] in self.sources or photo["original"] in self.originals):
+            self.excluded["duplicate"] += 1
+            return
+        self.digests.add(detected["digest"])
+        self.fingerprints.add(detected["fingerprint"])
+        self.sources.add(photo["landingUrl"])
+        self.originals.add(photo["original"])
+        self.authors[author] += 1
+        self.splits[photo["split"]] += 1
+        self.images.append({**{k: v for k, v in photo.items() if k != "original"},
+                            "poses": poses})
+
+    def report(self):
+        print(time.strftime("%Y-%m-%d %H:%M:%S"), f"{len(self.images)} photos from {len(self.seen)}",
+              f"{self.size/1e6:.1f} MB", dict(self.status), dict(self.splits), dict(self.excluded), flush=True)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--work", type=Path, default=Path(".catalog-cache"))
     parser.add_argument("--out", type=Path, default=DESTINATION)
-    parser.add_argument("--target", type=int, default=2000)
-    parser.add_argument("--budget", type=int, default=6500)
-    parser.add_argument("--workers", type=int, default=6, choices=range(1, 9))
+    parser.add_argument("--target", type=int, default=12000)
+    parser.add_argument("--budget", type=int, default=38000)
+    parser.add_argument("--max-gb", type=float, default=8)
+    parser.add_argument("--rate", type=float, default=1.5, help="Max requests per second across all workers")
+    parser.add_argument("--workers", type=int, default=3, choices=range(1, 7))
+    parser.add_argument("--offline", action="store_true")
     args = parser.parse_args()
-    if args.target < 1 or args.budget < args.target:
-        parser.error("budget must be at least the positive target")
+    if args.target < 1 or args.budget < args.target or not 0 < args.rate <= 6 or not args.max_gb > 0:
+        parser.error("Invalid target, attempt budget, download budget or rate")
 
-    candidates = select_candidates(args.work)
-    entries = []
-    counts = Counter()
-    authors = Counter()
-    digests = set()
-    fingerprints = set()
-    sources = set()
-    cache_file = args.work / "detections-v2.jsonl"
+    candidates = {}
+    with (args.work / "candidates.jsonl").open(encoding="utf-8") as file:
+        for line in file:
+            item = json.loads(line)
+            candidates[item["id"]] = item
+    bank = PhotoBank(candidates)
+    cache_file = args.work / "detections-v3.jsonl"
+    for result in read_cache(cache_file):
+        bank.add(result)
+    bank.report()
+    remaining = (photo for key, photo in candidates.items() if key not in bank.seen)
+    pace = Pace(args.rate)
+    if not args.offline and len(bank.images) < args.target:
+        with cache_file.open("a", encoding="utf-8") as cache, ThreadPoolExecutor(
+            max_workers=args.workers, initializer=configure_worker,
+        ) as pool:
+            while len(bank.images) < args.target and len(bank.seen) < args.budget:
+                if (args.work / "pause-index").exists() or bank.size >= args.max_gb * 1e9:
+                    break
+                batch = list(islice(remaining, min(30, args.budget - len(bank.seen))))
+                if not batch:
+                    break
+                errors = 0
+                throttled = False
+                for result in pool.map(index_image, batch, [pace] * len(batch)):
+                    bank.add(result)
+                    throttled = throttled or result[2] == "http-429"
+                    cache.write(json.dumps(result, separators=(",", ":"), allow_nan=False) + "\n")
+                    errors += result[2] not in ("ok", "incomplete", "small", "large", "invalid")
+                cache.flush()
+                bank.report()
+                if errors >= 10 or throttled:
+                    raise SystemExit("Remote errors or throttling. Stop before requesting more images.")
 
-    def retain(photo, reason):
-        counts[reason] += 1
-        if not photo or SKIP_TITLE.search(photo["title"]) or authors[photo["creator"]] >= 24:
-            return
-        if photo["digest"] in digests or photo["fingerprint"] in fingerprints or photo["landingUrl"] in sources:
-            return
-        digests.add(photo["digest"])
-        fingerprints.add(photo["fingerprint"])
-        sources.add(photo["landingUrl"])
-        authors[photo["creator"]] += 1
-        entries.append({key: value for key, value in photo.items() if key not in ("digest", "fingerprint")})
-
-    seen = set()
-    if cache_file.exists():
-        for line in cache_file.read_text(encoding="utf-8").splitlines():
-            image_id, photo, reason = json.loads(line)
-            seen.add(image_id)
-            retain(photo, reason)
-    print(f"Resuming with {len(entries)} indexed photos from {len(seen)} attempts", flush=True)
-
-    from itertools import islice
-
-    with cache_file.open("a", encoding="utf-8") as cache, ThreadPoolExecutor(
-        max_workers=args.workers, initializer=configure_worker,
-    ) as pool:
-        remaining = (candidate for candidate in candidates if candidate[0]["ImageID"] not in seen)
-        while len(entries) < args.target and len(seen) < args.budget:
-            batch = list(islice(remaining, min(40, args.budget - len(seen))))
-            if not batch:
-                break
-            for image_id, photo, reason in pool.map(index_image, batch):
-                seen.add(image_id)
-                retain(photo, reason)
-                cache.write(json.dumps([image_id, photo, reason], ensure_ascii=True, separators=(",", ":")) + "\n")
-            cache.flush()
-            print(f"{len(entries)}/{args.target} indexed from {len(seen)} candidates {dict(counts)}", flush=True)
-
-    if len(entries) < args.target:
-        raise SystemExit(f"Index target unmet: {len(entries)}/{args.target}; existing output unchanged")
+    if len(bank.images) < args.target:
+        raise SystemExit(f"Index target unmet: {len(bank.images)}/{args.target}. Existing output unchanged.")
     args.out.parent.mkdir(parents=True, exist_ok=True)
-    blob = {"schema": 1, "descriptor": "pose-2d-v2", "images": entries[:args.target]}
+    blob = {"schema": 2, "descriptor": "pose-2d-v2", "images": bank.images[:args.target]}
     draft = args.out.with_suffix(".tmp")
-    draft.write_text(json.dumps(blob, ensure_ascii=True, separators=(",", ":")) + "\n", encoding="utf-8")
+    draft.write_text(json.dumps(blob, ensure_ascii=True, separators=(",", ":"), allow_nan=False) + "\n",
+                     encoding="utf-8")
     draft.replace(args.out)
-    print(f"Wrote {len(blob['images'])} distinct indexed photos to {args.out}")
+    print(f"Wrote {len(blob['images'])} distinct photos to {args.out}")
 
 
 if __name__ == "__main__":

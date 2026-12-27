@@ -1,6 +1,8 @@
 export {
+  createMannequinDescriptor,
   createMirroredPoseDescriptor,
   createPoseDescriptor,
+  type MatchPriority,
   mirrorPoseDescriptor,
   rankPoseMatch,
   scorePoseDescriptors,

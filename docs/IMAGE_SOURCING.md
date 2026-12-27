@@ -56,7 +56,8 @@ interface ReferenceImage {
 }
 ```
 
-Search starts on Find + rank. Automatic search merges and deduplicates up to 96 candidates.
+Find matches starts with the [photo library](POSE_CATALOG.md). Choose a web source explicitly
+for a keyword search. Automatic web search merges and deduplicates up to 96 candidates.
 Wikimedia Commons adds a full-figure search in Automatic
 mode. As a standalone fallback, Commons combines up to three query variants for full figures, the
 original phrase, and photographs. Pexels requests up to 80 photos and uses a

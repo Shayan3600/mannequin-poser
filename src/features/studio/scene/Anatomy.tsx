@@ -4,15 +4,17 @@ import type { PoseFrame, Side } from "../model/poseTypes";
 import { ankleHeight, ankleOffset, leg, legLength } from "../model/stance";
 import { rotationEuler } from "./limbIK";
 
-const clay = "#e1ad88";
-const accent = "#bc7959";
-const socket = "#99543e";
+import { Timber } from "./Timber";
+
+const maple = "#dfb17c";
+const accent = "#ad6e40";
+const socket = "#804829";
 type Section = readonly [height: number, width: number, depth: number, forward?: number];
 
 // Rings are ordered from bottom to top. Independent front/back offsets give
 // the chin, rib cage, calves and toe box a different silhouette in profile.
 function loft(sections: readonly Section[]) {
-  const segments = 32;
+  const segments = 56;
   const vertices: number[] = [];
   const indices: number[] = [];
   sections.forEach(([y, width, depth, z = 0], row) => {
@@ -34,7 +36,7 @@ function loft(sections: readonly Section[]) {
 
 function Form({
   sections,
-  color = clay,
+  color = maple,
   scaleY = 1,
 }: {
   sections: readonly Section[];
@@ -44,7 +46,7 @@ function Form({
   const geometry = useMemo(() => loft(sections), [sections]);
   return (
     <mesh geometry={geometry} scale={[1, scaleY, 1]} castShadow receiveShadow>
-      <meshStandardMaterial color={color} roughness={0.6} />
+      <Timber color={color} />
     </mesh>
   );
 }
@@ -52,7 +54,7 @@ function Form({
 function Oval({
   position,
   scale,
-  color = clay,
+  color = maple,
 }: {
   position: [number, number, number];
   scale: [number, number, number];
@@ -60,7 +62,7 @@ function Oval({
 }) {
   return (
     <mesh position={position} scale={scale} castShadow>
-      <sphereGeometry args={[1, 24, 16]} />
+      <sphereGeometry args={[1, 32, 22]} />
       <meshStandardMaterial color={color} roughness={0.64} />
     </mesh>
   );
@@ -78,14 +80,17 @@ const pelvis: Section[] = [
 ];
 const chest: Section[] = [
   [0.187, 0, 0],
-  [0.19, 0.217, 0.14],
+  [0.19, 0.199, 0.136],
+  [0.196, 0.218, 0.143],
   [0.23, 0.243, 0.164],
   [0.36, 0.289, 0.194, 0.01],
-  [0.52, 0.345, 0.218, 0.018],
+  [0.46, 0.328, 0.21, 0.017],
+  [0.54, 0.351, 0.22, 0.018],
   [0.63, 0.371, 0.224, 0.015],
   [0.716, 0.378, 0.202],
   [0.785, 0.354, 0.178, -0.01],
-  [0.83, 0.29, 0.156, -0.014],
+  [0.821, 0.31, 0.164, -0.014],
+  [0.855, 0.218, 0.133, -0.014],
   [0.882, 0.157, 0.116, -0.01],
   [0.886, 0, 0],
 ];
@@ -104,15 +109,77 @@ const head: Section[] = [
 ];
 
 export function Pelvis() {
-  return <Form sections={pelvis} color={accent} />;
+  return <Form sections={pelvis} color="#cc9059" />;
 }
 
 export function Trunk() {
   return (
     <>
       <Oval position={[0, 0.146, 0]} scale={[0.218, 0.19, 0.145]} color={socket} />
-      <Form sections={chest} color="#d99873" />
+      <Form sections={chest} color="#daa369" />
       <Oval position={[0, 0.916, -0.008]} scale={[0.109, 0.158, 0.106]} color={accent} />
+    </>
+  );
+}
+
+const nose: Section[] = [
+  [-0.096, 0, 0, 0.189],
+  [-0.09, 0.026, 0.017, 0.199],
+  [-0.079, 0.036, 0.026, 0.209],
+  [-0.063, 0.032, 0.033, 0.212],
+  [-0.012, 0.019, 0.019, 0.209],
+  [0.029, 0, 0, 0.196],
+];
+
+// Two inlaid construction lines describe the head tilt without a face.
+function HeadGuides() {
+  const geometry = useMemo(() => {
+    const line: Section[] = [
+      [-0.007, 0.18, 0.212, -0.001],
+      [-0.002, 0.181, 0.213, -0.002],
+    ];
+    return loft(line);
+  }, []);
+  return (
+    <>
+      <mesh geometry={geometry}>
+        <meshStandardMaterial color="#915729" roughness={0.66} />
+      </mesh>
+      <mesh>
+        <bufferGeometry>
+          <bufferAttribute
+            attach="attributes-position"
+            args={[
+              new Float32Array(
+                head
+                  .slice(1, -1)
+                  .flatMap(([y, , d, z = 0]) => [
+                    -0.0025,
+                    y,
+                    d + z + 0.0015,
+                    0.0025,
+                    y,
+                    d + z + 0.0015,
+                  ]),
+              ),
+              3,
+            ]}
+          />
+          <bufferAttribute
+            attach="index"
+            args={[
+              new Uint16Array(
+                head.slice(2, -1).flatMap((_, i) => {
+                  const j = i * 2;
+                  return [j, j + 1, j + 2, j + 1, j + 3, j + 2];
+                }),
+              ),
+              1,
+            ]}
+          />
+        </bufferGeometry>
+        <meshBasicMaterial color="#b77b43" />
+      </mesh>
     </>
   );
 }
@@ -120,8 +187,9 @@ export function Trunk() {
 export function Head() {
   return (
     <>
-      <Form sections={head} color="#edc3a3" />
-      <Oval position={[0, -0.057, 0.189]} scale={[0.028, 0.057, 0.04]} color="#e9b895" />
+      <Form sections={head} color="#e7bd8c" />
+      <Form sections={nose} color="#dfa975" />
+      <HeadGuides />
       {[-1, 1].map((sign) => (
         <Oval key={sign} position={[sign * 0.166, -0.052, -0.006]} scale={[0.027, 0.058, 0.037]} />
       ))}
@@ -131,13 +199,15 @@ export function Head() {
 
 const segments = {
   upperArm: [
-    [-0.95, 0, 0],
-    [-0.89, 0.075, 0.076],
+    [-0.925, 0, 0],
+    [-0.898, 0.056, 0.056],
+    [-0.873, 0.072, 0.075],
     [-0.72, 0.091, 0.104],
     [-0.47, 0.106, 0.124, 0.009],
-    [-0.26, 0.127, 0.135],
-    [-0.15, 0.123, 0.128],
-    [-0.06, 0.086, 0.094],
+    [-0.32, 0.119, 0.128],
+    [-0.265, 0.125, 0.133],
+    [-0.208, 0.12, 0.123],
+    [-0.191, 0.099, 0.102],
     [0, 0, 0],
   ],
   forearm: [
@@ -167,7 +237,8 @@ const segments = {
     [-0.55, 0.096, 0.115, -0.022],
     [-0.36, 0.117, 0.138, -0.025],
     [-0.23, 0.115, 0.126, -0.009],
-    [-0.12, 0.095, 0.098],
+    [-0.13, 0.098, 0.101],
+    [-0.118, 0.088, 0.09],
     [0, 0, 0],
   ],
 } satisfies Record<string, Section[]>;

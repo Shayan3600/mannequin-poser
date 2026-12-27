@@ -68,7 +68,9 @@ cannot safely hold its API key.
 
 The host must:
 
-- serve `index.html`, `/assets/**`, and `/vendor/mediapipe/**` from the same HTTPS origin;
+- serve `index.html`, `/assets/**`, `/reference-catalog/**` and `/vendor/mediapipe/**` from the same HTTPS origin;
+- serve the content-addressed photo chunks as compressed JSON, keep the hashes required by
+  cached clients, and check a complete photo search as well as the first results;
 - return JavaScript for worker URLs instead of rewriting them to `index.html`;
 - serve `.wasm` as `application/wasm` and the `.task` file as binary data;
 - allow `worker-src 'self'` and WebAssembly execution if it applies a Content Security Policy; and

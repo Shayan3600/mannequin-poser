@@ -1,0 +1,396 @@
+{
+  "stage": "Novel pose and view comparisons",
+  "protocol": "15 paired queries. Two independent blind model reviews in opposite order. 0 wrong, 1 partial, 2 close. See docs/REFERENCE_STUDIO_AUDIT.md.",
+  "key": {
+    "seed": 7301,
+    "limit": 5,
+    "cases": {
+      "balance-left": {
+        "pool": [
+          "518f55afd1f073c8",
+          "792197580fd23eb1",
+          "ad64fc7f5cad8243",
+          "1e75ec771a788a0d",
+          "da4a99819afbdb33",
+          "f6786caac603f6ce",
+          "4b55d43063251f6e",
+          "dc8623228c074dd0",
+          "7772dc10c892f2f1",
+          "97d3839da0ed0d9a",
+          "8e16f89c7125d755",
+          "f39a0135b1efd090",
+          "ca8ec8aa0ba637ef",
+          "8394d084c0e6c0e6",
+          "034b8a81b11cdfe1"
+        ],
+        "orders": {
+          "legacy": [15, 1, 11, 9, 7],
+          "revised": [2, 10, 14, 8, 4],
+          "expanded": [5, 13, 12, 3, 6]
+        }
+      },
+      "balance-high": {
+        "pool": [
+          "0ea4e62b8cb943e1",
+          "8394d084c0e6c0e6",
+          "518f55afd1f073c8",
+          "99a0c49a6c22df59",
+          "792197580fd23eb1",
+          "a193647ecfbc1959",
+          "97d3839da0ed0d9a",
+          "c6f483dc6e7b6b75",
+          "ede7cdd1ffe0ff69",
+          "90be4db4068f2b08",
+          "73f884e7d0d9c0b6",
+          "b4f35c3cd42235f2",
+          "dc8623228c074dd0",
+          "35b1f01964d271c7"
+        ],
+        "orders": {
+          "legacy": [14, 8, 3, 11, 6],
+          "revised": [7, 13, 2, 4, 5],
+          "expanded": [12, 13, 10, 1, 9]
+        }
+      },
+      "balance-reverse": {
+        "pool": [
+          "4a791524f26b4fca",
+          "da17075955c87c28",
+          "24d96cc1e21d161f",
+          "c9f2f99d0493a663",
+          "a11db8292311a011",
+          "68aa556dfcda70dd",
+          "ee15992a83dc1346",
+          "17b8ad9b50b4a902",
+          "e6b06cb7b87a99bf",
+          "1552d635ebcb85ae",
+          "034b8a81b11cdfe1",
+          "64e243fe6ac3f62c",
+          "7772dc10c892f2f1"
+        ],
+        "orders": {
+          "legacy": [13, 11, 12, 5, 10],
+          "revised": [9, 3, 7, 4, 8],
+          "expanded": [6, 2, 1, 9, 3]
+        }
+      },
+      "wave-left": {
+        "pool": [
+          "2bdc6b0d948c0576",
+          "452afc2650eb6731",
+          "ec79dfe1948600e6",
+          "905360c13284554b",
+          "550c8d4df349f178",
+          "12e1fbcf48f4e35a",
+          "7c0d18e88288326c",
+          "454fba4396b1175a",
+          "a1c974b649a14b7b",
+          "64a7ee31ad2485d1",
+          "86b29c64b4651c1f",
+          "8bf7715c8c234404",
+          "e19c2c59916e9339",
+          "be344b7b7d2a35f9",
+          "7237406c562f2e2f"
+        ],
+        "orders": {
+          "legacy": [6, 12, 7, 14, 15],
+          "revised": [9, 3, 1, 2, 5],
+          "expanded": [10, 4, 11, 13, 8]
+        }
+      },
+      "wave-high": {
+        "pool": [
+          "86b29c64b4651c1f",
+          "be344b7b7d2a35f9",
+          "12e1fbcf48f4e35a",
+          "64a7ee31ad2485d1",
+          "09d7d9ccb88731ca",
+          "1c4caaaf495355f6",
+          "452afc2650eb6731",
+          "2bdc6b0d948c0576",
+          "ec79dfe1948600e6",
+          "383ae6d5e5b20dff",
+          "454fba4396b1175a",
+          "7c0d18e88288326c",
+          "a1c974b649a14b7b",
+          "ed55f52ea4a3e15b",
+          "8bf7715c8c234404"
+        ],
+        "orders": {
+          "legacy": [3, 12, 15, 5, 2],
+          "revised": [13, 9, 8, 7, 6],
+          "expanded": [4, 14, 10, 11, 1]
+        }
+      },
+      "wave-reverse": {
+        "pool": [
+          "64a7ee31ad2485d1",
+          "905360c13284554b",
+          "93be4359f8558611",
+          "12e1fbcf48f4e35a",
+          "c818df249f068c11",
+          "550c8d4df349f178",
+          "cf49b578f3d94fbf",
+          "1feda37cfbc727f5",
+          "a1c974b649a14b7b",
+          "8bf7715c8c234404",
+          "ec79dfe1948600e6",
+          "1c4caaaf495355f6",
+          "f85e4bf18235bd0f",
+          "7c0d18e88288326c"
+        ],
+        "orders": {
+          "legacy": [4, 14, 3, 10, 13],
+          "revised": [6, 9, 12, 8, 11],
+          "expanded": [5, 6, 1, 2, 7]
+        }
+      },
+      "low-left": {
+        "pool": [
+          "183ff22bb455d82f",
+          "85a8c309ae07dab6",
+          "0011f2fcea05538f",
+          "acf8ee3bf139676f",
+          "62b081a9d8987f45",
+          "ebe0335390f30fdd",
+          "a78aef118aaeff0a",
+          "0b0324e155882cc8",
+          "75aeedaabc305bdd",
+          "1f41c866f60b8714",
+          "39690dc1b4397f88",
+          "577b2a23617150ff",
+          "2cfacd42c565e94e",
+          "80181c9b14c0c8d7",
+          "166b947dbb87e139"
+        ],
+        "orders": {
+          "legacy": [8, 4, 2, 14, 10],
+          "revised": [12, 1, 11, 7, 9],
+          "expanded": [3, 5, 13, 15, 6]
+        }
+      },
+      "low-high": {
+        "pool": [
+          "39690dc1b4397f88",
+          "b43cd7b2fe83687c",
+          "acf8ee3bf139676f",
+          "1f41c866f60b8714",
+          "166b947dbb87e139",
+          "577b2a23617150ff",
+          "0b0324e155882cc8",
+          "5485442d2cec801c",
+          "51e68ddfdd658796",
+          "2cfacd42c565e94e",
+          "62b081a9d8987f45",
+          "b8c9e39a8ed0c2b4",
+          "3a83b664bc64c42f",
+          "8f6f2abe13fa8abf"
+        ],
+        "orders": {
+          "legacy": [3, 7, 13, 4, 14],
+          "revised": [2, 6, 1, 3, 8],
+          "expanded": [5, 11, 9, 12, 10]
+        }
+      },
+      "low-reverse": {
+        "pool": [
+          "577b2a23617150ff",
+          "4aa6be594e009e42",
+          "af9df822c1da3f47",
+          "3144d40bb31f5651",
+          "ebe0335390f30fdd",
+          "acf8ee3bf139676f",
+          "80181c9b14c0c8d7",
+          "bad864b16bc2175b",
+          "85a8c309ae07dab6",
+          "cdd30a7a45762144",
+          "def77577b64af950",
+          "0fa7a90f325fdec4",
+          "0b0324e155882cc8",
+          "4394fd19d29eaa73"
+        ],
+        "orders": {
+          "legacy": [13, 9, 12, 6, 7],
+          "revised": [2, 9, 14, 11, 1],
+          "expanded": [8, 10, 3, 4, 5]
+        }
+      },
+      "sprint-left": {
+        "pool": [
+          "e75608b75179157e",
+          "b393f7f0c7871916",
+          "438a06167df517dd",
+          "24d96cc1e21d161f",
+          "746eb5fb99ccda9d",
+          "5bd17a5acf46daf7",
+          "fb9a24bf87ac15f5",
+          "d8d3d567201ce626",
+          "09d71e7dcd03b7de",
+          "2338d98c1f433707",
+          "bae1c98082c848a5",
+          "d9f87f8e251745a2",
+          "65cab90c133e0944",
+          "64e243fe6ac3f62c",
+          "a6b2800f984fdb6a"
+        ],
+        "orders": {
+          "legacy": [12, 2, 7, 14, 6],
+          "revised": [4, 5, 11, 3, 8],
+          "expanded": [9, 1, 10, 15, 13]
+        }
+      },
+      "sprint-high": {
+        "pool": [
+          "438a06167df517dd",
+          "c8d6a400e10d4296",
+          "c87842e69b9d88df",
+          "d8d3d567201ce626",
+          "de29f876ee9f0ab9",
+          "268a3df339dfc79f",
+          "89f0afd5e27ba0db",
+          "995aaedbe9539405",
+          "18a997d97b0f209d",
+          "16091945fda9d6a8",
+          "6c022ecfc294a16a",
+          "dd3aa031c2138d34",
+          "5429d33b06ddb3d6",
+          "9aa978acab1601fc"
+        ],
+        "orders": {
+          "legacy": [11, 4, 3, 8, 1],
+          "revised": [10, 2, 6, 4, 9],
+          "expanded": [7, 14, 12, 5, 13]
+        }
+      },
+      "sprint-reverse": {
+        "pool": [
+          "d3357e8c2a0dbae5",
+          "c638ff65b8b0d990",
+          "654461d417a8c989",
+          "099a481ee7c5bb74",
+          "236202ec3dfa7730",
+          "ee15992a83dc1346",
+          "fb9a24bf87ac15f5",
+          "24d96cc1e21d161f",
+          "a6b2800f984fdb6a",
+          "64e243fe6ac3f62c",
+          "d9f87f8e251745a2",
+          "c3ecd518aa380521",
+          "83b7de7cc77bedd8",
+          "7a2fd3b12c1bbcb9",
+          "4dd350c11a082f08"
+        ],
+        "orders": {
+          "legacy": [11, 7, 13, 5, 10],
+          "revised": [1, 8, 6, 12, 3],
+          "expanded": [9, 15, 14, 4, 2]
+        }
+      },
+      "offset-left": {
+        "pool": [
+          "1d507080489d381d",
+          "80181c9b14c0c8d7",
+          "06949a91829952d8",
+          "e7110a9bdee3e023",
+          "dacd1cc53dc6f5df",
+          "2ddc8a002b4183e1",
+          "0b0324e155882cc8",
+          "af1ee9b39bddef7f",
+          "2f3be2c586c57b71",
+          "1f41c866f60b8714",
+          "6323065f2a744677",
+          "7b4644897c8d6b8a",
+          "aa0004b95b1bca58"
+        ],
+        "orders": {
+          "legacy": [2, 13, 7, 10, 4],
+          "revised": [2, 8, 12, 1, 9],
+          "expanded": [11, 3, 6, 5, 2]
+        }
+      },
+      "offset-high": {
+        "pool": [
+          "af1ee9b39bddef7f",
+          "370f1e75288e5f7b",
+          "24d38da7a036e8fd",
+          "b03b0c2939e08baa",
+          "7c1a4eb736b3fc4d",
+          "4f38e380f8938616",
+          "c8d709450207df1c",
+          "37a808702c9a4b45",
+          "c1507bb1a17f6f32",
+          "80181c9b14c0c8d7",
+          "0b0324e155882cc8",
+          "ada78734b4e31944",
+          "b8faffbc79585e5e",
+          "2c5ef7f62b9a1a10",
+          "1f41c866f60b8714"
+        ],
+        "orders": {
+          "legacy": [8, 7, 11, 10, 15],
+          "revised": [1, 3, 4, 14, 5],
+          "expanded": [12, 13, 6, 2, 9]
+        }
+      },
+      "offset-reverse": {
+        "pool": [
+          "1d507080489d381d",
+          "b63f98c352415b29",
+          "1f41c866f60b8714",
+          "8099ec70c14ad49d",
+          "cfbb120d3c542baa",
+          "80181c9b14c0c8d7",
+          "960b34e68eca74a4",
+          "aa0004b95b1bca58",
+          "0b0324e155882cc8",
+          "7fa33ae17df4be28",
+          "dc185a6ef169a5a5",
+          "e7110a9bdee3e023",
+          "256f1eeaf5cb433c",
+          "2c002c38ad07bbdd"
+        ],
+        "orders": {
+          "legacy": [6, 8, 12, 9, 3],
+          "revised": [6, 1, 13, 14, 4],
+          "expanded": [5, 7, 2, 11, 10]
+        }
+      }
+    }
+  },
+  "ratings": [
+    {
+      "low-reverse": [1, 1, 0, 1, 1, 0, 0, 2, 1, 1, 0, 1, 0, 1],
+      "balance-high": [1, 1, 0, 0, 1, 0, 2, 0, 0, 2, 1, 2, 1, 1],
+      "offset-high": [1, 2, 1, 2, 2, 2, 0, 0, 2, 1, 1, 2, 2, 0, 2],
+      "sprint-left": [1, 1, 1, 2, 1, 1, 1, 1, 2, 2, 2, 1, 1, 1, 1],
+      "balance-reverse": [1, 1, 0, 0, 1, 2, 1, 0, 1, 0, 1, 1, 0],
+      "wave-reverse": [1, 0, 1, 1, 2, 2, 1, 0, 1, 1, 1, 2, 1, 1],
+      "sprint-high": [1, 1, 1, 2, 1, 1, 1, 0, 1, 1, 1, 2, 1, 1],
+      "balance-left": [0, 1, 0, 1, 2, 1, 1, 1, 0, 2, 1, 1, 1, 1, 1],
+      "offset-reverse": [2, 2, 1, 2, 1, 2, 0, 2, 1, 2, 1, 1, 0, 1],
+      "low-high": [1, 1, 0, 0, 0, 1, 0, 1, 0, 0, 1, 2, 1, 0],
+      "sprint-reverse": [2, 2, 2, 0, 1, 1, 1, 1, 1, 1, 1, 2, 2, 1, 2],
+      "wave-left": [2, 1, 2, 0, 1, 1, 1, 1, 1, 2, 0, 1, 1, 0, 0],
+      "offset-left": [2, 2, 2, 1, 2, 2, 1, 1, 1, 2, 2, 1, 2],
+      "low-left": [1, 1, 2, 0, 1, 1, 0, 0, 1, 0, 1, 1, 0, 0, 0],
+      "wave-high": [0, 0, 1, 2, 0, 1, 1, 2, 2, 2, 1, 1, 1, 2, 1]
+    },
+    {
+      "low-reverse": [1, 1, 0, 1, 1, 0, 0, 2, 1, 1, 0, 1, 0, 1],
+      "balance-high": [1, 1, 1, 0, 1, 1, 2, 0, 0, 2, 1, 2, 1, 1],
+      "offset-high": [1, 1, 1, 1, 2, 1, 0, 0, 2, 1, 1, 2, 2, 0, 1],
+      "sprint-left": [1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 1, 1, 1, 1, 1],
+      "balance-reverse": [1, 1, 0, 0, 1, 2, 1, 0, 1, 0, 1, 1, 0],
+      "wave-reverse": [1, 0, 1, 1, 2, 1, 1, 0, 1, 0, 1, 1, 1, 1],
+      "sprint-high": [1, 0, 1, 2, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1],
+      "balance-left": [1, 2, 0, 1, 2, 1, 1, 1, 0, 2, 1, 0, 1, 1, 1],
+      "offset-reverse": [1, 1, 1, 2, 1, 2, 0, 2, 1, 2, 1, 1, 1, 1],
+      "low-high": [1, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0, 2, 1, 0],
+      "sprint-reverse": [1, 1, 2, 1, 1, 1, 1, 1, 2, 1, 1, 1, 2, 1, 1],
+      "wave-left": [2, 1, 2, 0, 1, 1, 1, 1, 1, 2, 0, 0, 1, 0, 0],
+      "offset-left": [1, 1, 2, 1, 2, 1, 1, 1, 1, 1, 1, 1, 2],
+      "low-left": [1, 1, 2, 0, 1, 1, 0, 0, 1, 0, 1, 1, 0, 0, 0],
+      "wave-high": [0, 0, 1, 2, 0, 1, 1, 1, 2, 2, 1, 1, 1, 2, 0]
+    }
+  ]
+}

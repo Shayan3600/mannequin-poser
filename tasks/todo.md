@@ -386,3 +386,101 @@ drags, joint edits, locks, mirror, undo and redo, focus, camera restore, PNG exp
 analysis of the exported pose. The browser loaded all 36 photos checked using the existing
 full-image fallback where needed. It also confirmed the Met index, camera reranking and pin restore.
 Physical phone browsers and live searches using a Pexels key were outside the local test run.
+
+## Reference studio · December 26, 2026
+
+Work in the isolated [reference studio](../README.md) on
+`codex/reference-studio`. Use the artist workspace at 67b9ac4 and reconcile main's two README
+revisions. Preserve the original checkout, drafts, assets and credit trails. No deployment,
+purchases, generated images, uploads of private files, or changes to provider accounts.
+
+### Scope and acceptance
+
+- [x] Confirm project history, original edits, active app revision, catalog and design constraints.
+- [x] Capture matched desktop and phone screens, browser behavior, accessibility, timings and
+  current checks. Record specific before-state obstacles and what works.
+- [x] Freeze representative projected poses, views, crops and confusers. Separate ranking gains
+  on the same bank from coverage gains on more data. Report minority gestures and failures.
+- [x] Inspect available sources. Expand the real photo bank substantially with attribution,
+  usable landmarks, deduplication, resumable bounded jobs and a reproducible validation gate.
+  Aim for at least 12,000 usable unique photos if source quality and access allow.
+- [x] Test alternate scoring schemes on held-out examples and real retrieved photos. Keep changes
+  only where evidence supports them. Bound per-edit work and avoid stale or misleading matches.
+- [x] Compare alternative layouts for posing and finding references, including small screens.
+  Keep the figure visible. Let an artist inspect real matches at usable size, understand the
+  comparison, refine it, pin, return and export without losing a pose.
+- [x] Implement, render and iterate on the weakest states. Preserve joint, hand, foot, lock,
+  history, camera, import, credit, pin, save/restore and PNG behavior.
+- [x] Exercise keyboard, simulated touch, reduced motion, zoom, responsive breakpoints, failures
+  and cancellation. Compare renderings separately from functional assertions.
+- [x] Run automated checks and production browser journeys. Inspect the diff, console and network.
+  Review independent findings, correct regressions and rerun affected checks.
+- [x] Record experiments, tradeoffs, results, unresolved gaps, local run instructions and detailed
+  dated Obsidian handoff. Keep a concise review here.
+
+Treat “500%” as an ambition. A sixfold library is measurable. It cannot establish a sixfold gain
+in accuracy, creative usefulness or overall product quality. No aggregate quality claim without a
+defined baseline and independent evidence.
+
+### Crouch follow-up after the blind comparison
+
+- [x] Check the chair preference on the actual Squat preset at four angles. Preserve the
+  original 15-query comparison as a frozen result. Three low poses now count as diagnostics.
+- [x] Compare the current score, removing the chair preference and checking for more deeply
+  folded hips and knees together. Repeat the blind sheet review. Require fewer wrong results
+  on Squat, no loss of close matches and no change to the other 44 queries before adoption.
+- [x] If kept, add tests, compare the new ranked IDs with the assessed run, rerun integration
+  checks and separate follow-up grades from the earlier independent result.
+
+### Review · December 27, 2026
+
+- Completed the initial local review on `codex/reference-studio`. The starting code in
+  the original checkout and the artist baseline remain intact.
+- Real photos grew from 2,000 to 18,000. Verified all source rows and 21,137 sets of landmarks.
+  The expanded bank favors close first results. The revised small bank still has fewer wrong
+  items in the first five. More data also costs more transfer and scan time.
+- Compared three systems across 15 new views with two blind AI reviews each. In the local
+  build, close first grades moved from 3 to 22 of 30 and queries with a close top-five result
+  from 9 to 28 of 30. Twelve cases keep original grades. Three crouch cases were retested after
+  a fix and count as diagnostic. All 225 top-five IDs matched the recorded comparisons.
+- The narrow chair correction reduced wrong Squat grades from 26 to 24 of 40 and retained
+  four close. All 44 non-crouch rankings stayed identical. The front squat still returns sitters.
+- All 173 TS tests, 20 Python tests, production build, catalog check, 48 touch targets, 27
+  named views and three consecutive browser journeys passed. The layout review found no
+  blocking visual issues. At 200% text the figure can scroll away. A dependency warns about
+  THREE.Clock. Phone sizes are simulated. Artist acceptance and release remain open.
+- In the lab see `docs/REFERENCE_STUDIO_AUDIT.md`, `docs/benchmarks/`, `DESIGN.md` and
+  `.catalog-cache/qa/Review.html` for evidence, assumptions, failed trials and reproduction.
+  Use `npm.cmd run dev` there. Review photos stay local. Next collect unsupported crouches and
+  profile gestures, and measure time to a useful pin with artists on real phones.
+
+## Personal review and main update · December 27, 2026
+
+- [x] Reconcile the lab with current main. Preserve the author's introduction and unrelated
+  work. Exclude local review captures, caches, credentials and external image pixels.
+- [x] Inspect the rendered desktop and phone workflows, interaction and persistence. Fix any
+  material regression and rerun the relevant checks.
+- [x] Verify lint, types, tests, build, catalog and browser flows. Document the decision and limits.
+- [x] Confirm the parent against the upstream tree. Require exact candidate tree equality before
+  moving main. Record the remote commit and Actions result in the project handoff after the push.
+
+The requested destination is the repository. No separate hosting deployment. If a core
+regression appears, stop the update and fix it or revert the change through a new commit.
+
+### Personal review
+
+Ready for the repository. Comparing the mannequin with a specific person is the strongest
+improvement. The first results and pin control fit beside the figure on desktop and below it
+on a phone. The small phone joint editor needs scrolling. Unsupported frontal squats can still
+return seated people. Artists should judge the support points themselves.
+
+One phone assertion failed during the first release run. At fourfold CPU throttling the old
+300 ms wait could end with an unscored grid. I could not reproduce persistent clipping. The
+test now waits for the scored grid and checks the panel and screen bounds. Three consecutive
+Edge runs passed, including recovery, an actual drag, keyboard comparison, private image
+analysis and persistence. The 173 app tests, 20 Python tests and full catalog checks passed.
+These are local browser and simulated screen checks. No physical device or hosted app was tested.
+
+Use the previous repository revision as a recovery point. If the studio fails to load or
+restore a draft, revert the release through a new commit and verify the stored project again.
+Keep previously served catalog hashes available during any later hosting rollout.

@@ -1,0 +1,161 @@
+{
+  "stage": "Squat error analysis",
+  "protocol": "Seven pooled queries. Two additional blind model reviews with a stricter support criterion. Deep was derived after reading these grades. Every top-five item fell in the same pool. See docs/REFERENCE_STUDIO_AUDIT.md.",
+  "key": {
+    "seed": 99102,
+    "limit": 5,
+    "cases": {
+      "squat-front": {
+        "pool": [
+          "6909e5535b8f9d77",
+          "e904d368af2acde6",
+          "34a9e654637fc238",
+          "eab8ae25ea45f3d8",
+          "8dffafe449aa145a",
+          "c3e122bbbb5a6659",
+          "0c11c6672efaa655",
+          "372e54de13607352",
+          "f5edee2db652ebc3",
+          "2044e02f11761162",
+          "7d13e9961e19cb9c"
+        ],
+        "orders": {
+          "folded": [8, 6, 10, 7, 5],
+          "noseat": [7, 8, 2, 3, 6],
+          "tuck": [11, 7, 4, 1, 9],
+          "deep": [7, 8, 2, 3, 6]
+        }
+      },
+      "squat-oblique": {
+        "pool": [
+          "2cfacd42c565e94e",
+          "f9e2ad5cae4b6a6b",
+          "62b081a9d8987f45",
+          "41aa9dbdc8f7b4c8",
+          "848bc228a63528bf",
+          "9ad14e2c65beeb47",
+          "8e192810999ba40f",
+          "1d7dd35ece7faf93",
+          "ae8861804af0d918",
+          "c0aabdac55048199"
+        ],
+        "orders": {
+          "folded": [1, 2, 5, 6, 8],
+          "noseat": [5, 8, 3, 1, 7],
+          "tuck": [4, 5, 8, 9, 10],
+          "deep": [5, 8, 3, 1, 7]
+        }
+      },
+      "squat-side": {
+        "pool": [
+          "0b850b430066c529",
+          "1003bb30f67cbe95",
+          "bad864b16bc2175b",
+          "cdd30a7a45762144",
+          "07e19fc99e27f6e8",
+          "af9df822c1da3f47"
+        ],
+        "orders": {
+          "folded": [4, 2, 6, 5, 1],
+          "noseat": [4, 2, 5, 1, 6],
+          "tuck": [5, 4, 2, 1, 3],
+          "deep": [4, 2, 5, 1, 6]
+        }
+      },
+      "squat-back": {
+        "pool": [
+          "f1a49315c4c56fed",
+          "4b04e4fd9051f01b",
+          "1efc2db85591a04f",
+          "e7a30ccbc36f797f",
+          "c25a3e3b4393d2cb",
+          "ecb9946c9a30dc30"
+        ],
+        "orders": {
+          "folded": [3, 4, 6, 5, 2],
+          "noseat": [3, 4, 6, 5, 2],
+          "tuck": [3, 4, 6, 1, 5],
+          "deep": [3, 4, 6, 5, 2]
+        }
+      },
+      "low-left": {
+        "pool": [
+          "62b081a9d8987f45",
+          "b8ef2778743dce08",
+          "ebe0335390f30fdd",
+          "10a698cb825f29cf",
+          "2cfacd42c565e94e",
+          "9108b7c1c0a8be18",
+          "166b947dbb87e139",
+          "fafccd2e47df43ce",
+          "f264c397ccd6fb66",
+          "0011f2fcea05538f"
+        ],
+        "orders": {
+          "folded": [10, 1, 5, 7, 3],
+          "noseat": [10, 1, 3, 5, 2],
+          "tuck": [10, 4, 8, 6, 9],
+          "deep": [10, 1, 3, 4, 8]
+        }
+      },
+      "low-high": {
+        "pool": [
+          "9108b7c1c0a8be18",
+          "62b081a9d8987f45",
+          "30f2f71058e5ca36",
+          "b8c9e39a8ed0c2b4",
+          "51e68ddfdd658796",
+          "166b947dbb87e139",
+          "2cfacd42c565e94e",
+          "b43cd7b2fe83687c",
+          "0011f2fcea05538f"
+        ],
+        "orders": {
+          "folded": [6, 2, 5, 4, 7],
+          "noseat": [2, 5, 4, 6, 8],
+          "tuck": [4, 8, 3, 9, 1],
+          "deep": [4, 8, 3, 9, 2]
+        }
+      },
+      "low-reverse": {
+        "pool": [
+          "108828dbcdce8cd6",
+          "bad864b16bc2175b",
+          "b592fae81d2eeaac",
+          "85a8c309ae07dab6",
+          "af9df822c1da3f47",
+          "cdd30a7a45762144",
+          "3144d40bb31f5651",
+          "07e19fc99e27f6e8",
+          "ebe0335390f30fdd"
+        ],
+        "orders": {
+          "folded": [2, 6, 5, 7, 9],
+          "noseat": [2, 6, 7, 9, 3],
+          "tuck": [2, 8, 1, 4, 6],
+          "deep": [2, 6, 8, 7, 9]
+        }
+      }
+    }
+  },
+  "ratings": [
+    {
+      "squat-front": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      "squat-oblique": [0, 0, 0, 0, 1, 0, 1, 0, 0, 0],
+      "squat-side": [1, 0, 0, 2, 1, 0],
+      "squat-back": [0, 1, 2, 1, 1, 0],
+      "low-left": [0, 0, 0, 2, 0, 0, 0, 0, 0, 2],
+      "low-high": [0, 0, 0, 1, 0, 0, 0, 0, 1],
+      "low-reverse": [1, 0, 0, 1, 0, 1, 0, 1, 0]
+    },
+    {
+      "low-reverse": [1, 0, 0, 1, 0, 1, 0, 1, 0],
+      "low-high": [0, 0, 0, 2, 0, 0, 0, 0, 2],
+      "low-left": [0, 0, 0, 1, 0, 0, 0, 0, 0, 2],
+      "squat-back": [0, 1, 2, 0, 1, 0],
+      "squat-side": [0, 0, 0, 2, 1, 0],
+      "squat-oblique": [0, 0, 0, 0, 1, 0, 1, 0, 0, 0],
+      "squat-front": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    }
+  ]
+}

@@ -35,6 +35,10 @@ export interface CanonicalPose2D {
 
 export interface PoseDescriptor {
   version: typeof POSE_DESCRIPTOR_VERSION;
+  /** Only an authored rig has known rotations, including joints behind the figure. */
+  source?: "mannequin";
+  /** Original source coordinates of the hip center and one torso unit on each axis. */
+  imageFrame?: readonly [number, number, number, number];
   coordinates: readonly number[];
   visibility: readonly number[];
   articulation?: readonly (number | null)[];

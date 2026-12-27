@@ -1,8 +1,9 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { PHOTO_COUNT } from "../../inspiration/catalogEngine";
 import { PoseAnalysisError } from "../../pose-analysis/poseAnalysisClient";
-import { type CanonicalPose2D, createPoseDescriptor } from "../../pose-matching";
+import { type CanonicalPose2D, createMannequinDescriptor } from "../../pose-matching";
 import { InspirationPanel } from "./InspirationPanel";
 
 const poseAnalysisMocks = vi.hoisted(() => ({
@@ -56,6 +57,10 @@ function createMannequinPose(): CanonicalPose2D {
       rightShoulder: { x: 0.6, y: 0.3, visibility: 1 },
       leftElbow: { x: 0.34, y: 0.42, visibility: 1 },
       rightElbow: { x: 0.66, y: 0.42, visibility: 1 },
+      leftWrist: { x: 0.3, y: 0.54, visibility: 1 },
+      rightWrist: { x: 0.7, y: 0.54, visibility: 1 },
+      leftAnkle: { x: 0.43, y: 0.95, visibility: 1 },
+      rightAnkle: { x: 0.57, y: 0.95, visibility: 1 },
       leftHip: { x: 0.43, y: 0.55, visibility: 1 },
       rightHip: { x: 0.57, y: 0.55, visibility: 1 },
       leftKnee: { x: 0.42, y: 0.75, visibility: 1 },
@@ -65,7 +70,7 @@ function createMannequinPose(): CanonicalPose2D {
 }
 
 describe("InspirationPanel", () => {
-  it("explains the change from indexed matching to web search before submission", async () => {
+  it("keeps photo matching and web terms separate before submission", async () => {
     stubAvailability();
     const user = userEvent.setup();
     render(
@@ -81,9 +86,16 @@ describe("InspirationPanel", () => {
       />,
     );
     const find = screen.getByRole("button", { name: "Find matches" });
-    expect(find).toHaveAccessibleDescription(/2,000 photos/);
+    expect(find).toHaveAccessibleDescription(
+      new RegExp(`${PHOTO_COUNT.toLocaleString("en-US")} photos`),
+    );
+    expect(screen.queryByRole("searchbox")).toBeNull();
+    await user.selectOptions(screen.getByLabelText("Image source"), "auto");
     await user.type(screen.getByRole("searchbox"), " in profile");
     expect(find).toHaveAccessibleDescription(/Search the web/);
+    await user.clear(screen.getByRole("searchbox"));
+    await user.selectOptions(screen.getByLabelText("Image source"), "photos");
+    expect(screen.getByRole("button", { name: "Find matches" })).toBeEnabled();
     await user.selectOptions(screen.getByLabelText("Image source"), "met-index");
     expect(screen.queryByRole("searchbox")).toBeNull();
     expect(
@@ -94,7 +106,7 @@ describe("InspirationPanel", () => {
   it("matches the Met index locally and keeps live search separate", async () => {
     const user = userEvent.setup();
     const mannequinPose = createMannequinPose();
-    const pose = createPoseDescriptor({
+    const pose = createMannequinDescriptor({
       ...mannequinPose,
       joints: {
         ...mannequinPose.joints,
@@ -225,7 +237,7 @@ describe("InspirationPanel", () => {
       .mockReturnValueOnce("blob:first-pose")
       .mockReturnValueOnce("blob:second-pose");
     vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
-    const matchedDescriptor = createPoseDescriptor(createMannequinPose());
+    const matchedDescriptor = createMannequinDescriptor(createMannequinPose());
     poseAnalysisMocks.analyzeFile.mockResolvedValue({
       descriptor: matchedDescriptor,
       descriptors: [matchedDescriptor],
@@ -252,12 +264,49 @@ describe("InspirationPanel", () => {
     await user.upload(screen.getByLabelText("Import private images"), [first, second]);
     await user.click(screen.getByRole("button", { name: "Analyze local poses" }));
 
-    expect(
-      await screen.findByText("2 poses matched to the current mannequin view."),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("2 images analyzed on this device.")).toBeInTheDocument();
     expect(poseAnalysisMocks.analyzeFile).toHaveBeenNthCalledWith(1, first);
     expect(poseAnalysisMocks.analyzeFile).toHaveBeenNthCalledWith(2, second);
     expect(screen.getAllByText("100% pose similarity")).toHaveLength(2);
+  });
+
+  it("reports an analyzed image without promising a match when too few joints overlap", async () => {
+    stubAvailability();
+    vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:cropped");
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
+    const pose = createMannequinPose();
+    const cropped = createMannequinDescriptor(pose);
+    const anchors = {
+      ...cropped,
+      visibility: cropped.visibility.map((_, i) => ([1, 2, 7, 8].includes(i) ? 1 : 0)),
+    };
+    poseAnalysisMocks.analyzeFile.mockResolvedValue({
+      descriptor: anchors,
+      descriptors: [anchors],
+      inferenceMs: 12,
+      modelVersion: "pose_landmarker_full-float16-v1",
+    });
+    const user = userEvent.setup();
+    render(
+      <InspirationPanel
+        poseLabel="Standing"
+        searchQuery="standing portrait"
+        breadth={50}
+        breadthLabel="Balanced matches"
+        mannequinPose={pose}
+        pinnedReferences={[]}
+        onBreadthChange={vi.fn()}
+        onTogglePin={vi.fn()}
+      />,
+    );
+    await user.upload(
+      screen.getByLabelText("Import private images"),
+      new File(["pixels"], "cropped.jpg", { type: "image/jpeg" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Analyze local pose" }));
+    expect(await screen.findByText("1 image analyzed on this device.")).toBeInTheDocument();
+    expect(screen.getByText("Pose analyzed · current view cannot be compared")).toBeInTheDocument();
+    expect(screen.queryByRole("progressbar")).toBeNull();
   });
 
   it("continues a local batch when one image has no usable pose", async () => {
@@ -269,8 +318,8 @@ describe("InspirationPanel", () => {
     poseAnalysisMocks.analyzeFile
       .mockRejectedValueOnce(new PoseAnalysisError("NO_POSE", "No pose found."))
       .mockResolvedValueOnce({
-        descriptor: createPoseDescriptor(createMannequinPose()),
-        descriptors: [createPoseDescriptor(createMannequinPose())],
+        descriptor: createMannequinDescriptor(createMannequinPose()),
+        descriptors: [createMannequinDescriptor(createMannequinPose())],
         inferenceMs: 16,
         modelVersion: "pose_landmarker_full-float16-v1",
       });
@@ -295,14 +344,40 @@ describe("InspirationPanel", () => {
     await user.click(screen.getByRole("button", { name: "Analyze local poses" }));
 
     expect(
-      await screen.findByText("1 of 2 poses matched. Review each card for details."),
+      await screen.findByText("Pose detected in 1 of 2 images. Review each card for details."),
     ).toBeInTheDocument();
     expect(screen.getByText("No usable full-body pose found")).toBeInTheDocument();
     expect(screen.getByText("100% pose similarity")).toBeInTheDocument();
     expect(poseAnalysisMocks.analyzeFile).toHaveBeenCalledTimes(2);
   });
 
-  it("pose-scans provider candidates and moves the strongest match first", async () => {
+  it("keeps library failure local until an artist explicitly chooses web search", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: false, status: 503 });
+    vi.stubGlobal("fetch", fetchMock);
+    render(
+      <InspirationPanel
+        poseLabel="Standing"
+        searchQuery="standing portrait"
+        breadth={50}
+        breadthLabel="Balanced matches"
+        mannequinPose={createMannequinPose()}
+        pinnedReferences={[]}
+        onBreadthChange={vi.fn()}
+        onTogglePin={vi.fn()}
+      />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Find matches" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/photo/i);
+    expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/reference-catalog/"))).toBe(
+      true,
+    );
+    expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/references/search"))).toBe(
+      false,
+    );
+    expect(screen.getByRole("button", { name: "Find matches" })).toBeEnabled();
+  });
+
+  it("reranks scanned web images without assigning a new pose to keyword-only results", async () => {
     const mannequinPose = createMannequinPose();
     const poorPose: CanonicalPose2D = {
       ...mannequinPose,
@@ -348,6 +423,7 @@ describe("InspirationPanel", () => {
             references: [
               providerResult("poor", "Keyword first"),
               providerResult("strong", "Pose first"),
+              providerResult("unavailable", "Keyword only"),
             ],
             requestedProvider: "auto",
             servedBy: "wikimedia",
@@ -371,17 +447,21 @@ describe("InspirationPanel", () => {
     vi.stubGlobal("fetch", fetchMock);
     poseAnalysisMocks.analyzeFile
       .mockResolvedValueOnce({
-        descriptor: createPoseDescriptor(poorPose),
-        descriptors: [createPoseDescriptor(poorPose)],
+        descriptor: createMannequinDescriptor(poorPose),
+        descriptors: [createMannequinDescriptor(poorPose)],
         inferenceMs: 12,
         modelVersion: "pose_landmarker_full-float16-v1",
       })
       .mockResolvedValueOnce({
-        descriptor: createPoseDescriptor(poorPose),
-        descriptors: [createPoseDescriptor(poorPose), createPoseDescriptor(mannequinPose)],
+        descriptor: createMannequinDescriptor(poorPose),
+        descriptors: [
+          createMannequinDescriptor(poorPose),
+          createMannequinDescriptor(mannequinPose),
+        ],
         inferenceMs: 12,
         modelVersion: "pose_landmarker_full-float16-v1",
-      });
+      })
+      .mockRejectedValueOnce(new PoseAnalysisError("NO_POSE", "No pose found."));
 
     const { rerender } = render(
       <InspirationPanel
@@ -395,9 +475,12 @@ describe("InspirationPanel", () => {
         onTogglePin={vi.fn()}
       />,
     );
+    await userEvent.selectOptions(screen.getByLabelText("Image source"), "auto");
+    await userEvent.type(screen.getByRole("searchbox"), " art");
     await userEvent.click(screen.getByRole("button", { name: "Find matches" }));
 
-    expect(await screen.findByText("2 poses detected from 2 candidates")).toBeInTheDocument();
+    expect(await screen.findByText(/2 poses detected from 3 candidates/)).toBeInTheDocument();
+    expect(screen.getByText("Keyword result · pose scan unavailable")).toBeInTheDocument();
     expect(screen.queryByText("100% pose similarity")).not.toBeInTheDocument();
     rerender(
       <InspirationPanel
@@ -419,8 +502,8 @@ describe("InspirationPanel", () => {
 
     rerender(
       <InspirationPanel
-        poseLabel="Standing"
-        searchQuery="standing portrait"
+        poseLabel="Seated"
+        searchQuery="seated portrait"
         breadth={50}
         breadthLabel="Balanced matches"
         mannequinPose={poorPose}
@@ -430,5 +513,7 @@ describe("InspirationPanel", () => {
       />,
     );
     expect(screen.getAllByText("100% pose similarity")).toHaveLength(2);
+    expect(screen.getByText("Keyword result · pose scan unavailable")).toBeInTheDocument();
+    expect(poseAnalysisMocks.analyzeFile).toHaveBeenCalledTimes(3);
   });
 });

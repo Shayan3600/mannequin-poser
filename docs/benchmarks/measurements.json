@@ -1,0 +1,124 @@
+{
+  "protocol": "Measured locally. See REFERENCE_STUDIO_AUDIT.md for definitions, cohorts and caveats.",
+  "data": {
+    "bytes": 12218451,
+    "gzip": 3645583,
+    "sources": 18000,
+    "matchingBaselineIds": 1225,
+    "subjects": 21137,
+    "solo": 14863,
+    "groups": 3137,
+    "fullExtremities": 13749,
+    "missingPoints": 13762,
+    "view": {
+      "front": 17714,
+      "back": 2966,
+      "side": 2781
+    },
+    "fold": 1598,
+    "high": 644,
+    "highSide": 117,
+    "highSideStanding": 29,
+    "credits": {
+      "entities": 0,
+      "missingTitle": 0,
+      "longTitle": 34
+    },
+    "chunks": {
+      "photos-1efd46fc0f0d.json": [1500, 1005293, 299216],
+      "photos-582b48e48f6c.json": [3500, 2368440, 706752],
+      "photos-cf91c1c128e1.json": [3500, 2383118, 711504],
+      "photos-5fc0352f3b09.json": [3500, 2374084, 708250],
+      "photos-f6e911e931ca.json": [3500, 2388823, 713112],
+      "photos-3c3a1065a56f.json": [2500, 1698693, 506749]
+    },
+    "creators": 7740,
+    "maximumPerCreator": 24
+  },
+  "runs": {
+    "legacy": {
+      "images": 2000,
+      "queries": 47,
+      "timing": {
+        "parseMs": 36.885099999999966,
+        "cold": 70.90419999999995,
+        "warmP50": 12.57140000000004,
+        "warmP95": 18.433700000000044
+      },
+      "geometry": {
+        "frontOrOblique": [22, 80],
+        "back": [0, 40],
+        "side": [7, 40],
+        "oneRaised": [40, 40],
+        "twoRaised": [40, 40],
+        "bent": [20, 40]
+      },
+      "labeledBank": 570,
+      "actions": {
+        "neutralLabel": [28, 40],
+        "contrappostoLabel": [28, 40],
+        "seatedLabel": [26, 40],
+        "strideLabel": [13, 40],
+        "runLabel": [20, 40],
+        "sprintLabel": [16, 30],
+        "offsetLabel": [21, 30]
+      }
+    },
+    "revised": {
+      "images": 2000,
+      "queries": 47,
+      "timing": {
+        "parseMs": 29.871900000000096,
+        "cold": 48.89949999999999,
+        "warmP50": 10.311500000000024,
+        "warmP95": 11.976599999999962
+      },
+      "geometry": {
+        "frontOrOblique": [80, 80],
+        "back": [27, 40],
+        "side": [21, 40],
+        "oneRaised": [39, 40],
+        "twoRaised": [40, 40],
+        "bent": [40, 40]
+      },
+      "labeledBank": 570,
+      "actions": {
+        "neutralLabel": [31, 40],
+        "contrappostoLabel": [28, 40],
+        "seatedLabel": [34, 40],
+        "strideLabel": [20, 40],
+        "runLabel": [20, 40],
+        "sprintLabel": [17, 30],
+        "offsetLabel": [28, 30]
+      }
+    },
+    "expanded": {
+      "images": 18000,
+      "queries": 47,
+      "timing": {
+        "parseMs": 261.6202,
+        "cold": 209.5131,
+        "warmP50": 84.58389999999963,
+        "warmP95": 99.51589999999987
+      },
+      "geometry": {
+        "frontOrOblique": [80, 80],
+        "back": [33, 40],
+        "side": [34, 40],
+        "oneRaised": [38, 40],
+        "twoRaised": [40, 40],
+        "bent": [40, 40]
+      },
+      "labeledBank": 705,
+      "actions": {
+        "neutralLabel": [33, 40],
+        "contrappostoLabel": [32, 40],
+        "seatedLabel": [33, 40],
+        "strideLabel": [16, 40],
+        "runLabel": [19, 40],
+        "sprintLabel": [19, 30],
+        "offsetLabel": [27, 30]
+      }
+    }
+  }
+}

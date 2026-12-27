@@ -20,15 +20,15 @@
 }
 
 :root {
-  --color-canvas: #19171d;
-  --color-ink: #1b202b;
-  --color-muted: #596373;
-  --color-line: #e0e4eb;
+  --color-canvas: #222936;
+  --color-ink: #1d2435;
+  --color-muted: #5a6579;
+  --color-line: #e0e5ed;
   --color-field: #c5cbd7;
-  --color-soft: #f3f5f8;
+  --color-soft: #f3f5fa;
   --color-page: #fff;
-  --color-accent: #1946d2;
-  --color-selected: #e9efff;
-  --color-focus: #1758ed;
+  --color-accent: #1d48d8;
+  --color-selected: #ebf0ff;
+  --color-focus: #2253ef;
   --font-sans: "Spline Sans", system-ui, sans-serif;
 }

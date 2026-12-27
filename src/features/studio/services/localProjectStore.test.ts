@@ -78,7 +78,7 @@ describe("localProjectStore", () => {
     );
     const restored = loadProject();
     expect(restored?.pose.mannequinVersion).toBe("procedural-v2");
-    expect(restored?.pose.frame.joints.leftKnee[0]).toBe(96);
+    expect(restored?.pose.frame.joints.leftKnee[0]).toBe(89);
     expect(restored?.pose.frame.footLocks).toBeUndefined();
   });
 

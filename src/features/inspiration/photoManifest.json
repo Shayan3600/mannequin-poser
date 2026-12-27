@@ -1,0 +1,11 @@
+{
+  "total": 18000,
+  "chunks": [
+    { "file": "photos-1efd46fc0f0d.json", "count": 1500 },
+    { "file": "photos-582b48e48f6c.json", "count": 3500 },
+    { "file": "photos-cf91c1c128e1.json", "count": 3500 },
+    { "file": "photos-5fc0352f3b09.json", "count": 3500 },
+    { "file": "photos-f6e911e931ca.json", "count": 3500 },
+    { "file": "photos-3c3a1065a56f.json", "count": 2500 }
+  ]
+}

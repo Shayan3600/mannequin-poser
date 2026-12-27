@@ -38,6 +38,71 @@ function row(id: number, raised: boolean, variation = 0) {
 }
 
 describe("indexed photo matching", () => {
+  it("keeps training photos on the correct mirror and validates the source frame", () => {
+    const old = row(1, false);
+    const newer = {
+      ...old,
+      split: "train",
+      poses: old.poses.map((p) => [...p, [1, 1, 1, 1, 0, 0], [0.46, 0.5, 0.15, 0.19]]),
+    };
+    const parse = (item: unknown) =>
+      parsePoseCatalog({ schema: 2, descriptor: "pose-2d-v2", images: [item] });
+    const [photo] = parse(newer);
+    expect(photo?.reference.imageUrl).toBe(
+      "https://open-images-dataset.s3.amazonaws.com/train/0000000000000001.jpg",
+    );
+    expect(photo?.descriptors[0]?.imageFrame).toEqual([0.46, 0.5, 0.15, 0.19]);
+    expect(parse({ ...newer, split: "../test" })).toHaveLength(0);
+    expect(parse({ ...newer, poses: old.poses })).toHaveLength(0);
+    expect(
+      parse({ ...newer, poses: newer.poses.map((p) => [...p.slice(0, 3), [1, 1, 0, 0]]) }),
+    ).toHaveLength(0);
+    expect(parse({ ...newer, landingUrl: "https://example.org@flickr.com/unsafe" })).toHaveLength(
+      0,
+    );
+  });
+  it("returns the winning person and never lets a chair outweigh straight legs", () => {
+    const pose = createPoseDescriptor(figure(false));
+    const seated = [0.6, 0.6, 0.47, 0.47, 0.45, 0.45];
+    const standing = [0.8, 0.8, 0.92, 0.95, 0.12, 0.08];
+    const person = (depth: number[]) => [pose.coordinates, pose.visibility, depth];
+    const entries = parsePoseCatalog({
+      schema: 1,
+      descriptor: "pose-2d-v2",
+      images: [
+        { ...row(1, false), tags: ["chair"], poses: [person(standing)] },
+        { ...row(2, false), poses: [person(standing), person(seated)] },
+      ],
+    });
+    const [winner, other] = rankCatalogReferences(entries, { ...pose, articulation: seated });
+    expect(winner?.personIndex).toBe(1);
+    expect(winner?.entry.reference.title).toBe("Figure 2");
+    expect(other?.order).toBe(other?.score);
+  });
+  it("reserves the furniture tie-break for seat-like leg angles", () => {
+    const pose = createPoseDescriptor(figure(false));
+    function chairBonus(knee: number, hip: number) {
+      const articulation = [0.7, 0.7, knee, knee, hip, hip];
+      const candidate = { ...pose, articulation };
+      const entries = parsePoseCatalog({
+        schema: 1,
+        descriptor: "pose-2d-v2",
+        images: [
+          {
+            ...row(1, false),
+            tags: ["chair"],
+            poses: [[pose.coordinates, pose.visibility, articulation]],
+          },
+        ],
+      });
+      const [result] = rankCatalogReferences(entries, candidate);
+      if (!result) throw new Error("Missing chair candidate");
+      return result.order - result.score;
+    }
+    expect(chairBonus(0.47, 0.43)).toBeGreaterThan(0);
+    expect(chairBonus(0.43, 0.53)).toBe(0);
+    expect(chairBonus(0.34, 0.58)).toBe(0);
+  });
   it("validates catalog entries without losing attribution or accepting duplicates", () => {
     const entry = row(1, false);
     const results = parsePoseCatalog({

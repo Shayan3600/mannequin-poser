@@ -1,6 +1,6 @@
 import type { ReferenceImage } from "../../inspiration/referenceTypes";
 import { isPersistableReference } from "../../inspiration/referenceTypes";
-import { getPosePreset } from "../model/posePresets";
+import { getPosePreset, posePresets } from "../model/posePresets";
 import { jointIds, type PoseDocument, type PosePresetId } from "../model/poseTypes";
 import { rotationEuler } from "../model/rigGeometry";
 import { leg, sides } from "../model/stance";
@@ -29,7 +29,7 @@ function isFiniteVector(value: unknown) {
 }
 
 function isPosePresetId(value: unknown): value is PosePresetId {
-  return ["neutral", "contrapposto", "seated", "reaching"].includes(String(value));
+  return posePresets.some((preset) => preset.id === value);
 }
 
 type StoredPose = Omit<PoseDocument, "mannequinVersion"> & {

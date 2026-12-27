@@ -1,0 +1,478 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-27T06:02:46Z",
+  "title": "Design System: Mannequin Poser",
+  "extensions": {
+    "colorMeta": {
+      "accent": {
+        "role": "primary",
+        "displayName": "Cobalt",
+        "canonical": "#1d48d8",
+        "tonalRamp": [
+          "oklch(15% 0.0448 265.1)",
+          "oklch(26% 0.1052 265.1)",
+          "oklch(38% 0.1634 265.1)",
+          "oklch(49% 0.2239 265.1)",
+          "oklch(61% 0.2015 265.1)",
+          "oklch(72% 0.1388 265.1)",
+          "oklch(84% 0.0761 265.1)",
+          "oklch(95% 0.0190 265.1)"
+        ]
+      },
+      "accent-hover": {
+        "role": "primary",
+        "displayName": "Deep cobalt",
+        "canonical": "#1036a9",
+        "tonalRamp": [
+          "oklch(15% 0.0375 264.5)",
+          "oklch(26% 0.0882 264.5)",
+          "oklch(38% 0.1370 264.5)",
+          "oklch(49% 0.1877 264.5)",
+          "oklch(61% 0.1689 264.5)",
+          "oklch(72% 0.1164 264.5)",
+          "oklch(84% 0.0638 264.5)",
+          "oklch(95% 0.0160 264.5)"
+        ]
+      },
+      "selected": {
+        "role": "primary",
+        "displayName": "Selection wash",
+        "canonical": "#ebf0ff",
+        "tonalRamp": [
+          "oklch(15% 0.0042 271.2)",
+          "oklch(26% 0.0098 271.2)",
+          "oklch(38% 0.0152 271.2)",
+          "oklch(49% 0.0209 271.2)",
+          "oklch(61% 0.0188 271.2)",
+          "oklch(72% 0.0129 271.2)",
+          "oklch(84% 0.0071 271.2)",
+          "oklch(95% 0.0018 271.2)"
+        ]
+      },
+      "focus": {
+        "role": "primary",
+        "displayName": "Focus blue",
+        "canonical": "#2253ef",
+        "tonalRamp": [
+          "oklch(15% 0.0478 265.0)",
+          "oklch(26% 0.1123 265.0)",
+          "oklch(38% 0.1744 265.0)",
+          "oklch(49% 0.2389 265.0)",
+          "oklch(61% 0.2150 265.0)",
+          "oklch(72% 0.1481 265.0)",
+          "oklch(84% 0.0812 265.0)",
+          "oklch(95% 0.0203 265.0)"
+        ]
+      },
+      "page": {
+        "role": "neutral",
+        "displayName": "Worktop white",
+        "canonical": "#fff",
+        "tonalRamp": [
+          "oklch(15% 0.0000 0.0)",
+          "oklch(26% 0.0000 0.0)",
+          "oklch(38% 0.0000 0.0)",
+          "oklch(49% 0.0000 0.0)",
+          "oklch(61% 0.0000 0.0)",
+          "oklch(72% 0.0000 0.0)",
+          "oklch(84% 0.0000 0.0)",
+          "oklch(95% 0.0000 0.0)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#1d2435",
+        "tonalRamp": [
+          "oklch(15% 0.0067 266.9)",
+          "oklch(26% 0.0158 266.9)",
+          "oklch(38% 0.0246 266.9)",
+          "oklch(49% 0.0337 266.9)",
+          "oklch(61% 0.0303 266.9)",
+          "oklch(72% 0.0209 266.9)",
+          "oklch(84% 0.0114 266.9)",
+          "oklch(95% 0.0029 266.9)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted slate",
+        "canonical": "#5a6579",
+        "tonalRamp": [
+          "oklch(15% 0.0069 262.4)",
+          "oklch(26% 0.0163 262.4)",
+          "oklch(38% 0.0253 262.4)",
+          "oklch(49% 0.0347 262.4)",
+          "oklch(61% 0.0312 262.4)",
+          "oklch(72% 0.0215 262.4)",
+          "oklch(84% 0.0118 262.4)",
+          "oklch(95% 0.0029 262.4)"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Divider",
+        "canonical": "#e0e5ed",
+        "tonalRamp": [
+          "oklch(15% 0.0024 259.8)",
+          "oklch(26% 0.0057 259.8)",
+          "oklch(38% 0.0088 259.8)",
+          "oklch(49% 0.0121 259.8)",
+          "oklch(61% 0.0109 259.8)",
+          "oklch(72% 0.0075 259.8)",
+          "oklch(84% 0.0041 259.8)",
+          "oklch(95% 0.0010 259.8)"
+        ]
+      },
+      "field": {
+        "role": "neutral",
+        "displayName": "Field border",
+        "canonical": "#c5cbd7",
+        "tonalRamp": [
+          "oklch(15% 0.0036 264.5)",
+          "oklch(26% 0.0084 264.5)",
+          "oklch(38% 0.0131 264.5)",
+          "oklch(49% 0.0179 264.5)",
+          "oklch(61% 0.0161 264.5)",
+          "oklch(72% 0.0111 264.5)",
+          "oklch(84% 0.0061 264.5)",
+          "oklch(95% 0.0015 264.5)"
+        ]
+      },
+      "soft": {
+        "role": "neutral",
+        "displayName": "Soft grey",
+        "canonical": "#f3f5fa",
+        "tonalRamp": [
+          "oklch(15% 0.0014 268.5)",
+          "oklch(26% 0.0033 268.5)",
+          "oklch(38% 0.0051 268.5)",
+          "oklch(49% 0.0070 268.5)",
+          "oklch(61% 0.0063 268.5)",
+          "oklch(72% 0.0043 268.5)",
+          "oklch(84% 0.0024 268.5)",
+          "oklch(95% 0.0006 268.5)"
+        ]
+      },
+      "canvas": {
+        "role": "neutral",
+        "displayName": "Charcoal",
+        "canonical": "#222936",
+        "tonalRamp": [
+          "oklch(15% 0.0052 262.7)",
+          "oklch(26% 0.0123 262.7)",
+          "oklch(38% 0.0190 262.7)",
+          "oklch(49% 0.0261 262.7)",
+          "oklch(61% 0.0235 262.7)",
+          "oklch(72% 0.0162 262.7)",
+          "oklch(84% 0.0089 262.7)",
+          "oklch(95% 0.0022 262.7)"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "#dedbd3",
+        "tonalRamp": [
+          "oklch(15% 0.0023 89.7)",
+          "oklch(26% 0.0053 89.7)",
+          "oklch(38% 0.0082 89.7)",
+          "oklch(49% 0.0113 89.7)",
+          "oklch(61% 0.0102 89.7)",
+          "oklch(72% 0.0070 89.7)",
+          "oklch(84% 0.0038 89.7)",
+          "oklch(95% 0.0010 89.7)"
+        ]
+      },
+      "timber": {
+        "role": "secondary",
+        "displayName": "Timber",
+        "canonical": "#deaf79",
+        "tonalRamp": [
+          "oklch(15% 0.0178 69.8)",
+          "oklch(26% 0.0419 69.8)",
+          "oklch(38% 0.0651 69.8)",
+          "oklch(49% 0.0892 69.8)",
+          "oklch(61% 0.0803 69.8)",
+          "oklch(72% 0.0553 69.8)",
+          "oklch(84% 0.0303 69.8)",
+          "oklch(95% 0.0076 69.8)"
+        ]
+      },
+      "handle": {
+        "role": "secondary",
+        "displayName": "Ice blue",
+        "canonical": "#a1f6f7",
+        "tonalRamp": [
+          "oklch(15% 0.0164 196.8)",
+          "oklch(26% 0.0386 196.8)",
+          "oklch(38% 0.0600 196.8)",
+          "oklch(49% 0.0822 196.8)",
+          "oklch(61% 0.0740 196.8)",
+          "oklch(72% 0.0510 196.8)",
+          "oklch(84% 0.0279 196.8)",
+          "oklch(95% 0.0070 196.8)"
+        ]
+      },
+      "locked": {
+        "role": "tertiary",
+        "displayName": "Locked amber",
+        "canonical": "#df9924",
+        "tonalRamp": [
+          "oklch(15% 0.0292 73.9)",
+          "oklch(26% 0.0686 73.9)",
+          "oklch(38% 0.1066 73.9)",
+          "oklch(49% 0.1460 73.9)",
+          "oklch(61% 0.1314 73.9)",
+          "oklch(72% 0.0905 73.9)",
+          "oklch(84% 0.0497 73.9)",
+          "oklch(95% 0.0124 73.9)"
+        ]
+      },
+      "error": {
+        "role": "tertiary",
+        "displayName": "Brick",
+        "canonical": "#963524",
+        "tonalRamp": [
+          "oklch(15% 0.0268 32.2)",
+          "oklch(26% 0.0629 32.2)",
+          "oklch(38% 0.0978 32.2)",
+          "oklch(49% 0.1339 32.2)",
+          "oklch(61% 0.1205 32.2)",
+          "oklch(72% 0.0830 32.2)",
+          "oklch(84% 0.0455 32.2)",
+          "oklch(95% 0.0114 32.2)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "wordmark": {
+        "displayName": "Wordmark",
+        "purpose": "Product name beside the running mark."
+      },
+      "panel": {
+        "displayName": "Panel",
+        "purpose": "Titles for studio panels and Compare."
+      },
+      "joint-title": {
+        "displayName": "Joint Title",
+        "purpose": "Selected joint above its controls."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Instructions and field values."
+      },
+      "action": {
+        "displayName": "Action",
+        "purpose": "Toolbar actions."
+      },
+      "search-action": {
+        "displayName": "Search Action",
+        "purpose": "Primary reference search action."
+      },
+      "credit": {
+        "displayName": "Credit",
+        "purpose": "Reference attribution and links."
+      }
+    },
+    "shadows": [
+      {
+        "name": "pose-selected",
+        "value": "inset 0 0 0 1px currentColor",
+        "purpose": "Reinforce the selected pose edge."
+      },
+      {
+        "name": "priority-selected",
+        "value": "0 1px 3px #1c315624",
+        "purpose": "Lift the active search priority."
+      },
+      {
+        "name": "camera-views",
+        "value": "inset 0 1px rgb(255 255 255 / 22%), 0 1px 8px rgb(0 0 0 / 22%)",
+        "purpose": "Separate camera options from the changing stage."
+      },
+      {
+        "name": "camera-lens",
+        "value": "inset 0 1px 0 rgb(255 255 255 / 68%), inset 0 -1px 0 rgb(84 126 190 / 22%), 0 1px 5px rgb(0 0 0 / 18%)",
+        "purpose": "Highlight the selected view."
+      }
+    ],
+    "motion": [
+      {
+        "name": "controls",
+        "value": "color 130ms, background-color 130ms, border-color 130ms",
+        "purpose": "Smooth control state changes when motion is enabled."
+      },
+      {
+        "name": "camera-lens",
+        "value": "transform 0.26s cubic-bezier(0.2, 0.7, 0.24, 1), opacity 0.13s",
+        "purpose": "Move between named views and fade on free orbit."
+      },
+      {
+        "name": "pose-press",
+        "value": "transform 0.16s ease-out",
+        "purpose": "Reduce the pressed silhouette to 95% when motion is enabled."
+      },
+      {
+        "name": "compare",
+        "value": "study-open 0.16s ease-out",
+        "purpose": "Fade the dialog in from 5px below its final position."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "workspace-three-panels",
+        "value": "63rem"
+      },
+      {
+        "name": "workspace-tight-desktop",
+        "value": "74rem"
+      },
+      {
+        "name": "workspace-short-desktop-height",
+        "value": "51rem"
+      },
+      {
+        "name": "workspace-landscape-min-width",
+        "value": "35rem"
+      },
+      {
+        "name": "workspace-landscape-max-height",
+        "value": "43rem"
+      },
+      {
+        "name": "workspace-hide-wordmark",
+        "value": "49rem"
+      },
+      {
+        "name": "workspace-icons",
+        "value": "33rem"
+      },
+      {
+        "name": "workspace-fullscreen-compare",
+        "value": "52rem"
+      },
+      {
+        "name": "workspace-stack-compare",
+        "value": "34rem"
+      },
+      {
+        "name": "workspace-stack-compare-min-height",
+        "value": "36rem"
+      },
+      {
+        "name": "stage-collapse-width",
+        "value": "36rem"
+      },
+      {
+        "name": "stage-collapse-height",
+        "value": "28.5rem"
+      },
+      {
+        "name": "reference-single-column",
+        "value": "15rem"
+      },
+      {
+        "name": "reference-auto-fill",
+        "value": "28rem"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Export PNG",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Export the framed pose.",
+      "html": "<button class=\"ds-btn\" type=\"button\"><svg aria-hidden=\"true\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3v12m-5-5 5 5 5-5M3 15v4q0 2 2 2h14q2 0 2-2v-4\"/></svg>Export PNG</button>",
+      "css": ".ds-btn{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:.45rem;cursor:pointer;border:1px solid transparent;min-height:2.375rem;border-radius:.5rem;font:550 .845rem/1.45 \"Spline Sans\", system-ui, sans-serif}.ds-btn:disabled{cursor:not-allowed;opacity:.45}.ds-btn:focus-visible{outline:2px solid var(--color-focus,#2253ef);outline-offset:2px}@media(prefers-reduced-motion:no-preference){.ds-btn{transition:color 130ms,background-color 130ms,border-color 130ms}}.ds-btn{padding:.4rem 1rem;color:white;background:var(--color-accent,#1d48d8)}.ds-btn:enabled:is(:hover,:active){background:#1036a9}"
+    },
+    {
+      "name": "Save",
+      "kind": "button",
+      "refersTo": "button-save",
+      "description": "Save the project in this browser.",
+      "html": "<button class=\"ds-btn\" type=\"button\"><svg aria-hidden=\"true\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 3h12l5 5v12q0 1-1 1H4q-1 0-1-1V4q0-1 1-1ZM8 3v6h7V3M7 21v-8h10v8\"/></svg>Save</button>",
+      "css": ".ds-btn{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:.45rem;cursor:pointer;border:1px solid transparent;min-height:2.375rem;border-radius:.5rem;font:550 .845rem/1.45 \"Spline Sans\", system-ui, sans-serif}.ds-btn:disabled{cursor:not-allowed;opacity:.45}.ds-btn:focus-visible{outline:2px solid var(--color-focus,#2253ef);outline-offset:2px}@media(prefers-reduced-motion:no-preference){.ds-btn{transition:color 130ms,background-color 130ms,border-color 130ms}}.ds-btn{padding:.4rem 1rem;color:var(--color-ink,#1d2435);background:transparent;border-color:var(--color-field,#c5cbd7)}.ds-btn:enabled:is(:hover,:active){background:var(--color-soft,#f3f5fa)}"
+    },
+    {
+      "name": "Find matches",
+      "kind": "button",
+      "refersTo": "button-search",
+      "description": "Search the selected source.",
+      "html": "<button class=\"ds-btn\" type=\"button\"><svg aria-hidden=\"true\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M17 10a7 7 0 1 0-14 0 7 7 0 1 0 14 0Zm-2 5 6 6\"/></svg>Find matches</button>",
+      "css": ".ds-btn{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:.45rem;cursor:pointer;border:1px solid transparent;min-height:2.375rem;border-radius:.5rem;font:550 .845rem/1.45 \"Spline Sans\", system-ui, sans-serif}.ds-btn:disabled{cursor:not-allowed;opacity:.45}.ds-btn:focus-visible{outline:2px solid var(--color-focus,#2253ef);outline-offset:2px}@media(prefers-reduced-motion:no-preference){.ds-btn{transition:color 130ms,background-color 130ms,border-color 130ms}}.ds-btn{width:100%;min-height:2.85rem;padding:.4rem .8rem;font-size:.92rem;color:white;background:var(--color-accent,#1d48d8)}.ds-btn:enabled:is(:hover,:active){background:#1036a9}"
+    },
+    {
+      "name": "Search terms",
+      "kind": "input",
+      "refersTo": "search-field",
+      "description": "Edit terms for a keyword search.",
+      "html": "<input type=\"search\" class=\"ds-term\" aria-label=\"Search terms\" value=\"standing figure\">",
+      "css": ".ds-term{box-sizing:border-box;font:400 .875rem/1.45 \"Spline Sans\", system-ui, sans-serif;width:100%;min-height:2.7rem;padding:.55rem .7rem;color:var(--color-ink,#1d2435);background:white;border:1px solid var(--color-field,#c5cbd7);border-radius:.45rem}.ds-term:is(:hover,:active){border-color:#7a869e}.ds-term:focus-visible{outline:2px solid var(--color-focus,#2253ef);outline-offset:2px}"
+    },
+    {
+      "name": "Pose preset",
+      "kind": "card",
+      "refersTo": "pose-selected",
+      "description": "Show the selected preset and its gesture.",
+      "html": "<button type=\"button\" class=\"ds-btn\" aria-pressed=\"true\"><svg aria-hidden=\"true\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12l5 5 9-10\"/></svg><svg class=\"ds-glyph\" aria-hidden=\"true\" viewBox=\"0 0 60 76\" fill=\"currentColor\"><ellipse cx=\"30\" cy=\"9\" rx=\"5.2\" ry=\"6\"/><path d=\"M21 18 Q30 14 39 18 L35 32 H25Z M25 34H35L37 41L30 44L23 41Z\"/><g stroke=\"currentColor\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20 20 17 32 16 44 M40 20 43 32 44 44\" stroke-width=\"4.7\"/><path d=\"M25 43 24 56 23 69 M35 43 36 56 37 69\" stroke-width=\"6\"/><path d=\"M23 70l-4 1 M37 70l4 1\" stroke-width=\"4\"/></g></svg>Neutral</button>",
+      "css": ".ds-btn{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:.45rem;cursor:pointer;border:1px solid transparent;min-height:2.375rem;border-radius:.5rem;font:550 .845rem/1.45 \"Spline Sans\", system-ui, sans-serif}.ds-btn:disabled{cursor:not-allowed;opacity:.45}.ds-btn:focus-visible{outline:2px solid var(--color-focus,#2253ef);outline-offset:2px}@media(prefers-reduced-motion:no-preference){.ds-btn{transition:color 130ms,background-color 130ms,border-color 130ms}}.ds-btn{position:relative;display:grid;justify-items:center;gap:.15rem;padding:.36rem .1rem .45rem;width:100%;color:#47546c;background:#f3f5f9;font-size:.78rem;line-height:1.2;letter-spacing:-.015em}.ds-glyph{height:clamp(2.5rem,6dvh,3.65rem)}.ds-btn>svg:first-child{position:absolute;right:.2rem;top:.2rem;width:.85rem;height:.85rem;stroke-width:2.6}.ds-btn:is(:hover,[aria-pressed=true]){color:var(--color-accent,#1d48d8);background:var(--color-selected,#ebf0ff)}.ds-btn[aria-pressed=true]{border-color:currentColor;box-shadow:inset 0 0 0 1px currentColor}.ds-btn:active{cursor:pointer}@media(prefers-reduced-motion:no-preference){.ds-glyph{transition:transform .16s ease-out}.ds-btn:active .ds-glyph{transform:scale(.95)}}"
+    },
+    {
+      "name": "Joint picker",
+      "kind": "chip",
+      "refersTo": "joint-selected",
+      "description": "Indicate the active anatomical joint.",
+      "html": "<div class=\"ds-pair\" role=\"group\" aria-label=\"Shoulders\"><button type=\"button\" class=\"ds-btn\" aria-pressed=\"false\">Left shoulder</button><button type=\"button\" class=\"ds-btn\" aria-pressed=\"true\">Right shoulder</button></div>",
+      "css": ".ds-btn{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:.45rem;cursor:pointer;border:1px solid transparent;min-height:2.375rem;border-radius:.5rem;font:550 .845rem/1.45 \"Spline Sans\", system-ui, sans-serif}.ds-btn:disabled{cursor:not-allowed;opacity:.45}.ds-btn:focus-visible{outline:2px solid var(--color-focus,#2253ef);outline-offset:2px}@media(prefers-reduced-motion:no-preference){.ds-btn{transition:color 130ms,background-color 130ms,border-color 130ms}}.ds-pair{display:grid;gap:.45rem;grid-template-columns:repeat(2,minmax(0,1fr))}.ds-btn{font-size:.8rem;font-weight:400;line-height:1.2;letter-spacing:-.012em;padding:.35rem .12rem;min-height:2.12rem;background:transparent;color:#3d4a63;border-color:var(--color-line,#e0e5ed);border-radius:.4rem}.ds-btn:is(:hover,:active){color:var(--color-accent,#1d48d8);background:var(--color-selected,#ebf0ff)}.ds-btn[aria-pressed=true]{color:white;background:var(--color-accent,#1d48d8);border-color:var(--color-accent,#1d48d8);font-weight:550}"
+    },
+    {
+      "name": "Match priority",
+      "kind": "chip",
+      "refersTo": "priority-selected",
+      "description": "Choose how strongly to favor gesture or viewpoint.",
+      "html": "<div class=\"ds-track\" role=\"group\" aria-label=\"Match priority\"><button type=\"button\" class=\"ds-btn\" aria-pressed=\"false\">Gesture</button><button type=\"button\" class=\"ds-btn\" aria-pressed=\"true\">Balanced</button><button type=\"button\" class=\"ds-btn\" aria-pressed=\"false\">Angle</button></div>",
+      "css": ".ds-btn{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:.45rem;cursor:pointer;border:1px solid transparent;min-height:2.375rem;border-radius:.5rem;font:550 .845rem/1.45 \"Spline Sans\", system-ui, sans-serif}.ds-btn:disabled{cursor:not-allowed;opacity:.45}.ds-btn:focus-visible{outline:2px solid var(--color-focus,#2253ef);outline-offset:2px}@media(prefers-reduced-motion:no-preference){.ds-btn{transition:color 130ms,background-color 130ms,border-color 130ms}}.ds-track{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:.18rem;gap:.18rem;border-radius:.55rem;background:#edf0f6}.ds-btn{font-size:.825rem;letter-spacing:-.01em;line-height:1.18;min-height:2.12rem;padding:.32rem .16rem;color:var(--color-muted,#5a6579);background:transparent;border-radius:.39rem}.ds-btn:is(:hover,:active,[aria-pressed=true]){color:var(--color-accent,#1d48d8)}.ds-btn[aria-pressed=true]{background:white;box-shadow:0 1px 3px #1c315624}"
+    },
+    {
+      "name": "Camera views",
+      "kind": "nav",
+      "refersTo": "camera-views",
+      "description": "Mark the current named view over the stage.",
+      "html": "<div class=\"ds-stage\"><svg aria-hidden=\"true\" width=\"0\" height=\"0\"><defs><filter id=\"ds-warp\" x=\"-15%\" y=\"-25%\" width=\"130%\" height=\"150%\" color-interpolation-filters=\"sRGB\"><feTurbulence type=\"fractalNoise\" baseFrequency=\"0.014 0.035\" numOctaves=\"1\" seed=\"7\" result=\"glass-noise\"/><feDisplacementMap in=\"SourceGraphic\" in2=\"glass-noise\" scale=\"8\" xChannelSelector=\"R\" yChannelSelector=\"B\"/></filter></defs></svg><div class=\"ds-views\" role=\"toolbar\" aria-label=\"Camera views\"><span class=\"ds-lens\" aria-hidden=\"true\"><span></span></span><button type=\"button\" class=\"ds-btn\" aria-pressed=\"false\">Front</button><button type=\"button\" class=\"ds-btn\" aria-pressed=\"true\">3/4</button><button type=\"button\" class=\"ds-btn\" aria-pressed=\"false\">Side</button></div></div>",
+      "css": ".ds-btn{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:.45rem;cursor:pointer;border:1px solid transparent;min-height:2.375rem;border-radius:.5rem;font:550 .845rem/1.45 \"Spline Sans\", system-ui, sans-serif}.ds-btn:disabled{cursor:not-allowed;opacity:.45}.ds-btn:focus-visible{outline:2px solid var(--color-focus,#2253ef);outline-offset:2px}@media(prefers-reduced-motion:no-preference){.ds-btn{transition:color 130ms,background-color 130ms,border-color 130ms}}.ds-stage{display:grid;place-items:center;background:var(--color-canvas,#222936);padding:1rem;--color-focus:#9ccfff}.ds-views{--camera-view-index: 1; --view-width: 4.2rem; position: relative; display: grid; grid-template-columns: repeat(3, var(--view-width)); padding: 3px; overflow: hidden; background: rgb(255 255 255 / 4%); border: 1px solid rgb(255 255 255 / 19%); border-radius: 9px; box-shadow: inset 0 1px rgb(255 255 255 / 22%), 0 1px 8px rgb(0 0 0 / 22%); pointer-events: auto;}.ds-lens{position: absolute; top: 3px; bottom: 3px; left: 3px; width: var(--view-width); overflow: hidden; background: rgb(220 234 255 / 16%); border: 1px solid rgb(255 255 255 / 72%); border-radius: 6px; box-shadow: inset 0 1px 0 rgb(255 255 255 / 68%), inset 0 -1px 0 rgb(84 126 190 / 22%), 0 1px 5px rgb(0 0 0 / 18%); transform: translateX(calc(var(--camera-view-index) * var(--view-width))); backdrop-filter: url(\"#ds-warp\") saturate(125%) contrast(108%);}.ds-lens>span{position: absolute; inset: -15%; background: linear-gradient( 115deg, rgb(255 255 255 / 58%) 0 8%, transparent 18% 62%, rgb(128 185 255 / 22%) ), radial-gradient(circle at 24% 12%, rgb(255 255 255 / 54%), transparent 36%); filter: url(\"#ds-warp\");}.ds-views .ds-btn{position: relative; z-index: 1; min-width: 0; min-height: 2rem; padding: 0.25rem 0.35rem; color: #d8dde4; background: transparent; border: 0; font-size: 0.8rem; font-weight: 550; text-shadow: 0 1px 1px rgb(0 0 0 / 55%); cursor: pointer;}.ds-views .ds-btn:focus-visible{outline-offset:-2px}.ds-views .ds-btn:is(:hover,:active){background:#ffffff0c}.ds-views .ds-btn[aria-pressed=true]{color:#fff}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The artist’s worktop",
+    "overview": "The running figure marks the top left of a cool white worktop. The warm, articulated wooden mannequin holds the center. Artists can look from a small pose silhouette to the lit model and then to a real photograph without leaving the studio.\n\nThe controls stay close to what they change. A joint selection appears on the body as well as in the tools. The reference preview follows the current projection. On a phone, the tools share the space below the figure.",
+    "keyCharacteristics": [
+      "A continuous white surface around a charcoal stage.",
+      "Cobalt actions and selections, with separate cues for movable and locked feet.",
+      "A live wooden figure, hand-drawn pose silhouettes and credited source images."
+    ],
+    "rules": [
+      {
+        "name": "The Camera Lens Rule",
+        "body": "Reserve the refracted highlight for the current named camera view. Hide it in free orbit.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do preserve the running mark, the wooden figure and the artist’s camera when switching tools.",
+      "Do keep joint edits available through ranges and degree fields as well as direct manipulation.",
+      "Do keep attribution and the original image accessible from a framed reference."
+    ],
+    "donts": [
+      "Don't use generated images as reference results.",
+      "Don't label keyword relevance as measured pose similarity.",
+      "Don't put selection markers or drag targets into exported pixels."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "5c56438ffb63edede692090784ac60f4fd20b36fa2e07225dac979d6906783ff"
+  }
+}
