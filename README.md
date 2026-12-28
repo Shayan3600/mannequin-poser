@@ -1,3 +1,5 @@
+![Mannequin Poser demo showing a 3D running pose matched to a photo, followed by an artwork comparison](docs/demo/mannequin-poser.gif)
+
 # Mannequin Poser
 
 Pose a 3D figure and find photos or artwork with a similar pose.
